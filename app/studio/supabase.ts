@@ -4,7 +4,7 @@ import { fields, type Draft, type Wedding } from "./wedding";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const db = url && key ? createClient(url, key, {
-  auth: { flowType: "pkce" },
+  auth: { flowType: "pkce", detectSessionInUrl: false },
 }) : null;
 
 const columns = "id,partner_one,partner_two,wedding_date,publication,venue,opening_story,editor_note,cover_path,crop,revision";

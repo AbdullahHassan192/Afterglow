@@ -4,19 +4,72 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { db } from "./supabase";
 
+type EmailLink = { draftId: string | null } | { problem: "browser" | "invalid" } | null;
+let emailLinkRequest: { url: string; result: Promise<EmailLink> } | undefined;
+
+function finishEmailLink(): Promise<EmailLink> {
+  const url = new URL(location.href);
+  const code = url.searchParams.get("code");
+  const hasError = url.searchParams.has("error") || new URLSearchParams(url.hash.slice(1)).has("error");
+  if (!db || (!code && !hasError)) return Promise.resolve(null);
+  if (emailLinkRequest?.url === url.href) return emailLinkRequest.result;
+
+  const result = (async (): Promise<EmailLink> => {
+    if (!code || hasError) return { problem: "invalid" };
+    try {
+      const { error } = await db!.auth.exchangeCodeForSession(code);
+      if (error) return { problem: error.name === "AuthPKCECodeVerifierMissingError" ? "browser" : "invalid" };
+      history.replaceState(null, "", url.pathname);
+      return { draftId: url.searchParams.get("save") };
+    } catch {
+      return { problem: "invalid" };
+    }
+  })();
+  emailLinkRequest = { url: url.href, result };
+  return result;
+}
+
 export function useHost() {
   const [host, setHost] = useState<User | null>();
+  const [emailLink, setEmailLink] = useState<EmailLink>();
   useEffect(() => {
-    if (!db) return setHost(null);
+    if (!db) {
+      setHost(null);
+      setEmailLink(null);
+      return;
+    }
+    let active = true;
     const { data } = db.auth.onAuthStateChange((_, session) => setHost(session?.user ?? null));
-    return () => data.subscription.unsubscribe();
+    finishEmailLink().then(result => { if (active) setEmailLink(result); });
+    return () => { active = false; data.subscription.unsubscribe(); };
   }, []);
-  return host;
+  return { host, emailLink };
+}
+
+export function EmailLinkProblem({ problem }: { problem: "browser" | "invalid" }) {
+  const [status, setStatus] = useState("");
+  return <section className="library">
+    <h1>{problem === "browser" ? "Open this link in your original tab" : "This sign-in link didn't work"}</h1>
+    {problem === "browser" ? <>
+      <p>Copy the link and paste it into the Guestpaper tab where you asked for the email.
+        That tab uses the browser profile where your draft and sign-in request are stored.</p>
+      <button className="btn red" onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(location.href);
+          setStatus("Link copied. Paste it into the address bar of your original Guestpaper tab.");
+        } catch {
+          setStatus("Copy the link directly from this tab's address bar.");
+        }
+      }}>Copy sign-in link</button>
+      {status && <p role="status">{status}</p>}
+    </> : <p>Return to the editor and request a fresh link. Any edits saved in this browser are still there.</p>}
+    <button className="link" onClick={() => location.replace(location.pathname)}>Continue in this tab</button>
+  </section>;
 }
 
 const codesEnabled = process.env.NEXT_PUBLIC_AUTH_METHOD === "code";
 const pendingEmail = "guestpaper:verification";
-export function SignIn({ onVerified }: { onVerified?: (owner: string) => void }) {
+export function SignIn({ draftId, onVerified }: { draftId?: string; onVerified?: (owner: string) => void }) {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [token, setToken] = useState("");
@@ -25,10 +78,6 @@ export function SignIn({ onVerified }: { onVerified?: (owner: string) => void })
 
   useEffect(() => {
     const pending = codesEnabled && sessionStorage.getItem(pendingEmail);
-    const url = new URL(window.location.href);
-    if (url.searchParams.has("code") || url.searchParams.has("error") || url.hash.includes("error=")) {
-      setError("This link expired or opened in a different browser. Request a new one here.");
-    }
     if (pending) {
       setEmail(pending);
       setSent(true);
@@ -55,9 +104,9 @@ export function SignIn({ onVerified }: { onVerified?: (owner: string) => void })
         sessionStorage.removeItem(pendingEmail);
         onVerified?.(data.user.id);
       } else {
-        const { error } = await db!.auth.signInWithOtp({
-          email: address, options: { emailRedirectTo: location.origin + location.pathname },
-        });
+        const redirect = new URL(location.pathname, location.origin);
+        if (draftId) redirect.searchParams.set("save", draftId);
+        const { error } = await db!.auth.signInWithOtp({ email: address, options: { emailRedirectTo: redirect.href } });
         if (error) {
           setError(error.status === 429 ? "Too many email requests. Wait before trying again."
             : error.code === "email_address_not_authorized" || /not authorized/i.test(error.message)
@@ -75,15 +124,15 @@ export function SignIn({ onVerified }: { onVerified?: (owner: string) => void })
     }
   }
 
-  let instruction = onVerified ? "Sign in to save this draft and reopen it on any device."
+  let instruction = draftId ? "Enter your email to save this paper to your account."
     : "Enter your email to open your saved papers.";
   let action = codesEnabled ? "Email me a code" : "Email me a sign-in link";
   if (sent && codesEnabled) {
     instruction = "Enter the code we sent to " + email + ".";
     action = onVerified ? "Verify and save" : "Sign in";
   } else if (sent) {
-    instruction = "Open the link we sent to " + email + " in this browser.";
-    if (onVerified) instruction += " Then choose Save and rehearse to save your draft.";
+    instruction = "Open the link we sent to " + email + " in this same browser and profile.";
+    if (draftId) instruction += " Guestpaper will save your paper when you sign in.";
   }
   return <form className="sign-in" onSubmit={submit}>
     <h2 id="sign-title">{sent ? "Check your email" : onVerified ? "Save your paper" : "Sign in to Guestpaper"}</h2>

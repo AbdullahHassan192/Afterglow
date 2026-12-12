@@ -25,11 +25,11 @@ The sample weddings and stories are fictional. AI generated the sample photograp
 
 1. Select **Create your paper**. Enter both names and a wedding date. The paper name follows the couple's names until you edit it.
 2. Optionally add a venue, photo, opening story and editor's note. On phones, switch between **Edit paper** and **Preview**. The editor keeps a working copy in IndexedDB. Refresh to check recovery.
-3. Select **Save and rehearse**. Open the email link in the same browser and profile. Select **Save and rehearse** again to save to your account. A link opened on another device can't recover a local draft.
-4. Select **Try the guest view** to make a personal cover with your paper name. This rehearsal stays in the browser. Hosts can download their own front page too.
+3. Select **Save paper**. Open the email link in the same browser and profile where you entered the wedding details. Guestpaper saves the draft after you sign in. If your mail app opens the link in a different browser, copy the address it opens and paste it into your original Guestpaper tab.
+4. After you see **Paper saved to your account**, you can open it under **My papers**. **Try making a guest cover** opens a separate editor for a guest's photo and headline.
 5. Open **My papers** on another device and sign in with the same email. Edit a paper and select **Save changes**. If someone saved a newer version, keep your edits in a separate paper or discard them.
 
-The studio supports one new draft per browser profile and signed-in account. Unsigned drafts are visible to anyone using the same browser profile. Use **Discard local edits** before leaving a shared device. Clearing site data removes local edits. Only explicit saves reach Supabase.
+The studio supports one new draft per site address, browser profile and signed-in account. For local development, stick to one address. `localhost` and `127.0.0.1` have separate draft storage. Unsigned drafts are visible to anyone using the same browser profile. Use **Discard local edits** before leaving a shared device. Clearing site data removes local edits. Only explicit saves reach Supabase.
 
 Phase 2 ends at private rehearsal. QR submissions, moderation, the shared venue screen, checkout and print PDFs are later phases. The $39 price is a preview.
 

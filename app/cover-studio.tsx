@@ -63,8 +63,8 @@ export default function CoverStudio({ initial, rehearsal }: Props) {
       <canvas ref={canvas} width={1080} height={1350} aria-label={story.headline + ". " + story.caption} />
     </div>
     <section className="fields">
-      <h2 id="panel-title">{rehearsal ? "Guest rehearsal" : "Your front page"}</h2>
-      {rehearsal ? <p>Try a guest cover for {rehearsal.names}. This won't change your paper.</p> :
+      <h2 id="panel-title">{rehearsal ? "Make a guest cover" : "Your front page"}</h2>
+      {rehearsal ? <p>Add a photo and headline to make a sample front page for {rehearsal.names}.</p> :
         <label>Sample wedding
           <select value={index} onChange={e => {
             const next = Number(e.target.value);

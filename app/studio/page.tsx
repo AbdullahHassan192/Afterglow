@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { SignIn, useHost } from "./auth";
+import { EmailLinkProblem, SignIn, useHost } from "./auth";
 import { db, listWeddings } from "./supabase";
 import { couple, dateLine, title } from "./wedding";
 
 export default function Library() {
-  const host = useHost();
-  if (host === undefined) return <p className="notice">Opening your studio…</p>;
+  const { host, emailLink } = useHost();
+  if (host === undefined || emailLink === undefined) return <p className="notice">Opening your papers…</p>;
+  if (emailLink && "problem" in emailLink) return <EmailLinkProblem problem={emailLink.problem} />;
   if (!host) return <div className="library"><SignIn />
     <Link className="link" href="/studio/new">Open a draft on this device</Link></div>;
   return <Papers key={host.id} email={host.email} />;

@@ -15,7 +15,7 @@ test("phone draft survives refresh and saves the preview as a PNG", async ({ pag
   await page.getByLabel("Editor's note").fill("Thanks for coming!");
   await page.getByLabel("Add a cover photo").setInputFiles("public/weddings/tuscany.webp");
   await page.getByLabel("Crop position").fill("72");
-  await expect(page.getByRole("status")).toHaveText("Saved on this device.");
+  await expect(page.getByRole("status")).toHaveText("Draft saved in this browser.");
   await page.reload();
   await expect(page.getByLabel("Paper name")).toHaveValue("The Sunday Post");
   await expect(page.getByLabel("Crop position")).toHaveValue("72");
@@ -29,13 +29,13 @@ test("phone draft survives refresh and saves the preview as a PNG", async ({ pag
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1350]);
 });
 
-test("verify, retry an upload, rehearse, edit, reopen and sign out", async ({ page }) => {
+test("verify, retry an upload, preview a guest cover, edit, reopen and sign out", async ({ page, context, browser }) => {
   const user = { id: crypto.randomUUID(), email: "host@example.com" };
   let saved: Record<string, unknown> | undefined;
   let failUpload = true;
   let invalid = true;
   let redirect = "";
-  await page.route(/\/(auth|rest|storage)\/v1\//, async route => {
+  await context.route(/\/(auth|rest|storage)\/v1\//, async route => {
     const req = route.request();
     const path = new URL(req.url()).pathname;
     const json = (data: unknown, status = 200) => route.fulfill({ json: data, status });
@@ -70,8 +70,10 @@ test("verify, retry an upload, rehearse, edit, reopen and sign out", async ({ pa
   await page.getByLabel("First partner").fill("Dani");
   await page.getByLabel("Second partner").fill("Chris");
   await page.getByLabel("Wedding date").fill("2027-01-30");
+  await page.getByLabel("Paper name").fill("The Garden Post");
+  await page.getByLabel("Opening story").fill("We met at a wedding.");
   await page.getByLabel("Add a cover photo").setInputFiles("public/weddings/tuscany.webp");
-  await page.getByRole("button", { name: "Save and rehearse" }).click();
+  await page.getByRole("button", { name: "Save paper", exact: true }).click();
   await page.getByLabel("Email address").fill(user.email);
   if (process.env.TEST_AUTH === "code") {
     await page.getByRole("button", { name: "Email me a code" }).click();
@@ -79,7 +81,7 @@ test("verify, retry an upload, rehearse, edit, reopen and sign out", async ({ pa
     await page.getByText("Verify and save").click();
     await expect(page.locator("main").getByRole("alert")).toContainText("code didn't work");
     await page.reload();
-    await page.getByRole("button", { name: "Save and rehearse" }).click();
+    await page.getByRole("button", { name: "Save paper", exact: true }).click();
     await page.getByLabel("Email code").fill("654321");
     await page.getByText("Verify and save").click();
   } else {
@@ -87,33 +89,53 @@ test("verify, retry an upload, rehearse, edit, reopen and sign out", async ({ pa
     await expect(page.getByText("Check your email")).toBeVisible();
     const callback = new URL(redirect);
     expect(callback.pathname).toBe("/studio/new");
+    expect(callback.searchParams.get("save")).toMatch(/^[a-f0-9-]{36}$/);
     callback.searchParams.set("code", "test-code");
-    await page.goto(callback.href);
-    await expect(page.getByLabel("First partner")).toHaveValue("Dani");
-    await page.getByRole("button", { name: "Save and rehearse" }).click();
+
+    const otherBrowser = await browser.newContext();
+    try {
+      const otherTab = await otherBrowser.newPage();
+      await otherTab.goto(callback.href);
+      await expect(otherTab.getByRole("heading", { name: "Open this link in your original tab" })).toBeVisible();
+      await expect(otherTab.getByLabel("First partner")).toHaveCount(0);
+    } finally {
+      await otherBrowser.close();
+    }
+
+    // Opening the email in a new tab within the original profile should work.
+    const emailTab = await context.newPage();
+    await emailTab.goto(callback.href);
+    await expect(emailTab.locator("main").getByRole("alert")).toContainText("upload");
+    await expect(emailTab.getByLabel("Paper name")).toHaveValue("The Garden Post");
+    await expect(emailTab.getByLabel("Opening story")).toHaveValue("We met at a wedding.");
+    await expect(emailTab.getByLabel("Crop position")).toBeVisible();
+    await expect(emailTab).toHaveURL(/\/studio\/new$/);
+    await page.close();
+    page = emailTab;
   }
   await expect(page.locator("main").getByRole("alert")).toContainText("upload");
-  await page.getByRole("button", { name: "Save and rehearse" }).click();
-  await expect(page.getByText("Try the guest view")).toBeEnabled();
+  await page.getByRole("button", { name: "Save paper", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Paper saved to your account.");
+  expect(saved?.publication).toBe("The Garden Post");
   expect(saved?.cover_path).toContain(user.id);
-  await page.getByText("Try the guest view").click();
-  await expect(page.getByText("Guest rehearsal")).toBeVisible();
+  await page.getByText("Try making a guest cover").click();
+  await expect(page.getByRole("heading", { name: "Make a guest cover" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Save my front page/ })).toBeEnabled();
   await page.keyboard.press("Escape");
   await page.getByLabel("Venue").fill("Little Italy");
   await page.getByText("Save changes").click();
-  await expect(page.getByText("Try the guest view")).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("Paper saved to your account.");
   await page.getByRole("link", { name: "My papers" }).click();
   await page.getByText("Open paper").click();
   await expect(page.getByLabel("Venue")).toHaveValue("Little Italy");
   await page.getByRole("button", { name: "Remove" }).click();
   await page.getByText("Save changes").click();
-  await expect(page.getByText("Try the guest view")).toBeEnabled();
+  await expect(page.getByRole("status")).toHaveText("Paper saved to your account.");
   expect(saved?.cover_path).toBeNull();
   await page.getByRole("link", { name: /Create your paper/ }).click();
   await expect(page.getByLabel("First partner")).toHaveValue("");
   await page.getByLabel("First partner").fill("Private");
-  await expect(page.getByRole("status")).toHaveText("Saved on this device.");
+  await expect(page.getByRole("status")).toHaveText("Draft saved in this browser.");
   await page.getByRole("link", { name: "My papers" }).click();
   await page.getByText("Sign out").click();
   await expect(page.getByLabel("Email address")).toBeVisible();

@@ -2,23 +2,25 @@
 
 import Link from "next/link";
 import { del, get, set } from "idb-keyval";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
 import CoverStudio from "../cover-studio";
 import { downloadCover, loadType, paintCover } from "../cover";
-import { SignIn, useHost } from "./auth";
+import { EmailLinkProblem, SignIn, useHost } from "./auth";
 import { Conflict, readPhoto, readWedding, saveWedding } from "./supabase";
 import { blankDraft, couple, dateLine, preparePhoto, suggestedTitle, title, type Draft } from "./wedding";
 
 export default function Editor({ id }: { id: string }) {
-  const host = useHost();
-  if (host === undefined) return <p className="notice">Opening your paper…</p>;
+  const { host, emailLink } = useHost();
+  if (host === undefined || emailLink === undefined) return <p className="notice">Opening your paper…</p>;
+  if (emailLink && "problem" in emailLink) return <EmailLinkProblem problem={emailLink.problem} />;
   if (id !== "new" && !host) return <div className="library"><SignIn /></div>;
-  return <Workspace key={id === "new" ? id : host?.id} id={id} owner={host?.id} />;
+  return <Workspace key={id === "new" ? id : host?.id} id={id} owner={host?.id}
+    saveAfterSignIn={id === "new" ? emailLink?.draftId : undefined} />;
 }
 
 const anonymousKey = "guestpaper:new";
 
-function Workspace({ id, owner }: { id: string; owner?: string }) {
+function Workspace({ id, owner, saveAfterSignIn }: { id: string; owner?: string; saveAfterSignIn?: string | null }) {
   const [draft, setDraft] = useState<Draft>();
   const [savedPhoto, setSavedPhoto] = useState<Blob>();
   const [error, setError] = useState("");
@@ -28,12 +30,14 @@ function Workspace({ id, owner }: { id: string; owner?: string }) {
   const [ready, setReady] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [preview, setPreview] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const auth = useRef<HTMLDialogElement>(null);
   const rehearsal = useRef<HTMLDialogElement>(null);
   const [initialOwner] = useState(owner);
   const cacheKey = initialOwner ? "guestpaper:" + initialOwner + ":" + id : anonymousKey;
   const restoredAnonymous = useRef(false);
+  const triedAutoSave = useRef(false);
 
   useEffect(() => {
     if (initialOwner && initialOwner !== owner) location.reload();
@@ -57,7 +61,7 @@ function Workspace({ id, owner }: { id: string; owner?: string }) {
       setDraft(w);
       if (stored) {
         setDirty(true);
-        setLocal("Restored edits from this device.");
+        setLocal("Draft restored from this browser.");
         if (cloud && cloud.revision !== stored.revision) setConflict(true);
       }
       if (w.cover_path && w.replacement === undefined) {
@@ -102,8 +106,8 @@ function Workspace({ id, owner }: { id: string; owner?: string }) {
     const next = { ...draft!, ...patch };
     setDraft(next);
     setDirty(true);
-    setLocal("Saving on this device…");
-    set(cacheKey, next).then(() => setLocal("Saved on this device."))
+    setLocal("Saving in this browser…");
+    set(cacheKey, next).then(() => setLocal("Draft saved in this browser."))
       .catch(() => setLocal("This browser can't keep edits after refresh."));
   }
 
@@ -139,10 +143,36 @@ function Workspace({ id, owner }: { id: string; owner?: string }) {
     }
   }
 
-  function submit(event: FormEvent) {
+  const finishSave = useEffectEvent(() => {
+    if (!draft || !owner || !saveAfterSignIn || triedAutoSave.current) return;
+    triedAutoSave.current = true;
+    if (draft.id !== saveAfterSignIn) {
+      setError("We couldn't find the draft you asked to save. Check the original Guestpaper tab.");
+      return;
+    }
+    if (!form.current?.checkValidity()) {
+      setError("You're signed in. Check the names and date, then choose Save paper.");
+      return;
+    }
+    void save(owner);
+  });
+
+  useEffect(() => {
+    finishSave();
+  }, [draft, owner, saveAfterSignIn]);
+
+  async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!owner) auth.current?.showModal();
-    else void save(owner, conflict);
+    if (owner) {
+      void save(owner, conflict);
+      return;
+    }
+    try {
+      await set(cacheKey, draft!);
+      auth.current?.showModal();
+    } catch {
+      setError("This browser couldn't keep your draft for the sign-in link. Open My papers in another tab and sign in there, then come back to save.");
+    }
   }
 
   if (!draft) return <div className="notice">{error ? <>
@@ -151,17 +181,17 @@ function Workspace({ id, owner }: { id: string; owner?: string }) {
   </> : "Loading your draft…"}</div>;
 
   const missingPhoto = !!draft.cover_path && draft.replacement === undefined && !savedPhoto;
-  const canRehearse = draft.revision > 0 && !dirty;
+  const savedToAccount = draft.revision > 0 && !dirty;
   const names = couple(draft);
   return <div className={"workbench" + (preview ? " previewing" : "")}>
     <div className="view-toggle">
       <button aria-pressed={!preview} onClick={() => setPreview(false)}>Edit paper</button>
       <button aria-pressed={preview} onClick={() => setPreview(true)}>Preview</button>
     </div>
-    <form className="settings" onSubmit={submit}>
+    <form className="settings" ref={form} onSubmit={submit}>
       <h1>{draft.revision ? "Edit your paper" : "Create your paper"}</h1>
-      <p className="sync" role="status">{canRehearse ? "Saved to your account. Only you can open this paper." :
-        local || "Your draft stays on this device until you save it to your account."}</p>
+      <p className="sync" role="status">{savedToAccount ? "Paper saved to your account." :
+        local || "Your draft stays in this browser until you save it to your account."}</p>
       <fieldset disabled={busy}>
         <div className="pair">
           <label>First partner<input required maxLength={36} pattern=".*\S.*" value={draft.partner_one} placeholder="First name"
@@ -205,12 +235,11 @@ function Workspace({ id, owner }: { id: string; owner?: string }) {
           await clearLocal();
           location.assign("/studio/" + draft.id);
         }}>discard these edits and open the saved paper</button>.</div>}
-      {canRehearse ? <button type="button" className="btn red" disabled={missingPhoto}
-        onClick={() => rehearsal.current?.showModal()}>Try the guest view</button> :
+      {savedToAccount ? <button type="button" className="link self-start" disabled={missingPhoto}
+        onClick={() => rehearsal.current?.showModal()}>Try making a guest cover</button> :
         <button type="submit" className="btn red" disabled={busy || missingPhoto}>
-          {busy ? "Please wait…" : conflict ? "Save as a new paper" : draft.revision ? "Save changes" : "Save and rehearse"}
+          {busy ? "Saving…" : conflict ? "Save as a new paper" : draft.revision ? "Save changes" : "Save paper"}
         </button>}
-      <p className="sync">Rehearsal is free. The $39 wedding edition will include live publishing and a print PDF.</p>
       {dirty && !conflict && <button type="button" className="link self-start" disabled={busy} onClick={async () => {
         if (!confirm("Discard the edits on this device? This cannot be undone.")) return;
         try { await clearLocal(); location.reload(); }
@@ -225,12 +254,12 @@ function Workspace({ id, owner }: { id: string; owner?: string }) {
     </div>
     <dialog className="auth-dialog" ref={auth} aria-labelledby="sign-title">
       <button type="button" className="close" aria-label="Close" onClick={() => auth.current?.close()}>×</button>
-      <SignIn onVerified={user => void save(user)} />
+      <SignIn draftId={draft.id} onVerified={user => void save(user)} />
     </dialog>
     <dialog ref={rehearsal} aria-labelledby="panel-title">
       <div className="panel">
         <button className="close" aria-label="Close" onClick={() => rehearsal.current?.close()}>×</button>
-        {canRehearse && !missingPhoto && <CoverStudio initial={{ edition: 0, story: 0 }} rehearsal={{
+        {savedToAccount && !missingPhoto && <CoverStudio initial={{ edition: 0, story: 0 }} rehearsal={{
           names, publication: title(draft), place: dateLine(draft.wedding_date), photo: photo || undefined, crop: draft.crop,
         }} />}
       </div>
