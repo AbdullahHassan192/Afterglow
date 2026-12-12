@@ -1,0 +1,239 @@
+"use client";
+
+import Link from "next/link";
+import { del, get, set } from "idb-keyval";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import CoverStudio from "../cover-studio";
+import { downloadCover, loadType, paintCover } from "../cover";
+import { SignIn, useHost } from "./auth";
+import { Conflict, readPhoto, readWedding, saveWedding } from "./supabase";
+import { blankDraft, couple, dateLine, preparePhoto, suggestedTitle, title, type Draft } from "./wedding";
+
+export default function Editor({ id }: { id: string }) {
+  const host = useHost();
+  if (host === undefined) return <p className="notice">Opening your paper…</p>;
+  if (id !== "new" && !host) return <div className="library"><SignIn /></div>;
+  return <Workspace key={id === "new" ? id : host?.id} id={id} owner={host?.id} />;
+}
+
+const anonymousKey = "guestpaper:new";
+
+function Workspace({ id, owner }: { id: string; owner?: string }) {
+  const [draft, setDraft] = useState<Draft>();
+  const [savedPhoto, setSavedPhoto] = useState<Blob>();
+  const [error, setError] = useState("");
+  const [conflict, setConflict] = useState(false);
+  const [local, setLocal] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const auth = useRef<HTMLDialogElement>(null);
+  const rehearsal = useRef<HTMLDialogElement>(null);
+  const [initialOwner] = useState(owner);
+  const cacheKey = initialOwner ? "guestpaper:" + initialOwner + ":" + id : anonymousKey;
+  const restoredAnonymous = useRef(false);
+
+  useEffect(() => {
+    if (initialOwner && initialOwner !== owner) location.reload();
+    if (owner) auth.current?.close();
+  }, [owner, initialOwner]);
+
+  useEffect(() => {
+    let active = true;
+    async function open() {
+      let stored = await get<Draft>(cacheKey).catch(() => {
+        setLocal("This browser can't keep edits after refresh.");
+        return undefined;
+      });
+      if (!stored && initialOwner && id === "new") {
+        stored = await get<Draft>(anonymousKey).catch(() => undefined);
+        restoredAnonymous.current = !!stored;
+      }
+      const cloud = id === "new" ? undefined : await readWedding(id);
+      if (!active) return;
+      const w: Draft = stored ?? cloud ?? blankDraft();
+      setDraft(w);
+      if (stored) {
+        setDirty(true);
+        setLocal("Restored edits from this device.");
+        if (cloud && cloud.revision !== stored.revision) setConflict(true);
+      }
+      if (w.cover_path && w.replacement === undefined) {
+        const photo = await readPhoto(w.cover_path);
+        if (active) setSavedPhoto(photo);
+      }
+    }
+    open().catch(e => { if (active) setError(e.message); });
+    return () => { active = false; };
+  }, [cacheKey, id, initialOwner]);
+
+  const photo = draft?.replacement === undefined ? savedPhoto : draft.replacement;
+  const [image, setImage] = useState<HTMLImageElement>();
+  useEffect(() => {
+    let active = true;
+    const url = photo && URL.createObjectURL(photo);
+    const img = url ? new Image() : undefined;
+    if (img && url) img.src = url;
+    setReady(false);
+    Promise.all([loadType(), img?.decode()]).then(() => {
+      if (active) { setImage(img); setReady(true); }
+    }).catch(() => { if (active) setError("We couldn't draw this cover. Try another photo or reload."); });
+    return () => { active = false; if (url) URL.revokeObjectURL(url); };
+  }, [photo]);
+
+  useEffect(() => {
+    if (!draft || !canvas.current || !ready) return;
+    paintCover(canvas.current, {
+      wedding: true, publication: title(draft), photo: image, crop: draft.crop,
+      names: draft.venue.trim() || "Vol. I, No. 1", place: dateLine(draft.wedding_date),
+      headline: couple(draft) || "Your names here", caption: draft.opening_story,
+      note: draft.editor_note, by: "",
+    });
+  }, [draft, image, ready]);
+
+  async function clearLocal() {
+    await del(cacheKey);
+    if (restoredAnonymous.current) await del(anonymousKey);
+  }
+
+  function change(patch: Partial<Draft>) {
+    const next = { ...draft!, ...patch };
+    setDraft(next);
+    setDirty(true);
+    setLocal("Saving on this device…");
+    set(cacheKey, next).then(() => setLocal("Saved on this device."))
+      .catch(() => setLocal("This browser can't keep edits after refresh."));
+  }
+
+  async function choosePhoto(file: File) {
+    setBusy(true);
+    setError("");
+    try { change({ replacement: await preparePhoto(file), crop: 50 }); }
+    catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
+  }
+
+  async function save(user: string, copy = false) {
+    auth.current?.close();
+    setBusy(true);
+    setError("");
+    try {
+      const input = copy ? { ...draft!, id: crypto.randomUUID(), revision: 0, cover_path: null, replacement: photo } : draft!;
+      const saved = await saveWedding(input, user);
+      await clearLocal().catch(() => setLocal("We couldn't clear the local copy."));
+      if (saved.id !== id) {
+        location.replace("/studio/" + saved.id);
+        return;
+      }
+      setSavedPhoto(photo || undefined);
+      setDraft(saved);
+      setDirty(false);
+      setLocal("");
+      setBusy(false);
+    } catch (e) {
+      if (e instanceof Conflict) setConflict(true);
+      else setError((e as Error).message);
+      setBusy(false);
+    }
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!owner) auth.current?.showModal();
+    else void save(owner, conflict);
+  }
+
+  if (!draft) return <div className="notice">{error ? <>
+    <p role="alert">{error}</p><Link href="/studio" className="link">Back to my papers</Link>
+    <button className="link" onClick={() => location.reload()}>Try again</button>
+  </> : "Loading your draft…"}</div>;
+
+  const missingPhoto = !!draft.cover_path && draft.replacement === undefined && !savedPhoto;
+  const canRehearse = draft.revision > 0 && !dirty;
+  const names = couple(draft);
+  return <div className={"workbench" + (preview ? " previewing" : "")}>
+    <div className="view-toggle">
+      <button aria-pressed={!preview} onClick={() => setPreview(false)}>Edit paper</button>
+      <button aria-pressed={preview} onClick={() => setPreview(true)}>Preview</button>
+    </div>
+    <form className="settings" onSubmit={submit}>
+      <h1>{draft.revision ? "Edit your paper" : "Create your paper"}</h1>
+      <p className="sync" role="status">{canRehearse ? "Saved to your account. Only you can open this paper." :
+        local || "Your draft stays on this device until you save it to your account."}</p>
+      <fieldset disabled={busy}>
+        <div className="pair">
+          <label>First partner<input required maxLength={36} pattern=".*\S.*" value={draft.partner_one} placeholder="First name"
+            onChange={e => change({ partner_one: e.target.value })} /></label>
+          <label>Second partner<input required maxLength={36} pattern=".*\S.*" value={draft.partner_two} placeholder="First name"
+            onChange={e => change({ partner_two: e.target.value })} /></label>
+        </div>
+        <label>Wedding date<input required type="date" min="1900-01-01" max="2200-12-31" value={draft.wedding_date}
+          onChange={e => change({ wedding_date: e.target.value })} /></label>
+        <label>Paper name<input maxLength={60} value={draft.publication ?? suggestedTitle(draft)}
+          onFocus={e => { if (draft.publication === null) e.target.select(); }}
+          onChange={e => change({ publication: e.target.value })} /></label>
+        {draft.publication !== null && <button type="button" className="link reset-title"
+          onClick={() => change({ publication: null })}>Use suggested name</button>}
+        <label>Venue <small>Optional</small><input maxLength={64} placeholder="Venue or city" value={draft.venue}
+          onChange={e => change({ venue: e.target.value })} /></label>
+        <div className="photo-row">
+          <label className="upload">
+            {photo && <img src={image?.src} alt="" />}
+            <span className="link">{photo || missingPhoto ? "Change cover photo" : "Add a cover photo"}</span>
+            <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" onChange={e => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) void choosePhoto(file);
+            }} />
+          </label>
+          {photo || missingPhoto ? <button type="button" className="link" onClick={() => {
+            setError(""); change({ replacement: null, crop: 50 });
+          }}>Remove</button> : <small>Optional, up to 15 MB</small>}
+        </div>
+        {photo && <label className="crop">Crop position<input type="range" value={draft.crop} min={0} max={100}
+          onChange={e => change({ crop: Number(e.target.value) })} /></label>}
+        <label>Opening story <small>Optional</small><textarea rows={3} maxLength={280} value={draft.opening_story}
+          placeholder="How did you meet?" onChange={e => change({ opening_story: e.target.value })} /></label>
+        <label>Editor's note <small>Optional</small><textarea rows={2} maxLength={155} value={draft.editor_note}
+          placeholder="Write a welcome for your guests." onChange={e => change({ editor_note: e.target.value })} /></label>
+      </fieldset>
+      {error && <p role="alert">{error}</p>}
+      {conflict && <div role="alert">Another copy of this paper has been saved. Keep your edits in a new paper or{" "}
+        <button type="button" className="link" onClick={async () => {
+          await clearLocal();
+          location.assign("/studio/" + draft.id);
+        }}>discard these edits and open the saved paper</button>.</div>}
+      {canRehearse ? <button type="button" className="btn red" disabled={missingPhoto}
+        onClick={() => rehearsal.current?.showModal()}>Try the guest view</button> :
+        <button type="submit" className="btn red" disabled={busy || missingPhoto}>
+          {busy ? "Please wait…" : conflict ? "Save as a new paper" : draft.revision ? "Save changes" : "Save and rehearse"}
+        </button>}
+      <p className="sync">Rehearsal is free. The $39 wedding edition will include live publishing and a print PDF.</p>
+      {dirty && !conflict && <button type="button" className="link self-start" disabled={busy} onClick={async () => {
+        if (!confirm("Discard the edits on this device? This cannot be undone.")) return;
+        try { await clearLocal(); location.reload(); }
+        catch { setError("We couldn't clear the local copy. Try again."); }
+      }}>Discard local edits</button>}
+    </form>
+    <div className="print-desk">
+      <canvas width={1080} height={1350} ref={canvas} aria-label={title(draft) + ". " + names + ". " + draft.opening_story} />
+      <button className="link" disabled={!ready || missingPhoto} onClick={() =>
+        downloadCover(canvas.current!, "wedding-front-page.png", () => setError("We couldn't save the image. Try again."))
+      }>Download front page</button>
+    </div>
+    <dialog className="auth-dialog" ref={auth} aria-labelledby="sign-title">
+      <button type="button" className="close" aria-label="Close" onClick={() => auth.current?.close()}>×</button>
+      <SignIn onVerified={user => void save(user)} />
+    </dialog>
+    <dialog ref={rehearsal} aria-labelledby="panel-title">
+      <div className="panel">
+        <button className="close" aria-label="Close" onClick={() => rehearsal.current?.close()}>×</button>
+        {canRehearse && !missingPhoto && <CoverStudio initial={{ edition: 0, story: 0 }} rehearsal={{
+          names, publication: title(draft), place: dateLine(draft.wedding_date), photo: photo || undefined, crop: draft.crop,
+        }} />}
+      </div>
+    </dialog>
+  </div>;
+}

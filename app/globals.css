@@ -11,8 +11,8 @@ body { background: #f6f3eb; color: var(--ink); font-family: "Instrument Sans Var
 body:has(dialog[open]) {overflow:hidden}
 button, .upload { cursor: pointer; }
 button:disabled { opacity: .55; cursor: default; }
-button:focus-visible, .upload:focus-within { outline: 3px solid var(--red); outline-offset: 5px; }
-button:hover, .upload:hover { color: var(--red); }
+button:focus-visible, a:focus-visible, .upload:focus-within { outline: 3px solid var(--red); outline-offset: 5px; }
+button:hover, a:hover, .upload:hover { color: var(--red); }
 .shell { max-width: 1520px; margin: auto; padding: 0 4.7%; container-type: inline-size; }
 .nav { height: clamp(82px,8cqw,115px); border-bottom: 1px solid; position:relative; }
 .nav::after { content:""; height:1px; background:var(--ink); position:absolute; bottom:-5px; width:100%; }
@@ -115,4 +115,11 @@ dialog::backdrop {background:#18120ab0;backdrop-filter:blur(4px)}
  .panel .close {position:sticky;display:block;margin:0 8px -44px auto;top:6px}
  .panel h2 {font-size:34px}
 }
+@media(max-width:460px){
+ .nav nav {gap:10px;font-size:13px}
+ .nav .btn {font-size:13px;padding:0 10px;min-height:44px}
+ .nav .btn span {display:none}
+ .nav .logo {font-size:clamp(23px,7vw,31px)}
+}
+@media(max-width:355px){.nav .btn {padding:0 6px;font-size:12px}.nav nav{font-size:12px;gap:6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

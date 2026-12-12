@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { editions, imagePath } from "./editions";
 import CoverStudio from "./cover-studio";
@@ -39,7 +40,7 @@ function FrontPage() {
   </div>;
 }
 
-type Panel = { kind: "pricing" | "how" | "create" | "demo"; edition: number; story: number };
+type Panel = { kind: "pricing" | "how" | "demo"; edition: number; story: number };
 
 export default function Home() {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -54,7 +55,8 @@ export default function Home() {
       <nav className="flex items-center">
         <button onClick={() => open("how")}>How it works</button>
         <button onClick={() => open("pricing")}>Pricing</button>
-        <button className="btn" onClick={() => open("create")}>Create your paper <span aria-hidden="true">↗</span></button>
+        <Link className="account-link" href="/studio">My papers</Link>
+        <Link className="btn" href="/studio/new">Create your paper <span aria-hidden="true">↗</span></Link>
       </nav>
     </header>
     <section className="hero">
@@ -95,7 +97,7 @@ export default function Home() {
               <p>Choose a wedding photo, write a headline and save your own front page. In the full wedding edition, the couple will choose which stories make the live paper.</p>}
             <button className="btn red" onClick={() => open("demo")}>Try the demo →</button>
           </div> :
-          <CoverStudio initial={panel} custom={panel.kind === "create"} />
+          <CoverStudio initial={panel} />
         )}
       </div>
     </dialog>

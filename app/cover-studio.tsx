@@ -1,24 +1,25 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { editions, imagePath, type Story } from "./editions";
-import { loadType, paintCover } from "./cover";
+import { downloadCover, loadType, paintCover } from "./cover";
 
-type Props = { initial: { edition: number; story: number }; custom: boolean };
+type Props = { initial: { edition: number; story: number }; rehearsal?: {
+  publication: string; names: string; place: string; photo?: Blob; crop: number;
+} };
 
-export default function CoverStudio({ initial, custom }: Props) {
+export default function CoverStudio({ initial, rehearsal }: Props) {
   const [index, setIndex] = useState(initial.edition);
   const wedding = editions[index];
-  const [story, setStory] = useState(() => custom
-    ? { ...wedding.stories[0], headline: "Just married", caption: "", by: "" }
+  const [story, setStory] = useState(() => rehearsal
+    ? { photo: "", y: rehearsal.crop, headline: "Just married", caption: "", by: "" }
     : wedding.stories[initial.story]);
-  const [upload, setUpload] = useState<File>();
-  const [names, setNames] = useState("");
-  const [place, setPlace] = useState("");
+  const [upload, setUpload] = useState<Blob | undefined>(rehearsal?.photo);
   const [image, setImage] = useState<HTMLImageElement>();
   const [error, setError] = useState("");
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
+    if (!upload && !story.photo) return;
     const url = upload ? URL.createObjectURL(upload) : imagePath(story.photo);
     let active = true;
     const photo = new window.Image();
@@ -37,30 +38,24 @@ export default function CoverStudio({ initial, custom }: Props) {
   }, [upload, story.photo]);
 
   useEffect(() => {
-    if (!image || !canvas.current) return;
+    if (!canvas.current) return;
     paintCover(canvas.current, {
       ...story, headline: story.headline.trim() || "Your headline here",
       crop: story.y, photo: image,
-      names: custom ? names.trim() || "Our wedding" : wedding.couple,
-      place: custom ? place.trim() || "Special edition" : wedding.city + " · " + wedding.date,
+      publication: rehearsal?.publication,
+      names: rehearsal?.names || wedding.couple,
+      place: rehearsal?.place || wedding.city + " · " + wedding.date,
     });
-  }, [custom, image, names, place, story, wedding]);
+  }, [rehearsal, image, story, wedding]);
 
   function selectStory(next: Story) {
     setUpload(undefined);
     setError("");
-    setStory(old => custom ? { ...old, photo: next.photo, y: next.y } : next);
+    setStory(next);
   }
 
   function download() {
-    canvas.current?.toBlob(blob => {
-      if (!blob) return setError("Couldn’t save the image. Try again.");
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = "guestpaper.png";
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-    }, "image/png");
+    if (canvas.current) downloadCover(canvas.current, "guestpaper.png", () => setError("We couldn't save the image. Try again."));
   }
 
   return <div className="studio">
@@ -68,11 +63,8 @@ export default function CoverStudio({ initial, custom }: Props) {
       <canvas ref={canvas} width={1080} height={1350} aria-label={story.headline + ". " + story.caption} />
     </div>
     <section className="fields">
-      <h2 id="panel-title">{custom ? "Create your paper" : "Your front page"}</h2>
-      {custom ? <>
-        <label>Couple’s names<input value={names} maxLength={36} placeholder="Your names" onChange={e => setNames(e.target.value)} /></label>
-        <label>Place and date<input value={place} maxLength={38} placeholder="City and wedding date" onChange={e => setPlace(e.target.value)} /></label>
-      </> :
+      <h2 id="panel-title">{rehearsal ? "Guest rehearsal" : "Your front page"}</h2>
+      {rehearsal ? <p>Try a guest cover for {rehearsal.names}. This won't change your paper.</p> :
         <label>Sample wedding
           <select value={index} onChange={e => {
             const next = Number(e.target.value);
@@ -83,7 +75,7 @@ export default function CoverStudio({ initial, custom }: Props) {
           </select>
         </label>}
       <div className="photos flex items-center gap-3">
-        {(custom ? editions.map(e => e.stories[0]) : wedding.stories).map(sample =>
+        {!rehearsal && wedding.stories.map(sample =>
           <button key={sample.photo} onClick={() => selectStory(sample)}
             aria-pressed={!upload && story.photo === sample.photo} aria-label={sample.headline}>
             <Image src={imagePath(sample.photo)} alt="" width={54} height={54} unoptimized />
@@ -94,7 +86,7 @@ export default function CoverStudio({ initial, custom }: Props) {
           if (!file) return;
           if (file.size > 15 * 1024 * 1024) return setError("Choose a photo smaller than 15 MB.");
           setUpload(file);
-          setStory(old => custom || upload ? { ...old, y: 50 } :
+          setStory(old => rehearsal || upload ? { ...old, y: 50 } :
             { ...old, y: 50, headline: "", caption: "", by: "" });
         }} /></label>
       </div>
