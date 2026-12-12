@@ -1,0 +1,20 @@
+.keepsake-dialog { width: min(840px, 96%); }
+.keepsake-top { position: sticky; top: 0; z-index: 1; background: var(--paper); }
+.keepsake-header { position: relative; padding: 18px clamp(16px, 4vw, 30px) 12px; border-bottom: 1px solid #1e1c1840; }
+.keepsake-header h2, .panel .keepsake-header h2 { font: 550 clamp(30px, 5vw, 41px)/1 var(--serif); letter-spacing: -.04em; }
+.keepsake-header p { color: #565b59; font-size: 14px; margin-top: 4px; }
+.keepsake-controls { display: flex; align-items: center; flex-wrap: wrap;
+  gap: 5px 16px; padding: 8px clamp(16px, 4vw, 30px); border-bottom: 1px solid #1e1c1840; }
+.keepsake-controls .btn { margin-left: auto; font-size: 14px; min-height: 44px; padding: .8em 1em; }
+.keepsake-pages { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+.keepsake-controls .link { min-height: 44px; font-size: 14px; }
+.keepsake-sheet { display: grid; justify-items: center; padding: clamp(10px, 3vw, 26px); background: #e8e9e6; }
+.keepsake-sheet canvas:not(.sr-only) { width: min(100%, 580px); height: auto; display: block; background: white; box-shadow: 0 2px 14px #1e1c1826; }
+.keepsake-message { padding: 22px clamp(16px, 4vw, 30px); }
+.cover-downloads { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; }
+.cover-downloads .link, .demo-keepsake .link { min-height: 44px; }
+.keepsake-note { text-align: center; color: #565b59; font-size: 14px; }
+@media (max-width: 540px) {
+  .keepsake-controls .btn { margin-left: 0; }
+  .keepsake-pages { width: 100%; justify-content: space-between; }
+}

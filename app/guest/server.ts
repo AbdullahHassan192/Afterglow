@@ -86,7 +86,7 @@ export async function cleanExpiredDemos() {
   if (result.error) throw result.error;
 }
 
-async function editorRoom(db: Database, editorToken: string) {
+export async function editorRoom(db: Database, editorToken: string) {
   const room = await findRoom(db, editorToken, "editor_token");
   if (!room) throw new GuestError("This demo has expired. Create a new link to start again.", 404);
   return room;

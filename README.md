@@ -1,10 +1,10 @@
 # Guestpaper
 
-Collect guest photos and headlines, review them in the inbox, and publish a wedding newspaper for phones and venue screens.
+Collect guest photos and headlines, review them in the inbox, and publish a wedding newspaper for phones, venue screens and print.
 
 ## Run locally
 
-Use Node.js 22 or newer and npm. From this directory run
+Use Node.js 22.13 or newer and npm. From this directory run
 
 ```sh
 npm ci
@@ -50,6 +50,12 @@ The venue screen opens in **Multi-story broadsheet**. The most recently approved
 
 Supabase Realtime sends private update notices. The reader and venue screen fetch the current approved edition after each notice and check periodically if the connection drops. The last edition stays visible while the connection returns. [Supabase Broadcast documentation](https://supabase.com/docs/guides/realtime/broadcast)
 
+## Print the keepsake
+
+Choose **Preview PDF** in the demo editor or below the cover preview of a saved wedding. Use **Previous** and **Next** to review the A4 pages, then choose **Download the edition**. The download matches the preview. Save wedding edits or finish moderating stories, then choose **Refresh preview** to include those changes.
+
+The most recently approved story leads the cover. If the inbox has no approved stories yet, the cover uses the opening story or wedding names. The PDF adds inside pages for the remaining approved stories and preserves the selected crops. The studio uses the wedding saved to the host's account. Demo and rehearsal PDFs carry their edition label and can be downloaded without checkout. Guest and reader links open the web edition and cannot generate the PDF.
+
 ## Configure a new Supabase project
 
 1. Apply the SQL in [supabase/migrations](supabase/migrations) in filename order. If guest submissions and demo expiry are already set up, apply [the live publishing migration](supabase/migrations/20261213090000_live_publishing.sql). Keep Realtime enabled so open editions receive immediate updates.
@@ -67,7 +73,7 @@ Run `npm run typecheck`, `npm test` and `npm run build`. The tests run the migra
 
 For browser tests, install Chromium with `npx playwright install chromium`. Stop any existing Next.js development server for this checkout and run `npm run test:e2e`. Playwright starts a server on port 3100 with fake project settings and intercepts Supabase requests. Set `TEST_AUTH=code` to run the code flow. Set `TEST_BROWSER=chrome` to use installed Chrome. The tests never send mail. Check actual delivery separately with a team address.
 
-To test the hosted publishing flow, start the configured app and set `TEST_LIVE=1` and `TEST_URL` to its address. Run `npm run test:e2e -- e2e/live.spec.ts`. The test uses separate browser profiles for the editor, a phone-sized guest and the projector. For a physical phone, open the app at a deployed or local network address, scan the guest QR and repeat the approval with the venue screen open.
+To test hosted publishing and the PDF download, start the configured app and set `TEST_LIVE=1` and `TEST_URL` to its address. Run `npm run test:e2e -- e2e/live.spec.ts e2e/keepsake.spec.ts`. The publishing test uses separate browser profiles for the editor, a phone-sized guest and the projector. For a physical phone, open the app at a deployed or local network address, scan the guest QR and repeat the approval with the venue screen open.
 
 ## Code guide
 
@@ -78,3 +84,4 @@ To test the hosted publishing flow, start the configured app and set `TEST_LIVE=
 - [Host editor](app/studio/editor.tsx) manages the wedding proof, recovery and rehearsal.
 - [Host sign-in](app/studio/auth.tsx) and [Supabase access](app/studio/supabase.ts) load and save private weddings.
 - [Inbox](app/guest/inbox.tsx) and [publication views](app/publication/view.tsx) provide moderation, the reader and the venue screen.
+- [Keepsake document](app/keepsake/document.tsx) lays out the printable edition. [The PDF route](app/api/edition/route.ts) checks editor access and returns the same file used by the preview.

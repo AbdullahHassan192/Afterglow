@@ -1,0 +1,35 @@
+import type { PublishedEdition, PublishedStory } from "../publication/edition";
+
+export type EditionContent = Omit<PublishedEdition, "screen_layout" | "rotation_paused" | "joinToken">;
+
+export const printWidth = 525;
+export const insidePhotoWidth = 250;
+
+export function longestWord(text: string) {
+  return Math.max(0, ...text.split(/\s+/u).map(word => Array.from(word).length));
+}
+
+export function coverPhotoHeight(edition: Pick<EditionContent, "masthead" | "names" | "editorNote">, cover: PublishedStory) {
+  if (longestWord(edition.names) >= 28 && cover.caption.length > 180) return 150;
+  if (longestWord(edition.masthead) >= 35 || (longestWord(cover.headline) >= 35 && cover.caption.length > 180)) return 186;
+  if (cover.headline.length > 58 || cover.caption.length > 180 || edition.editorNote.length > 100) return 233;
+  return 355;
+}
+
+export function insidePhotoHeight(story: PublishedStory, single: boolean) {
+  if (!single) return 245;
+  return story.caption.length > 180 || longestWord(story.headline) >= 35 ? 285 : 360;
+}
+
+export function paginateEdition(edition: EditionContent) {
+  const [lead, ...rest] = edition.stories;
+  const inside = lead && edition.opening ? [edition.opening, ...rest] : rest;
+  const pages: PublishedStory[][] = [];
+  for (let index = 0; index < inside.length; index += 2) pages.push(inside.slice(index, index + 2));
+  return { cover: lead ?? edition.opening, pages };
+}
+
+export function editionFilename(masthead: string) {
+  const name = masthead.normalize("NFC").replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
+  return (name || "Guestpaper") + ".pdf";
+}

@@ -6,6 +6,7 @@ import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "rea
 import CoverStudio from "../cover-studio";
 import { downloadCover, loadType, paintCover } from "../cover";
 import { newId } from "../guest/shared";
+import Keepsake from "../keepsake/preview";
 import { EmailLinkProblem, SignIn, useHost } from "./auth";
 import { Conflict, readPhoto, readWedding, saveWedding } from "./supabase";
 import RehearsalInvite from "./rehearsal-invite";
@@ -253,9 +254,13 @@ function Workspace({ id, owner, saveAfterSignIn }: { id: string; owner?: string;
       <div className="print-desk">
         <h2 className="cover-preview-title">Wedding cover preview</h2>
         <canvas width={1080} height={1350} ref={canvas} aria-label={title(draft) + ". " + names + ". " + draft.opening_story} />
-        <button className="link" disabled={!ready || missingPhoto} onClick={() =>
-          downloadCover(canvas.current!, "wedding-front-page.png", () => setError("We couldn't save the image. Try again."))
-        }>Download cover PNG</button>
+        <div className="cover-downloads">
+          <button className="link" disabled={!ready || missingPhoto} onClick={() =>
+            downloadCover(canvas.current!, "wedding-front-page.png", () => setError("We couldn't save the image. Try again."))
+          }>Download cover PNG</button>
+          {draft.revision > 0 && <Keepsake key={draft.id} weddingId={draft.id} />}
+        </div>
+        {draft.revision > 0 && dirty && <p className="keepsake-note">Save your changes to include them in the PDF.</p>}
       </div>
     </div>
     {draft.revision > 0 && <RehearsalInvite key={draft.id} weddingId={draft.id} />}

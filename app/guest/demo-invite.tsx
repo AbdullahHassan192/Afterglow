@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import Keepsake from "../keepsake/preview";
 import { InviteCard } from "./invite";
 import { ScreenControls, StoryInbox } from "./inbox";
 import type { Inbox, SampleName } from "./shared";
@@ -86,6 +87,7 @@ function DemoDesk({ room, load }: { room: DemoLink; load: (room: DemoLink) => Pr
       {data && <ScreenControls inbox={data} update={settings => update("p_layout" in settings
         ? { action: "layout", layout: settings.p_layout }
         : { action: "rotation", paused: settings.p_paused })} />}
+      <div className="demo-keepsake"><Keepsake editorToken={room.editorToken} /></div>
     </div>
     {data ? <StoryInbox stories={data.stories} refresh={refresh} moderate={update} />
       : !error && <p role="status">Loading the inbox…</p>}
