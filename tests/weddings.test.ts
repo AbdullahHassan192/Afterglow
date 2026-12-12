@@ -25,7 +25,7 @@ beforeAll(async () => {
     create table auth.users(id uuid primary key);
     insert into auth.users values ('${alice}'), ('${bob}');
     create function auth.uid() returns uuid language sql stable as
-      $$ select current_setting('request.uid')::uuid $$;
+      $$ select case when current_setting('role') = 'authenticated' then current_setting('request.uid')::uuid end $$;
     create schema storage;
     create table storage.buckets (id text primary key, name text, public boolean,
       file_size_limit bigint, allowed_mime_types text[]);
@@ -33,6 +33,15 @@ beforeAll(async () => {
     alter table storage.objects enable row level security;
     grant usage on schema auth, storage to authenticated, anon;
     grant all on storage.objects to authenticated, anon;
+    create schema realtime;
+    create table realtime.messages (payload jsonb, event text, topic text, extension text, private boolean);
+    alter table realtime.messages enable row level security;
+    grant usage on schema realtime to anon, authenticated;
+    grant select on realtime.messages to anon, authenticated;
+    create function realtime.topic() returns text language sql stable as
+      $$ select current_setting('request.topic', true) $$;
+    create function realtime.send(jsonb, text, text, boolean) returns void language sql as
+      $$ insert into realtime.messages values ($1, $2, $3, 'broadcast', $4) $$;
   `);
   for (const migration of readdirSync("supabase/migrations").sort()) {
     if (migration.endsWith(".sql")) await pg.exec(readFileSync("supabase/migrations/" + migration, "utf8"));
@@ -143,4 +152,91 @@ test("demo links are distinct and expire without exposing the other demo's stori
   expect((await pg.query(submit, [first.join_token, request, photo])).rows).toEqual([{ result: "missing" }]);
   await pg.query("select discard_expired_guest_demos($1)", [[first.id, second.id]]);
   expect((await pg.query("select id from guest_rooms where sample = 'lahore'")).rows).toEqual([{ id: second.id }]);
+});
+
+test("only the owner can moderate a rehearsal, and its reader sees approved stories in publication order", async () => {
+  await asUser(alice);
+  const weddingId = crypto.randomUUID();
+  await pg.query("insert into weddings (id, partner_one, partner_two, wedding_date) values ($1, 'Lea', 'Ben', '2027-06-01')", [weddingId]);
+  const { rows: [{ room }] } = await pg.query<{ room: { id: string; reader_token: string; join_token: string } }>(
+    "select manage_rehearsal($1, 'create') as room", [weddingId],
+  );
+  await pg.exec("set role service_role");
+  for (const headline of ["The rehearsal dinner", "Flowers on every table", "Guests take their seats"]) {
+    await pg.query("select record_guest_story($1,$2,$3,$4,'','',50)", [room.join_token, crypto.randomUUID(),
+      room.id + "/" + crypto.randomUUID() + ".jpg", headline]);
+  }
+  const { rows: [first, second, third] } = await pg.query<{ id: string; headline: string }>(
+    "select id, headline from guest_stories where room_id = $1 order by created_at limit 3", [room.id],
+  );
+  const action = "select moderate_guest_story($1,$2,$3,$4,$5,'The caption','The byline',$6) as changed";
+  function moderate(story: typeof first, revision: number, operation: string, key: string | null = null) {
+    return pg.query(action, [room.id, story.id, revision, operation, "Edited " + story.headline, key]);
+  }
+  async function published() {
+    await pg.exec("set role service_role");
+    const { rows: [{ edition }] } = await pg.query<{ edition: { stories: { id: string; headline: string }[] } }>(
+      "select read_guest_edition($1) as edition", [room.reader_token],
+    );
+    return edition.stories.map(story => [story.id, story.headline]);
+  }
+
+  expect(await published()).toEqual([]);
+  await expect(moderate(first, 1, "approve", room.reader_token)).rejects.toThrow(/Inbox unavailable/);
+  await asUser(bob);
+  await expect(moderate(first, 1, "approve")).rejects.toThrow(/Inbox unavailable/);
+  await expect(pg.query("select set_guest_screen($1,'single')", [room.id])).rejects.toThrow(/Screen unavailable/);
+  await asUser(alice);
+  await expect(pg.query("select read_guest_edition($1)", [room.reader_token])).rejects.toThrow(/permission denied/);
+  expect((await moderate(third, 1, "decline")).rows).toEqual([{ changed: true }]);
+  expect((await moderate(first, 1, "save")).rows).toEqual([{ changed: true }]);
+  expect((await moderate(first, 1, "approve")).rows).toEqual([{ changed: false }]);
+  await pg.exec("reset role");
+  const topic = "edition:" + room.reader_token;
+  expect((await pg.query("select payload from realtime.messages where topic = $1", [topic])).rows).toEqual([]);
+  await asUser(alice);
+  expect((await moderate(second, 1, "approve")).rows).toEqual([{ changed: true }]);
+  expect((await moderate(first, 2, "approve")).rows).toEqual([{ changed: true }]);
+  expect(await published()).toEqual([[first.id, "Edited " + first.headline], [second.id, "Edited " + second.headline]]);
+  await asUser(alice);
+  await pg.query("select set_guest_screen($1,'single');", [room.id]);
+  await pg.query("select set_guest_screen($1,p_paused => true);", [room.id]);
+  await pg.query("select manage_rehearsal($1,'replace')", [weddingId]);
+  const { rows: [saved] } = await pg.query("select reader_token, screen_layout, rotation_paused from guest_rooms where id = $1", [room.id]);
+  expect(saved).toEqual({ reader_token: room.reader_token, screen_layout: "single", rotation_paused: true });
+  expect((await moderate(first, 3, "remove")).rows).toEqual([{ changed: true }]);
+  expect(await published()).toEqual([[second.id, "Edited " + second.headline]]);
+
+  await pg.exec("set role anon");
+  await expect(pg.query("select read_guest_edition($1)", [room.reader_token])).rejects.toThrow(/permission denied/);
+  await pg.query("select set_config('request.topic', $1, false)", [topic]);
+  const messages = (await pg.query<{ payload: object; private: boolean; topic: string }>(
+    "select payload, private, topic from realtime.messages",
+  )).rows;
+  expect(messages).toHaveLength(6);
+  expect(messages.every(message => message.private && message.topic === topic && JSON.stringify(message.payload) === "{}")).toBe(true);
+});
+
+test("a demo editor key can publish only in its own demo and expires with the edition", async () => {
+  await pg.exec("set role service_role");
+  type Room = { id: string; join_token: string; editor_token: string; reader_token: string };
+  const { rows } = await pg.query<{ room: Room }>("select start_guest_demo('brooklyn') as room from generate_series(1,2)");
+  const [first, second] = rows.map(row => row.room);
+  expect(new Set([first.join_token, first.editor_token, first.reader_token]).size).toBe(3);
+  const file = first.id + "/" + crypto.randomUUID() + ".jpg";
+  await pg.query("select record_guest_story($1,$2,$3,'Confetti','','',15)", [first.join_token, crypto.randomUUID(), file]);
+  const { rows: [story] } = await pg.query<{ id: string }>("select id from guest_stories where room_id = $1", [first.id]);
+  const approve = "select moderate_guest_story($1,$2,1,'approve','Confetti','','',$3) as changed";
+  await expect(pg.query(approve, [first.id, story.id, second.editor_token])).rejects.toThrow(/Inbox unavailable/);
+  expect((await pg.query(approve, [second.id, story.id, second.editor_token])).rows).toEqual([{ changed: false }]);
+  expect((await pg.query(approve, [first.id, story.id, first.editor_token])).rows).toEqual([{ changed: true }]);
+  for (const key of [first.join_token, first.editor_token]) {
+    expect((await pg.query("select read_guest_edition($1) as edition", [key])).rows).toEqual([{ edition: null }]);
+  }
+  expect((await pg.query("select read_guest_edition($1)->'stories' as stories", [second.reader_token])).rows).toEqual([{ stories: [] }]);
+  await pg.exec("reset role");
+  await pg.query("update guest_rooms set expires_at = now() where id = $1", [first.id]);
+  await pg.exec("set role service_role");
+  expect((await pg.query("select read_guest_edition($1) as edition", [first.reader_token])).rows).toEqual([{ edition: null }]);
+  await expect(pg.query(approve, [first.id, story.id, first.editor_token])).rejects.toThrow(/Inbox unavailable/);
 });

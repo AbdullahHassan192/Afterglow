@@ -1,6 +1,10 @@
 import { after } from "next/server";
-import { cleanExpiredDemos, createDemo, demoStories, guestFailure } from "../../guest/server";
+import { cleanExpiredDemos, createDemo, demoInbox, guestFailure, updateDemo } from "../../guest/server";
 import { isSampleName } from "../../guest/shared";
+
+function editorKey(request: Request) {
+  return request.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
+}
 
 export async function POST(request: Request) {
   try {
@@ -18,8 +22,17 @@ export async function POST(request: Request) {
 
 export async function GET(request: Request) {
   try {
-    const token = request.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
-    return Response.json(await demoStories(token), { headers: { "Cache-Control": "private, no-store" } });
+    return Response.json(await demoInbox(editorKey(request)), { headers: { "Cache-Control": "private, no-store" } });
+  } catch (error) {
+    return guestFailure(error);
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const input = await request.json().catch(() => null);
+    await updateDemo(editorKey(request), input);
+    return new Response(null, { status: 204 });
   } catch (error) {
     return guestFailure(error);
   }

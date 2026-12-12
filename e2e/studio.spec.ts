@@ -32,7 +32,16 @@ test("phone draft survives refresh and saves the preview as a PNG", async ({ pag
 test("verify, retry an upload, preview a guest cover, edit, reopen and sign out", async ({ page, context, browser }) => {
   const user = { id: crypto.randomUUID(), email: "host@example.com" };
   const rehearsalToken = crypto.randomUUID();
-  let rehearsal: { id: string; join_token: string; open: boolean } | null = null;
+  const readerToken = crypto.randomUUID();
+  let rehearsal = {
+    id: crypto.randomUUID(), join_token: rehearsalToken, reader_token: readerToken,
+    open: true, screen_layout: "broadsheet", rotation_paused: false,
+  };
+  let rehearsalCreated = false;
+  let submitted = {
+    id: crypto.randomUUID(), headline: "The first dance", caption: "Everyone joined in.", byline: "Sam",
+    photo_path: "room/dance.jpg", created_at: "2027-01-30T20:00:00Z", status: "pending", revision: 1,
+  };
   let saved: Record<string, unknown> | undefined;
   let failUpload = true;
   let invalid = true;
@@ -69,15 +78,25 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
       if (req.method() !== "GET") saved = { ...saved, ...req.postDataJSON(), revision: saved ? 2 : 1 };
       return json(saved ? [saved] : []);
     }
-    if (path.endsWith("/guest_rooms")) return json(rehearsal ? [rehearsal] : []);
-    if (path.endsWith("/guest_stories")) return json([{
-      id: "story", headline: "The first dance", caption: "Everyone joined in.", byline: "Sam",
-      photo_path: "room/dance.jpg", created_at: "2027-01-30T20:00:00Z", status: "pending",
-    }]);
+    if (path.endsWith("/guest_rooms")) return json(rehearsalCreated ? [rehearsal] : []);
+    if (path.endsWith("/guest_stories")) return json([submitted]);
     if (path.endsWith("/rpc/manage_rehearsal")) {
-      rehearsal ??= { id: crypto.randomUUID(), join_token: rehearsalToken, open: true };
+      rehearsalCreated = true;
       if (req.postDataJSON().p_action === "pause") rehearsal.open = false;
       return json(rehearsal);
+    }
+    if (path.endsWith("/rpc/moderate_guest_story")) {
+      const edit = req.postDataJSON();
+      if (edit.p_revision !== submitted.revision) return json(false);
+      submitted = { ...submitted, headline: edit.p_headline, revision: submitted.revision + 1,
+        status: edit.p_action === "approve" ? "approved" : "removed" };
+      return json(true);
+    }
+    if (path.endsWith("/rpc/set_guest_screen")) {
+      const change = req.postDataJSON();
+      rehearsal = { ...rehearsal, screen_layout: change.p_layout ?? rehearsal.screen_layout,
+        rotation_paused: change.p_paused ?? rehearsal.rotation_paused };
+      return json(null);
     }
     return route.abort();
   });
@@ -151,8 +170,19 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
   await page.getByRole("button", { name: "View story The first dance" }).click();
   const story = page.getByRole("dialog", { name: "The first dance" });
   await expect(story.getByAltText("Submitted wedding photo")).toBeVisible();
-  await expect(story.getByText("Everyone joined in.")).toBeVisible();
-  await story.getByRole("button", { name: "Close story" }).click();
+  await expect(story.getByLabel("Caption")).toHaveValue("Everyone joined in.");
+  await story.getByLabel("Headline").fill("Everyone joined the first dance");
+  await story.getByRole("button", { name: "Approve and publish" }).click();
+  await expect(page.getByText("Story published.")).toBeVisible();
+  await page.getByRole("button", { name: "Published 1" }).click();
+  await page.getByRole("button", { name: "View story Everyone joined the first dance" }).click();
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Remove from paper" }).click();
+  await expect(page.getByText("Story removed.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open venue screen" })).toHaveAttribute("href", "/screen/" + readerToken);
+  await page.getByRole("radio", { name: "Single story" }).check();
+  await page.getByRole("button", { name: "Pause rotation" }).click();
+  await expect(page.getByRole("button", { name: "Resume rotation" })).toBeVisible();
   await page.getByRole("button", { name: "Pause submissions" }).click();
   await expect(page.getByText("Submissions are paused.")).toBeVisible();
   await page.getByLabel("Venue").fill("Little Italy");

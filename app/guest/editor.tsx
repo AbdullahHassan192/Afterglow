@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { downloadCover, loadType, paintCover } from "../cover";
 import { imagePath, type Story } from "../editions";
 import { preparePhoto } from "../studio/wedding";
-import { newId, sampleEdition, type GuestPage } from "./shared";
+import { newId, readerPath, sampleEdition, type GuestPage } from "./shared";
 
 type Draft = {
   requestId: string;
@@ -164,7 +164,8 @@ export default function GuestEditor({ wedding, token }: { wedding: GuestPage; to
         <div className="guest-controls">
           {draft.sent ? <div className="guest-receipt">
             <h2 tabIndex={-1} ref={receipt}>Story sent</h2>
-            <p>{sample ? "Your story is in the demo's pending list." : "The couple can now see your photo and words in their private pending list."}</p>
+            <p>The editors will review your story before it appears in the paper.</p>
+            <Link className="link" href={readerPath(wedding.readerToken)}>Read the paper</Link>
           </div> : <>
             <h2>{draft.photo ? "Add the details" : "Share a wedding story"}</h2>
             {!draft.photo && <p>Choose a photo and add a short headline for the couple's newspaper.</p>}
@@ -199,9 +200,7 @@ export default function GuestEditor({ wedding, token }: { wedding: GuestPage; to
           {error && <p role="alert">{error}</p>}
           {draft.photo && <>
             {!draft.sent && !closed && <>
-              <p className="guest-status">{sample
-                ? "Your photo and words will appear in this demo's pending list."
-                : "The couple will receive your photo and words for review."}</p>
+              <p className="guest-status">Anyone with a paper link can see your story once the editors approve it.</p>
               <button className="btn red" disabled={!image || !!busy} onClick={() => void send()}>
                 {busy === "send" ? "Sending…" : "Send to the editors"}
               </button>

@@ -5,7 +5,8 @@ import sharp from "sharp";
 import { couple, dateLine, title } from "../studio/wedding";
 import {
   guestPhotoBucket, guestStoryColumns, isUUID, photoBytes, rehearsalLimit, sampleEdition,
-  type GuestAvailability, type GuestPage, type GuestRoom, type GuestStory, type SampleName,
+  moderationParams, samplePublication, storyTextLimits,
+  type GuestAvailability, type GuestPage, type GuestRoom, type GuestStory, type Inbox, type Moderation, type SampleName,
 } from "./shared";
 
 export function guestDatabase() {
@@ -22,8 +23,9 @@ export class GuestError extends Error {
 }
 
 export function guestFailure(error: unknown) {
-  if (error instanceof GuestError) return Response.json({ error: error.message }, { status: error.status });
-  return Response.json({ error: "Guestpaper couldn't complete that request. Try again." }, { status: 503 });
+  const headers = { "Cache-Control": "private, no-store" };
+  if (error instanceof GuestError) return Response.json({ error: error.message }, { status: error.status, headers });
+  return Response.json({ error: "Guestpaper couldn't complete that request. Try again." }, { status: 503, headers });
 }
 
 async function findRoom(db: Database, token: string, role: "join_token" | "editor_token") {
@@ -49,12 +51,14 @@ export async function loadGuestPage(token: string): Promise<GuestPage | null> {
   const status = await availability(db, room);
   if (room.sample) {
     const sample = sampleEdition(room.sample);
-    return { names: sample.couple, publication: "The " + sample.city + " Wedding Times", date: sample.date, availability: status, sample: room.sample };
+    return { names: sample.couple, publication: samplePublication(sample.city), date: sample.date,
+      availability: status, sample: room.sample, readerToken: room.reader_token };
   }
   const { data, error } = await db.from("weddings")
     .select("partner_one,partner_two,publication,wedding_date").eq("id", room.wedding_id!).single();
   if (error) throw error;
-  return { names: couple(data), publication: title(data), date: dateLine(data.wedding_date), availability: status, sample: null };
+  return { names: couple(data), publication: title(data), date: dateLine(data.wedding_date),
+    availability: status, sample: null, readerToken: room.reader_token };
 }
 
 export async function createDemo(sample: SampleName) {
@@ -62,7 +66,7 @@ export async function createDemo(sample: SampleName) {
   if (error) throw error;
   const room = data as GuestRoom | null;
   if (!room) throw new GuestError("All demo links are in use. Try again later.", 429);
-  return { joinToken: room.join_token, editorToken: room.editor_token!, expiresAt: room.expires_at! };
+  return { joinToken: room.join_token, editorToken: room.editor_token!, expiresAt: room.expires_at!, readerToken: room.reader_token };
 }
 
 export async function cleanExpiredDemos() {
@@ -82,19 +86,53 @@ export async function cleanExpiredDemos() {
   if (result.error) throw result.error;
 }
 
-export async function demoStories(editorToken: string) {
-  const db = guestDatabase();
+async function editorRoom(db: Database, editorToken: string) {
   const room = await findRoom(db, editorToken, "editor_token");
   if (!room) throw new GuestError("This demo has expired. Create a new link to start again.", 404);
+  return room;
+}
+
+export async function demoInbox(editorToken: string): Promise<Inbox> {
+  const db = guestDatabase();
+  const room = await editorRoom(db, editorToken);
   const { data, error } = await db.from("guest_stories").select(guestStoryColumns).eq("room_id", room.id)
     .order("created_at", { ascending: false }).returns<GuestStory[]>();
   if (error) throw error;
   const bucket = db.storage.from(guestPhotoBucket);
-  return Promise.all(data.map(async story => {
-    const { data } = await bucket.createSignedUrl(story.photo_path, 300);
-    const { photo_path, ...summary } = story;
-    return { ...summary, photo: data?.signedUrl };
-  }));
+  const urls = data.length ? (await bucket.createSignedUrls(data.map(story => story.photo_path), 300)).data : [];
+  const photos = new Map(urls?.map(photo => [photo.path, photo.signedUrl]));
+  return {
+    readerToken: room.reader_token,
+    screen: { screen_layout: room.screen_layout, rotation_paused: room.rotation_paused },
+    stories: data.map(({ photo_path, ...story }) => ({ ...story, photo: photos.get(photo_path) || undefined })),
+  };
+}
+
+export async function updateDemo(editorToken: string, input: unknown) {
+  const db = guestDatabase();
+  const room = await editorRoom(db, editorToken);
+  const invalid = new GuestError("Check your changes and try again.", 400);
+  if (!input || typeof input !== "object" || !("action" in input)) throw invalid;
+  if (input.action === "layout" && "layout" in input && (input.layout === "single" || input.layout === "broadsheet")) {
+    const { error } = await db.rpc("set_guest_screen", { p_room: room.id, p_layout: input.layout, p_editor: editorToken });
+    if (error) throw error;
+    return;
+  }
+  if (input.action === "rotation" && "paused" in input && typeof input.paused === "boolean") {
+    const { error } = await db.rpc("set_guest_screen", { p_room: room.id, p_paused: input.paused, p_editor: editorToken });
+    if (error) throw error;
+    return;
+  }
+  const edit = input as Moderation;
+  if (!["save", "approve", "decline", "remove"].includes(edit.action) || !isUUID(edit.id)
+    || !Number.isInteger(edit.revision) || edit.revision < 1 || edit.revision > 2147483647
+    || Object.entries(storyTextLimits).some(([key, limit]) => {
+      const value = edit[key as keyof typeof storyTextLimits];
+      return typeof value !== "string" || value.length > limit || value.includes("\0");
+    }) || !edit.headline.trim()) throw invalid;
+  const { data, error } = await db.rpc("moderate_guest_story", { ...moderationParams(room.id, edit), p_editor: editorToken });
+  if (error) throw error;
+  if (!data) throw new GuestError("This story changed in another tab. Reopen it to see the latest version.", 409);
 }
 
 export async function readGuestForm(request: Request) {
@@ -174,9 +212,9 @@ export async function submitGuestStory(token: string, request: Request) {
   if (status === "paused") throw paused;
   if (status === "full") throw full;
 
-  const headline = textField(form, "headline", 72);
-  const caption = textField(form, "caption", 155);
-  const byline = textField(form, "byline", 36);
+  const headline = textField(form, "headline", storyTextLimits.headline);
+  const caption = textField(form, "caption", storyTextLimits.caption);
+  const byline = textField(form, "byline", storyTextLimits.byline);
   const crop = form.get("crop");
   if (!headline || typeof crop !== "string" || !/^(100|[0-9]{1,2})$/.test(crop)) {
     throw new GuestError("Add a headline and check your crop before you send.", 400);

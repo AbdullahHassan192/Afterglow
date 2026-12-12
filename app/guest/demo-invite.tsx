@@ -1,45 +1,33 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { InviteCard, StoryList, type StorySummary } from "./invite";
-import type { SampleName } from "./shared";
+import { useCallback, useState } from "react";
+import { InviteCard } from "./invite";
+import { ScreenControls, StoryInbox } from "./inbox";
+import type { Inbox, SampleName } from "./shared";
+import { useInbox } from "./use-inbox";
 
 type DemoLink = { joinToken: string; editorToken: string; expiresAt: string };
 
 export default function DemoInvite({ sample }: { sample: SampleName }) {
   const key = "guestpaper:demo:" + sample;
   const [room, setRoom] = useState<DemoLink>();
-  const [stories, setStories] = useState<StorySummary[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const refresh = useCallback(async (activeRoom: DemoLink) => {
-    try {
-      const res = await fetch("/api/demo", { headers: { Authorization: "Bearer " + activeRoom.editorToken } });
-      const data = await res.json();
-      if (res.status === 404) {
-        setRoom(undefined);
-        try { sessionStorage.removeItem(key); } catch {}
-      }
-      if (!res.ok) throw new Error(data.error);
-      setStories(data);
-      setError("");
-    } catch {
-      setError("Couldn't refresh the demo stories. If the link expired, create a new one.");
+  const load = useCallback(async (activeRoom: DemoLink): Promise<Inbox> => {
+    const res = await fetch("/api/demo", { headers: { Authorization: "Bearer " + activeRoom.editorToken } });
+    if (res.status === 404) {
+      setRoom(undefined);
+      setError("This demo expired. Start a new guest demo.");
+      try { sessionStorage.removeItem(key); } catch {}
     }
+    if (!res.ok) throw new Error();
+    return res.json();
   }, [key]);
-
-  useEffect(() => {
-    if (!room) return;
-    void refresh(room);
-    const timer = setInterval(() => { if (!document.hidden) void refresh(room); }, 6000);
-    return () => clearInterval(timer);
-  }, [room, refresh]);
 
   async function start() {
     setBusy(true);
     setError("");
-    setStories([]);
     try {
       let cached: DemoLink | undefined;
       try {
@@ -64,15 +52,43 @@ export default function DemoInvite({ sample }: { sample: SampleName }) {
 
   return <section className="guest-invite demo-invite">
     {!room ? <>
-      <p>Send a sample story and see it arrive in this wedding's pending list.</p>
+      <p>Send a sample story, approve it in the inbox, and see it on the venue screen.</p>
       <button type="button" className="btn red demo-start" disabled={busy} onClick={() => void start()}>
         {busy ? "Creating your demo link…" : "Start guest demo"}
       </button>
-    </> : <>
-      <p>Open the guest page here or scan the code with your phone. This demo link lasts 24 hours.</p>
-      <InviteCard key={room.joinToken} token={room.joinToken} mode="Demo" />
-      <StoryList stories={stories} busy={busy} refresh={() => void refresh(room)} />
-    </>}
+    </> : <DemoDesk key={room.editorToken} room={room} load={load} />}
     {error && <p role="alert">{error}</p>}
   </section>;
+}
+
+function DemoDesk({ room, load }: { room: DemoLink; load: (room: DemoLink) => Promise<Inbox> }) {
+  const loadRoom = useCallback(() => load(room), [load, room]);
+  const { data, error, refresh } = useInbox(loadRoom);
+
+  async function update(input: object) {
+    const res = await fetch("/api/demo", {
+      method: "PATCH",
+      headers: { Authorization: "Bearer " + room.editorToken, "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    });
+    if (!res.ok) {
+      const failure = await res.json().catch(() => null);
+      if (res.status === 409 || res.status === 404) void refresh();
+      throw new Error(failure?.error ?? "Couldn't update the demo. Try again.");
+    }
+    await refresh();
+  }
+
+  return <div className="demo-desk">
+    <div>
+      <p>Open the guest page here or scan the code with your phone. This demo lasts 24 hours.</p>
+      <InviteCard token={room.joinToken} mode="Demo" />
+      {data && <ScreenControls inbox={data} update={settings => update("p_layout" in settings
+        ? { action: "layout", layout: settings.p_layout }
+        : { action: "rotation", paused: settings.p_paused })} />}
+    </div>
+    {data ? <StoryInbox stories={data.stories} refresh={refresh} moderate={update} />
+      : !error && <p role="status">Loading the inbox…</p>}
+    {error && <div><p role="alert">{error}</p><button type="button" className="link" onClick={() => void refresh()}>Try again</button></div>}
+  </div>;
 }

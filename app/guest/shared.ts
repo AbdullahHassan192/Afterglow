@@ -10,6 +10,10 @@ export function sampleEdition(sample: SampleName) {
   return editions[sampleNames.indexOf(sample)];
 }
 
+export function samplePublication(city: string) {
+  return "The " + city + " Wedding Times";
+}
+
 export function isSampleName(value: unknown): value is SampleName {
   return typeof value === "string" && sampleNames.some(sample => sample === value);
 }
@@ -35,6 +39,9 @@ export type GuestRoom = {
   wedding_id: string | null;
   sample: SampleName | null;
   open: boolean;
+  reader_token: string;
+  screen_layout: ScreenLayout;
+  rotation_paused: boolean;
 };
 
 export type GuestStory = {
@@ -45,9 +52,40 @@ export type GuestStory = {
   created_at: string;
   status: "pending" | "approved" | "declined" | "removed";
   photo_path: string;
+  revision: number;
 };
 
-export const guestStoryColumns = "id,headline,caption,byline,created_at,status,photo_path";
+export const guestStoryColumns = "id,headline,caption,byline,created_at,status,photo_path,revision";
+
+export const screenLayouts = { single: "Single story", broadsheet: "Multi-story broadsheet" } as const;
+export type ScreenLayout = keyof typeof screenLayouts;
+export type ScreenSettings = Pick<GuestRoom, "screen_layout" | "rotation_paused">;
+
+export type StoryText = Pick<GuestStory, "headline" | "caption" | "byline">;
+export const storyTextLimits = { headline: 72, caption: 155, byline: 36 } as const;
+export type Moderation = StoryText & {
+  id: string;
+  revision: number;
+  action: "save" | "approve" | "decline" | "remove";
+};
+
+export function moderationParams(room: string, edit: Moderation) {
+  return {
+    p_room: room, p_story: edit.id, p_revision: edit.revision, p_action: edit.action,
+    p_headline: edit.headline, p_caption: edit.caption, p_byline: edit.byline,
+  };
+}
+
+export type ScreenChange = { p_layout: ScreenLayout } | { p_paused: boolean };
+export type Inbox = {
+  readerToken: string;
+  screen: ScreenSettings;
+  stories: (Omit<GuestStory, "photo_path"> & { photo?: string })[];
+};
+
+export const readerPath = (token: string) => "/paper/" + token;
+export const screenPath = (token: string) => "/screen/" + token;
+export const joinPath = (token: string) => "/join/" + token;
 
 export type GuestAvailability = "open" | "paused" | "full";
 export type GuestPage = {
@@ -56,4 +94,5 @@ export type GuestPage = {
   date: string;
   availability: GuestAvailability;
   sample: SampleName | null;
+  readerToken: string;
 };

@@ -1,6 +1,6 @@
 # Guestpaper
 
-Collect guest photos and headlines for a live wedding newspaper and a printed edition. The app currently supports collecting and viewing private test stories.
+Collect guest photos and headlines, review them in the inbox, and publish a wedding newspaper for phones and venue screens.
 
 ## Run locally
 
@@ -16,8 +16,11 @@ Open [Guestpaper](http://127.0.0.1:3000). The personal cover editor, host editor
 ## Try the demo
 
 1. Open a sample story from Lahore, Brooklyn or Tuscany and select **Start guest demo**.
-2. Open the guest page, choose a photo, and select **Send to the editors**. The original tab shows the pending story.
-3. To try a PNG without connecting Supabase, expand **Try a personal cover** in the demo.
+2. Select **Open venue screen**. It starts with the demo wedding's opening story.
+3. Open the guest page, choose a photo, and select **Send to the editors**. The inbox in the original tab shows the pending story.
+4. Open the story and select **Approve and publish**. The venue screen and **Read the paper** update without a refresh. Try both layouts under **Screen**.
+
+To try a PNG without connecting Supabase, expand **Try a personal cover** in the demo.
 
 The sample weddings and stories are fictional. AI generated the sample photography. Closing the demo resets its edits.
 
@@ -34,16 +37,22 @@ The studio supports one new draft per site address, browser profile and signed-i
 ## Try QR submissions
 
 - **Demo.** Scan the QR code or select **Open guest page** after starting the demo. Each demo link is separate and expires after 24 hours. Opening a new demo also clears a batch of expired demos and photos.
-- **Saved wedding.** Open a saved paper and select **Create rehearsal link** under **Guest submissions**. Share the QR code or link. After a guest sends a story, select **Refresh** to see its photo and text. You can pause submissions or replace the link. Replacing it keeps the stories already received.
+- **Saved wedding.** Open a saved paper and select **Create rehearsal link** under **Guest submissions**. Share the QR code or link. The inbox checks for new submissions while the editor is open. You can pause submissions or replace the guest link. Replacing it keeps the stories and updates the QR on the open venue screen.
 - **Guest page.** Guests can take or choose a photo and send their story without an account. The optional **Preview a personal cover** opens a PNG download. Guests can still download it while submissions are paused or full.
 
 The QR code uses the address in your browser. A phone cannot use a QR code for `127.0.0.1` or `localhost`. Use a deployed address or run `npm run dev -- --hostname 0.0.0.0` and open the app at your computer's local network address on the same Wi-Fi. For host sign-in, add that studio URL to the Supabase redirect allowlist first.
 
-Hosts can open a pending story to see the full photo and text. Phase 4 adds approval, the reader and the venue screen, with single-story and multi-story projector layouts. The printable edition later uses the same approved stories.
+## Publish the paper
+
+Open a pending story in the **Inbox** to see the full photo. Edit the headline, caption or byline, then save the edits or select **Approve and publish**. **Decline** sends the story to **Archived**. To withdraw a story, open it under **Published** and select **Remove from paper**.
+
+The venue screen opens in **Multi-story broadsheet**. The most recently approved story leads. In **Single story**, it rotates through published stories and the opening story every 12 seconds. Select **Pause rotation** in **Screen** to hold the current story. Both layouts keep the guest QR visible. The reader shows every approved story and works on phones. Anyone with one of the view links can see the saved opening story and approved submissions for that event.
+
+Supabase Realtime sends private update notices. The reader and venue screen fetch the current approved edition after each notice and check periodically if the connection drops. The last edition stays visible while the connection returns. [Supabase Broadcast documentation](https://supabase.com/docs/guides/realtime/broadcast)
 
 ## Configure a new Supabase project
 
-1. Apply the SQL in [supabase/migrations](supabase/migrations) in filename order. For a project with Phase 2 already applied, run the remaining guest submissions and demo expiry migrations.
+1. Apply the SQL in [supabase/migrations](supabase/migrations) in filename order. If guest submissions and demo expiry are already set up, apply [the live publishing migration](supabase/migrations/20261213090000_live_publishing.sql). Keep Realtime enabled so open editions receive immediate updates.
 2. Copy [.env.example](.env.example) to `.env.local`. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` using the project Connect panel. Set `SUPABASE_SECRET_KEY` using the project's secret API key. Next.js uses the secret on the server for guest submissions and demo links. Keep it out of browser code, Git and screenshots.
 3. Enable email sign-in and new user registration. In Auth URL Configuration, set the site URL to `http://127.0.0.1:3000/studio`. Allow both `/studio` and `/studio/*` on that origin. Repeat for `http://localhost:3000` if you use it. Add your deployed origin before sharing the app.
 4. Keep `NEXT_PUBLIC_AUTH_METHOD=link` for the default email template. Restart Next.js after changing the environment. Rebuild before deploying.
@@ -58,6 +67,8 @@ Run `npm run typecheck`, `npm test` and `npm run build`. The tests run the migra
 
 For browser tests, install Chromium with `npx playwright install chromium`. Stop any existing Next.js development server for this checkout and run `npm run test:e2e`. Playwright starts a server on port 3100 with fake project settings and intercepts Supabase requests. Set `TEST_AUTH=code` to run the code flow. Set `TEST_BROWSER=chrome` to use installed Chrome. The tests never send mail. Check actual delivery separately with a team address.
 
+To test the hosted publishing flow, start the configured app and set `TEST_LIVE=1` and `TEST_URL` to its address. Run `npm run test:e2e -- e2e/live.spec.ts`. The test uses separate browser profiles for the editor, a phone-sized guest and the projector. For a physical phone, open the app at a deployed or local network address, scan the guest QR and repeat the approval with the venue screen open.
+
 ## Code guide
 
 - [Homepage](app/page.tsx) and [styles](app/globals.css) implement the Classic Broadsheet design.
@@ -66,3 +77,4 @@ For browser tests, install Chromium with `npx playwright install chromium`. Stop
 - [Canvas renderer](app/cover.ts) draws the artwork shared by the preview and PNG download.
 - [Host editor](app/studio/editor.tsx) manages the wedding proof, recovery and rehearsal.
 - [Host sign-in](app/studio/auth.tsx) and [Supabase access](app/studio/supabase.ts) load and save private weddings.
+- [Inbox](app/guest/inbox.tsx) and [publication views](app/publication/view.tsx) provide moderation, the reader and the venue screen.

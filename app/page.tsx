@@ -91,7 +91,9 @@ export default function Home() {
       })}
     </section>
     <button className="link mobile-how" onClick={() => open("how")}>How it works</button>
-    <dialog ref={dialog} aria-labelledby="panel-title" onClose={() => setPanel(null)}
+    <dialog ref={dialog} aria-labelledby="panel-title" onClose={event => {
+      if (event.target === dialog.current) setPanel(null);
+    }}
       onClick={e => { if (e.target === dialog.current) dialog.current.close(); }}>
       <div className="panel">
         <button className="close" aria-label="Close" onClick={() => dialog.current?.close()}>×</button>
@@ -101,7 +103,7 @@ export default function Home() {
             <h2 id="panel-title">{panel.kind === "pricing" ? "$39 per wedding" : "How it works"}</h2>
             {panel.kind === "pricing" ?
               <p>Making a personal front page is free. The planned $39 wedding edition will include a guest QR code, up to 200 stories, a live screen and a print-ready PDF. This preview takes no payment.</p> :
-              <p>Guests send a photo and headline to the couple. In the wedding edition, approved stories will appear on the reception screen and in the printed paper. The demo lets you try sending a story and see it arrive.</p>}
+              <p>Guests send a photo and headline to the couple. Approved stories appear on the venue screen and in the paper guests can read on their phones. Try the demo to send and publish a story.</p>}
             <button className="btn red" onClick={() => open("demo")}>Try the demo →</button>
           </div> :
           <div className="demo-workspace">
