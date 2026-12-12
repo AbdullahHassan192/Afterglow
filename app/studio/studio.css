@@ -6,8 +6,9 @@
 .host .btn { font-size: 16px; min-height: 46px; }
 .workbench { display: grid; grid-template-columns: 42% 52%; justify-content: space-between; margin-top: clamp(35px, 4cqw, 52px); }
 .view-toggle { display: none; }
+.print-column { min-width: 0; }
 .print-desk {
-  position: sticky; top: 20px; align-self: start; background: #e8e9e6; display: grid;
+  position: sticky; top: 20px; background: #e8e9e6; display: grid;
   justify-items: center; padding: clamp(25px, 4cqw, 60px) 6% 14px; gap: 17px;
 }
 .print-desk canvas { width: min(100%, 59vh); background: var(--paper); box-shadow: 0 8px 26px #291c0326, 0 1px 3px #291c0326; }
@@ -48,7 +49,7 @@
   .view-toggle { display: flex; position: sticky; top: 0; z-index: 1; background: #f6f3eb; margin-bottom: 22px; padding-top: 4px; }
   .view-toggle button { flex: 1; min-height: 48px; border-bottom: 1px solid #1e1c1850; }
   .view-toggle [aria-pressed=true] { color: var(--red); border-bottom: 2px solid; font-weight: 600; }
-  .previewing .settings, .workbench:not(.previewing) .print-desk { display: none; }
+  .previewing .settings, .workbench:not(.previewing) .print-column { display: none; }
   .print-desk { position: static; }
   .settings { gap: 12px; }
   .photo-row { gap: 4px; }

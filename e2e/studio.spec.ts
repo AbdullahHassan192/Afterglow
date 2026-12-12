@@ -135,6 +135,13 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
   await expect(page.getByAltText("Rehearsal guest QR code")).toBeVisible();
   await expect(page.getByLabel("Guest link", { exact: true }))
     .toHaveValue(new URL("/join/" + rehearsalToken, page.url()).href);
+  await page.setViewportSize({ width: 1536, height: 776 });
+  const submissions = page.getByRole("region", { name: "Guest submissions" });
+  await submissions.evaluate(section => section.scrollIntoView({ block: "start" }));
+  const panel = await submissions.boundingBox();
+  const preview = await page.locator(".print-desk").boundingBox();
+  expect(preview!.y + preview!.height).toBeLessThanOrEqual(panel!.y);
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
   await page.getByRole("button", { name: "Pause submissions" }).click();
   await expect(page.getByText("Submissions are paused.")).toBeVisible();
   await page.getByLabel("Venue").fill("Little Italy");

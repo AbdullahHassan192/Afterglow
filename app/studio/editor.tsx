@@ -248,11 +248,13 @@ function Workspace({ id, owner, saveAfterSignIn }: { id: string; owner?: string;
         catch { setError("We couldn't clear the local copy. Try again."); }
       }}>Discard local edits</button>}
     </form>
-    <div className="print-desk">
-      <canvas width={1080} height={1350} ref={canvas} aria-label={title(draft) + ". " + names + ". " + draft.opening_story} />
-      <button className="link" disabled={!ready || missingPhoto} onClick={() =>
-        downloadCover(canvas.current!, "wedding-front-page.png", () => setError("We couldn't save the image. Try again."))
-      }>Download front page</button>
+    <div className="print-column">
+      <div className="print-desk">
+        <canvas width={1080} height={1350} ref={canvas} aria-label={title(draft) + ". " + names + ". " + draft.opening_story} />
+        <button className="link" disabled={!ready || missingPhoto} onClick={() =>
+          downloadCover(canvas.current!, "wedding-front-page.png", () => setError("We couldn't save the image. Try again."))
+        }>Download front page</button>
+      </div>
     </div>
     {draft.revision > 0 && <RehearsalInvite key={draft.id} weddingId={draft.id} />}
     <dialog className="auth-dialog" ref={auth} aria-labelledby="sign-title">
