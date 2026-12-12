@@ -1,13 +1,13 @@
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { editions, imagePath, type Story } from "./editions";
 import { downloadCover, loadType, paintCover } from "./cover";
 
-type Props = { initial: { edition: number; story: number }; rehearsal?: {
+type Props = { initial: { edition: number; story: number }; footer?: (edition: number) => ReactNode; rehearsal?: {
   publication: string; names: string; place: string; photo?: Blob; crop: number;
 } };
 
-export default function CoverStudio({ initial, rehearsal }: Props) {
+export default function CoverStudio({ initial, footer, rehearsal }: Props) {
   const [index, setIndex] = useState(initial.edition);
   const wedding = editions[index];
   const [story, setStory] = useState(() => rehearsal
@@ -98,5 +98,6 @@ export default function CoverStudio({ initial, rehearsal }: Props) {
       <button className="btn red w-full" disabled={!image || !story.headline.trim()} onClick={download}>Save my front page ↓</button>
       <p className="hint">Free PNG · Your photo stays on this device.</p>
     </section>
+    {footer?.(index)}
   </div>;
 }

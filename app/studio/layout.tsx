@@ -1,5 +1,6 @@
 import Link from "next/link";
 import "./studio.css";
+import "../guest/invite.css";
 
 export const metadata = { title: "Wedding studio | Guestpaper", robots: { index: false } };
 

@@ -31,6 +31,8 @@ test("phone draft survives refresh and saves the preview as a PNG", async ({ pag
 
 test("verify, retry an upload, preview a guest cover, edit, reopen and sign out", async ({ page, context, browser }) => {
   const user = { id: crypto.randomUUID(), email: "host@example.com" };
+  const rehearsalToken = crypto.randomUUID();
+  let rehearsal: { id: string; join_token: string; open: boolean } | null = null;
   let saved: Record<string, unknown> | undefined;
   let failUpload = true;
   let invalid = true;
@@ -63,6 +65,13 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
     if (path.endsWith("/weddings")) {
       if (req.method() !== "GET") saved = { ...saved, ...req.postDataJSON(), revision: saved ? 2 : 1 };
       return json(saved ? [saved] : []);
+    }
+    if (path.endsWith("/guest_rooms")) return json(rehearsal ? [rehearsal] : []);
+    if (path.endsWith("/guest_stories")) return json([]);
+    if (path.endsWith("/rpc/manage_rehearsal")) {
+      rehearsal ??= { id: crypto.randomUUID(), join_token: rehearsalToken, open: true };
+      if (req.postDataJSON().p_action === "pause") rehearsal.open = false;
+      return json(rehearsal);
     }
     return route.abort();
   });
@@ -115,22 +124,28 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
   }
   await expect(page.locator("main").getByRole("alert")).toContainText("upload");
   await page.getByRole("button", { name: "Save paper", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("Paper saved to your account.");
+  await expect(page.getByText("Paper saved to your account.", { exact: true })).toBeVisible();
   expect(saved?.publication).toBe("The Garden Post");
   expect(saved?.cover_path).toContain(user.id);
   await page.getByText("Try making a guest cover").click();
   await expect(page.getByRole("heading", { name: "Make a guest cover" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Save my front page/ })).toBeEnabled();
   await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Create rehearsal link" }).click();
+  await expect(page.getByAltText("Rehearsal guest QR code")).toBeVisible();
+  await expect(page.getByLabel("Guest link", { exact: true }))
+    .toHaveValue(new URL("/join/" + rehearsalToken, page.url()).href);
+  await page.getByRole("button", { name: "Pause submissions" }).click();
+  await expect(page.getByText("Submissions are paused.")).toBeVisible();
   await page.getByLabel("Venue").fill("Little Italy");
   await page.getByText("Save changes").click();
-  await expect(page.getByRole("status")).toHaveText("Paper saved to your account.");
+  await expect(page.getByText("Paper saved to your account.", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "My papers" }).click();
   await page.getByText("Open paper").click();
   await expect(page.getByLabel("Venue")).toHaveValue("Little Italy");
   await page.getByRole("button", { name: "Remove" }).click();
   await page.getByText("Save changes").click();
-  await expect(page.getByRole("status")).toHaveText("Paper saved to your account.");
+  await expect(page.getByText("Paper saved to your account.", { exact: true })).toBeVisible();
   expect(saved?.cover_path).toBeNull();
   await page.getByRole("link", { name: /Create your paper/ }).click();
   await expect(page.getByLabel("First partner")).toHaveValue("");

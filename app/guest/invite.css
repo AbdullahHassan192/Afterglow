@@ -1,0 +1,42 @@
+.guest-invite {
+  display: grid; gap: 18px; grid-column: 1 / -1;
+  border-top: 1px solid #1e1c1860; padding: 22px 0 0; margin-top: 18px; min-width: 0;
+}
+.demo-invite { padding: 20px clamp(20px, 4vw, 40px) 30px; gap: 10px; margin-top: 0; }
+.panel:has(.demo-invite) .close { position: sticky; display: block; margin: 0 8px -44px auto; top: 6px; }
+.demo-invite > .link { justify-self: start; min-height: 44px; }
+.host-invite { margin-top: 24px; padding: 30px 0 0; }
+.host-invite:has(.invite-stories) { grid-template-columns: 1.12fr 1fr; gap: clamp(24px, 5vw, 66px); }
+.guest-invite > div { min-width: 0; }
+.guest-invite h2, .panel .guest-invite h2 { font: 550 clamp(29px, 4vw, 37px)/1 var(--serif); letter-spacing: -.04em; }
+.host-invite h2 + p { margin: 9px 0 15px; }
+.guest-invite .btn { font-size: 16px; }
+.invite-card {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px;
+  align-items: center; background: var(--paper); border-block: 1px solid #1e1c1840;
+  padding: 14px; margin: 12px 0;
+}
+.invite-code { display: grid; gap: 6px; justify-items: center; }
+.invite-code img { display: block; width: clamp(104px, 22vw, 158px); height: auto; }
+.invite-code strong { font-weight: 650; font-size: 14px; }
+.invite-link label { display: block; font-size: 14px; font-weight: 600; }
+.invite-link input {
+  display: block; width: 100%; min-width: 0; min-height: 42px; margin-top: 5px; padding: 5px 8px;
+  font-size: 16px; font-weight: 400; border: 1px solid #1e1c1860;
+}
+.invite-link p, .invite-count { font-size: 14px; color: #565b59; }
+.invite-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0 15px; }
+.invite-actions .link, .invite-stories-title .link { min-height: 44px; font-size: 14px; display: inline-flex; align-items: center; }
+.invite-stories-title { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.invite-stories-title h3 { font: 550 29px/1 var(--serif); }
+.invite-stories ul, .invite-stories > p:last-child { margin-top: 10px; }
+.invite-stories li { padding: 9px 0; border-top: 1px solid #1e1c1840; display: flex; align-items: start; gap: 12px; overflow-wrap: anywhere; }
+.invite-stories li img { object-fit: cover; width: 74px; height: 66px; flex: none; }
+.invite-stories li small { color: #565b59; }
+@media (max-width: 760px) {
+  .host-invite:has(.invite-stories) { grid-template-columns: 1fr; }
+}
+@media (max-width: 420px) {
+  .invite-card { grid-template-columns: 1fr; gap: 10px; }
+  .invite-link { width: 100%; }
+}

@@ -5,6 +5,9 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { editions, imagePath } from "./editions";
 import CoverStudio from "./cover-studio";
+import DemoInvite from "./guest/demo-invite";
+import { sampleNames } from "./guest/shared";
+import "./guest/invite.css";
 
 function Seal() {
   const points = Array.from({ length: 96 }, (_, i) => {
@@ -97,7 +100,7 @@ export default function Home() {
               <p>Choose a wedding photo, write a headline and save your own front page. In the full wedding edition, the couple will choose which stories make the live paper.</p>}
             <button className="btn red" onClick={() => open("demo")}>Try the demo →</button>
           </div> :
-          <CoverStudio initial={panel} />
+          <CoverStudio initial={panel} footer={edition => <DemoInvite key={edition} sample={sampleNames[edition]} />} />
         )}
       </div>
     </dialog>

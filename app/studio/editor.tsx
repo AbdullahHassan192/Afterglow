@@ -5,8 +5,10 @@ import { del, get, set } from "idb-keyval";
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
 import CoverStudio from "../cover-studio";
 import { downloadCover, loadType, paintCover } from "../cover";
+import { newId } from "../guest/shared";
 import { EmailLinkProblem, SignIn, useHost } from "./auth";
 import { Conflict, readPhoto, readWedding, saveWedding } from "./supabase";
+import RehearsalInvite from "./rehearsal-invite";
 import { blankDraft, couple, dateLine, preparePhoto, suggestedTitle, title, type Draft } from "./wedding";
 
 export default function Editor({ id }: { id: string }) {
@@ -124,7 +126,7 @@ function Workspace({ id, owner, saveAfterSignIn }: { id: string; owner?: string;
     setBusy(true);
     setError("");
     try {
-      const input = copy ? { ...draft!, id: crypto.randomUUID(), revision: 0, cover_path: null, replacement: photo } : draft!;
+      const input = copy ? { ...draft!, id: newId(), revision: 0, cover_path: null, replacement: photo } : draft!;
       const saved = await saveWedding(input, user);
       await clearLocal().catch(() => setLocal("We couldn't clear the local copy."));
       if (saved.id !== id) {
@@ -252,6 +254,7 @@ function Workspace({ id, owner, saveAfterSignIn }: { id: string; owner?: string;
         downloadCover(canvas.current!, "wedding-front-page.png", () => setError("We couldn't save the image. Try again."))
       }>Download front page</button>
     </div>
+    {draft.revision > 0 && <RehearsalInvite key={draft.id} weddingId={draft.id} />}
     <dialog className="auth-dialog" ref={auth} aria-labelledby="sign-title">
       <button type="button" className="close" aria-label="Close" onClick={() => auth.current?.close()}>×</button>
       <SignIn draftId={draft.id} onVerified={user => void save(user)} />

@@ -1,3 +1,5 @@
+import { newId } from "../guest/shared";
+
 export type Wedding = {
   id: string;
   partner_one: string;
@@ -19,7 +21,7 @@ export type Draft = Wedding & {
 
 export function blankDraft(): Draft {
   return {
-    id: crypto.randomUUID(), partner_one: "", partner_two: "", wedding_date: "",
+    id: newId(), partner_one: "", partner_two: "", wedding_date: "",
     publication: null, venue: "", opening_story: "", editor_note: "",
     cover_path: null, crop: 50, revision: 0,
   };

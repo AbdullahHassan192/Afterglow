@@ -14,6 +14,7 @@ export default defineConfig({
       NEXT_PUBLIC_SUPABASE_URL: "https://guestpaper.example.com",
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "test-publishable-key",
       NEXT_PUBLIC_AUTH_METHOD: process.env.TEST_AUTH ?? "link",
+      SUPABASE_SECRET_KEY: "",
     },
   },
 });

@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { newId } from "../guest/shared";
 import { fields, type Draft, type Wedding } from "./wedding";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -37,7 +38,7 @@ export async function saveWedding(w: Draft, owner: string): Promise<Wedding> {
   let path = w.cover_path;
   if (w.replacement === null) path = null;
   if (w.replacement) {
-    path = owner + "/" + w.id + "/" + crypto.randomUUID() + ".jpg";
+    path = owner + "/" + w.id + "/" + newId() + ".jpg";
     const { error } = await bucket!.upload(path, w.replacement);
     if (error) throw new Error("We couldn't upload the photo. Check your connection and try again.");
   }
