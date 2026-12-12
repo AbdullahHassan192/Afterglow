@@ -24,7 +24,7 @@ test("phone draft survives refresh and saves the preview as a PNG", async ({ pag
   await page.getByRole("button", { name: "Preview", exact: true }).click();
   expect(await page.evaluate(() => document.body.scrollWidth)).toBe(360);
   const download = page.waitForEvent("download");
-  await page.getByText("Download front page").click();
+  await page.getByRole("button", { name: "Download cover PNG" }).click();
   const png = readFileSync(await (await download).path());
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1350]);
 });
@@ -54,6 +54,9 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
       return json({ access_token: "test-token", refresh_token: "test-refresh",
         expires_in: 3600, token_type: "bearer", user });
     }
+    if (path.endsWith("/object/sign/guest-photos")) {
+      return json([{ path: "room/dance.jpg", signedURL: "/object/sign/guest-photos/room/dance.jpg?token=photo" }]);
+    }
     if (path.includes("/storage/")) {
       if (req.method() === "GET") return route.fulfill({ path: "public/weddings/tuscany.webp" });
       if (failUpload) {
@@ -67,7 +70,10 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
       return json(saved ? [saved] : []);
     }
     if (path.endsWith("/guest_rooms")) return json(rehearsal ? [rehearsal] : []);
-    if (path.endsWith("/guest_stories")) return json([]);
+    if (path.endsWith("/guest_stories")) return json([{
+      id: "story", headline: "The first dance", caption: "Everyone joined in.", byline: "Sam",
+      photo_path: "room/dance.jpg", created_at: "2027-01-30T20:00:00Z", status: "pending",
+    }]);
     if (path.endsWith("/rpc/manage_rehearsal")) {
       rehearsal ??= { id: crypto.randomUUID(), join_token: rehearsalToken, open: true };
       if (req.postDataJSON().p_action === "pause") rehearsal.open = false;
@@ -142,6 +148,11 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
   const preview = await page.locator(".print-desk").boundingBox();
   expect(preview!.y + preview!.height).toBeLessThanOrEqual(panel!.y);
   await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await page.getByRole("button", { name: "View story The first dance" }).click();
+  const story = page.getByRole("dialog", { name: "The first dance" });
+  await expect(story.getByAltText("Submitted wedding photo")).toBeVisible();
+  await expect(story.getByText("Everyone joined in.")).toBeVisible();
+  await story.getByRole("button", { name: "Close story" }).click();
   await page.getByRole("button", { name: "Pause submissions" }).click();
   await expect(page.getByText("Submissions are paused.")).toBeVisible();
   await page.getByLabel("Venue").fill("Little Italy");
@@ -168,6 +179,8 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
 test("a sample story still opens without a host account", async ({ page }) => {
   await page.goto("/");
   await page.getByText("Confetti stops traffic on the block").click();
+  await expect(page.getByRole("button", { name: "Start guest demo" })).toBeVisible();
+  await page.getByText("Try a personal cover", { exact: true }).click();
   await expect(page.getByLabel("Headline")).toHaveValue("Confetti stops traffic on the block");
   await expect(page.getByRole("button", { name: /Save my front page/ })).toBeEnabled();
 });

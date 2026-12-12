@@ -32,7 +32,6 @@ export default function GuestEditor({ wedding, token }: { wedding: GuestPage; to
   const [error, setError] = useState("");
   const [image, setImage] = useState<HTMLImageElement>();
   const [storageNotice, setStorageNotice] = useState("");
-  const canvas = useRef<HTMLCanvasElement>(null);
   const receipt = useRef<HTMLHeadingElement>(null);
   const headline = draft?.headline.trim() || defaultHeadline;
   const sample = wedding.sample ? sampleEdition(wedding.sample) : null;
@@ -57,21 +56,13 @@ export default function GuestEditor({ wedding, token }: { wedding: GuestPage; to
     const photo = new window.Image();
     let active = true;
     photo.src = url;
-    Promise.all([photo.decode(), loadType()]).then(() => {
+    photo.decode().then(() => {
       if (active) setImage(photo);
     }).catch(() => {
       if (active) setError("We couldn't open this photo. Try another one.");
     });
     return () => { active = false; URL.revokeObjectURL(url); };
   }, [draft?.photo]);
-
-  useEffect(() => {
-    if (!canvas.current || !image || !draft) return;
-    paintCover(canvas.current, {
-      photo: image, crop: draft.crop, headline, caption: draft.caption, by: draft.byline.trim(),
-      publication: wedding.publication, names: wedding.names, place: wedding.date,
-    });
-  }, [image, draft, headline, wedding]);
 
   useEffect(() => {
     if (draft?.sent) receipt.current?.focus();
@@ -130,7 +121,7 @@ export default function GuestEditor({ wedding, token }: { wedding: GuestPage; to
       }
       await store({ ...draft, sent: true });
     } catch {
-      setError("We couldn't confirm your submission. Your cover is still here. Try sending it again.");
+      setError("We couldn't confirm your submission. Your draft is still here. Try sending it again.");
     } finally {
       setBusy(undefined);
     }
@@ -159,20 +150,24 @@ export default function GuestEditor({ wedding, token }: { wedding: GuestPage; to
     </section>
     {!draft ? <p role="status" className="guest-status">Opening your draft…</p> :
       <div className={"guest-editor" + (draft.photo ? " has-photo" : "")}>
-        {draft.photo && <div className="guest-proof">
-          <canvas width={1080} height={1350} ref={canvas} aria-label={headline + ". " + draft.caption} />
+        {draft.photo && <article aria-label="Story preview" className="guest-story-preview">
+          {image && <img src={image.src} alt="Your selected wedding photo" width={984} height={600}
+            style={{ objectPosition: `${draft.crop}% ${draft.crop}%` }} />}
           {!draft.sent && <label className="crop">Crop position
-            <input type="range" min={0} max={100} value={draft.crop} disabled={!!busy}
+            <input type="range" min={0} max={100} value={draft.crop} disabled={!!busy || !image}
               onChange={event => change({ crop: Number(event.target.value) })} />
           </label>}
-        </div>}
+          <h2>{headline}</h2>
+          {draft.caption && <p>{draft.caption}</p>}
+          {draft.byline.trim() && <small>By {draft.byline.trim()}</small>}
+        </article>}
         <div className="guest-controls">
           {draft.sent ? <div className="guest-receipt">
             <h2 tabIndex={-1} ref={receipt}>Story sent</h2>
-            <p>{sample ? "Your story is pending in this demo." : "The couple will see your story in their pending list."}</p>
+            <p>{sample ? "Your story is in the demo's pending list." : "The couple can now see your photo and words in their private pending list."}</p>
           </div> : <>
-            <h2>{draft.photo ? "Edit your front page" : "Make your front page"}</h2>
-            {!draft.photo && <p>Start with a wedding photo.</p>}
+            <h2>{draft.photo ? "Add the details" : "Share a wedding story"}</h2>
+            {!draft.photo && <p>Choose a photo and add a short headline for the couple's newspaper.</p>}
             <div className="guest-pickers">
               {picker(draft.photo ? "Retake photo" : "Take a photo", "environment")}
               {picker(draft.photo ? "Choose another photo" : "Choose from phone")}
@@ -203,24 +198,67 @@ export default function GuestEditor({ wedding, token }: { wedding: GuestPage; to
           {storageNotice && <p className="guest-status">{storageNotice}</p>}
           {error && <p role="alert">{error}</p>}
           {draft.photo && <>
-            <button className="btn red" disabled={!image} onClick={() => {
-              if (canvas.current) downloadCover(canvas.current, "guestpaper.png", () => setError("We couldn't save the cover. Try again."));
-            }}>Save my front page</button>
             {!draft.sent && !closed && <>
               <p className="guest-status">{sample
-                ? "Saving keeps the cover on your device. Send it to add it to this demo's pending list."
-                : "Saving keeps the cover on your device. Send it to share the photo and words with the couple for review."}</p>
-              <button className="btn outline" disabled={!image || !!busy} onClick={() => void send()}>
+                ? "Your photo and words will appear in this demo's pending list."
+                : "The couple will receive your photo and words for review."}</p>
+              <button className="btn red" disabled={!image || !!busy} onClick={() => void send()}>
                 {busy === "send" ? "Sending…" : "Send to the editors"}
               </button>
             </>}
-            {!draft.sent && closed && <p className="guest-status">{closed} You can still save your front page.</p>}
-            {draft.sent && !closed && <button className="link guest-again" onClick={() => {
+            {!draft.sent && closed && <p className="guest-status">{closed} You can still save a personal cover.</p>}
+            {draft.sent && !closed && <button className="btn red" onClick={() => {
               setError("");
               void store(newDraft());
-            }}>Make another cover</button>}
+            }}>Send another story</button>}
+            <PersonalCover key={draft.requestId} cover={image && {
+              photo: image, crop: draft.crop, headline, caption: draft.caption, by: draft.byline.trim(),
+              publication: wedding.publication, names: wedding.names, place: wedding.date,
+            }} />
           </>}
         </div>
       </div>}
   </main>;
+}
+
+function PersonalCover({ cover }: { cover?: Parameters<typeof paintCover>[1] }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [open, setOpen] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!open || !cover) return;
+    let active = true;
+    loadType().then(() => {
+      if (!active || !canvas.current) return;
+      paintCover(canvas.current, cover);
+      setReady(true);
+    }).catch(() => {
+      if (active) setError("We couldn't draw your cover. Close the preview and try again.");
+    });
+    return () => { active = false; };
+  }, [open, cover]);
+
+  return <>
+    <button type="button" className="link guest-cover-link" disabled={!cover} onClick={() => {
+      setError("");
+      setOpen(true);
+      dialog.current?.showModal();
+    }}>Preview a personal cover</button>
+    <dialog className="guest-cover-dialog" ref={dialog} aria-labelledby="guest-cover-title" onClose={() => {
+      setOpen(false);
+      setReady(false);
+    }}>
+      <button type="button" className="close" aria-label="Close" onClick={() => dialog.current?.close()}>×</button>
+      <h2 id="guest-cover-title">Your personal cover</h2>
+      {open && <canvas width={1080} height={1350} ref={canvas} aria-label={(cover?.headline ?? "") + ". " + (cover?.caption ?? "")} />}
+      {!ready && !error && <p role="status">Preparing your cover…</p>}
+      {error && <p role="alert">{error}</p>}
+      <button className="btn red" disabled={!ready} onClick={() => {
+        if (canvas.current) downloadCover(canvas.current, "guestpaper.png", () => setError("We couldn't save the cover. Try again."));
+      }}>Save my front page</button>
+    </dialog>
+  </>;
 }

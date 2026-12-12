@@ -12,6 +12,7 @@
   justify-items: center; padding: clamp(25px, 4cqw, 60px) 6% 14px; gap: 17px;
 }
 .print-desk canvas { width: min(100%, 59vh); background: var(--paper); box-shadow: 0 8px 26px #291c0326, 0 1px 3px #291c0326; }
+.cover-preview-title { color: #565b59; font-size: 15px; font-weight: 550; }
 .host .link { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; }
 .settings, .settings fieldset, .sign-in { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .settings { padding-top: 8px; }

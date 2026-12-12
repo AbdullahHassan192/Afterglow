@@ -29,14 +29,18 @@ function Seal() {
 
 function FrontPage() {
   const { stories, date, city } = editions[0];
-  const lead = stories[0];
+  const [lead, second] = stories;
   return <div className="stack">
     <article className="paper">
       <div className="mast">The Wedding Times</div>
       <div className="dateline flex justify-between"><span>Vol. I, No. 1</span><span>{date}</span><span>{city}</span></div>
       <Image src={imagePath(lead.photo)} alt="Meher and Ali under a shower of petals" width={620} height={620} loading="eager" unoptimized />
       <h2>{lead.headline}</h2>
-      <p>{lead.caption} Friends arrived from all over the world to join the families in Lahore. By the time the couple reached the dance floor, everyone had abandoned their seats. The celebrations, we are happy to report, have only just begun.</p>
+      <p>{lead.caption}</p>
+      <div className="second-story">
+        <Image src={imagePath(second.photo)} alt="" width={120} height={96} unoptimized />
+        <div><h3>{second.headline}</h3><p>{second.caption}</p></div>
+      </div>
       <div className="folio flex justify-between"><span>Photograph by {lead.by}</span><span>The wedding edition</span></div>
     </article>
     <Seal />
@@ -66,7 +70,7 @@ export default function Home() {
       <div className="intro">
         <p className="kicker">The wedding newspaper</p>
         <h1>Your wedding<br />makes headlines.</h1>
-        <p className="summary">Your guests share photos and stories. Guestpaper turns them into a newspaper you can print and keep.</p>
+        <p className="summary">Guests send photos and headlines for a live wedding newspaper and a printed edition you can keep.</p>
         <div className="flex items-center gap-7 actions">
           <button className="btn red" onClick={() => open("demo")}>Try the demo <span aria-hidden="true">→</span></button>
           <button className="link" onClick={() => open("pricing")}>Pricing · $39</button>
@@ -97,10 +101,20 @@ export default function Home() {
             <h2 id="panel-title">{panel.kind === "pricing" ? "$39 per wedding" : "How it works"}</h2>
             {panel.kind === "pricing" ?
               <p>Making a personal front page is free. The planned $39 wedding edition will include a guest QR code, up to 200 stories, a live screen and a print-ready PDF. This preview takes no payment.</p> :
-              <p>Choose a wedding photo, write a headline and save your own front page. In the full wedding edition, the couple will choose which stories make the live paper.</p>}
+              <p>Guests send a photo and headline to the couple. In the wedding edition, approved stories will appear on the reception screen and in the printed paper. The demo lets you try sending a story and see it arrive.</p>}
             <button className="btn red" onClick={() => open("demo")}>Try the demo →</button>
           </div> :
-          <CoverStudio initial={panel} footer={edition => <DemoInvite key={edition} sample={sampleNames[edition]} />} />
+          <div className="demo-workspace">
+            <header className="demo-heading">
+              <h2 id="panel-title">{editions[panel.edition].couple}</h2>
+              <p>{editions[panel.edition].city} · {editions[panel.edition].date}</p>
+            </header>
+            <DemoInvite key={panel.edition} sample={sampleNames[panel.edition]} />
+            <details className="demo-cover">
+              <summary>Try a personal cover</summary>
+              <CoverStudio initial={panel} headingId="demo-cover-title" />
+            </details>
+          </div>
         )}
       </div>
     </dialog>

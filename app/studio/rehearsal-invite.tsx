@@ -53,10 +53,10 @@ export default function RehearsalInvite({ weddingId }: { weddingId: string }) {
     }
   }
 
-  return <section className="guest-invite host-invite" aria-label="Guest submissions">
+  return <section className="guest-invite host-invite" id="guest-submissions" aria-label="Guest submissions">
     <div>
       <h2>Guest submissions</h2>
-      <p>Share a rehearsal link to try the guest page on another device. You can receive five test stories.</p>
+      <p>Share a rehearsal link so guests can send photos and headlines. This inbox holds up to five private test stories.</p>
       {room === null && <button type="button" className="btn red" disabled={busy} onClick={() => void update("create")}>
         Create rehearsal link
       </button>}

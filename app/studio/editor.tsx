@@ -194,6 +194,7 @@ function Workspace({ id, owner, saveAfterSignIn }: { id: string; owner?: string;
       <h1>{draft.revision ? "Edit your paper" : "Create your paper"}</h1>
       <p className="sync" role="status">{savedToAccount ? "Paper saved to your account." :
         local || "Your draft stays in this browser until you save it to your account."}</p>
+      {draft.revision > 0 && <a href="#guest-submissions" className="link self-start">Go to guest submissions</a>}
       <fieldset disabled={busy}>
         <div className="pair">
           <label>First partner<input required maxLength={36} pattern=".*\S.*" value={draft.partner_one} placeholder="First name"
@@ -250,10 +251,11 @@ function Workspace({ id, owner, saveAfterSignIn }: { id: string; owner?: string;
     </form>
     <div className="print-column">
       <div className="print-desk">
+        <h2 className="cover-preview-title">Wedding cover preview</h2>
         <canvas width={1080} height={1350} ref={canvas} aria-label={title(draft) + ". " + names + ". " + draft.opening_story} />
         <button className="link" disabled={!ready || missingPhoto} onClick={() =>
           downloadCover(canvas.current!, "wedding-front-page.png", () => setError("We couldn't save the image. Try again."))
-        }>Download front page</button>
+        }>Download cover PNG</button>
       </div>
     </div>
     {draft.revision > 0 && <RehearsalInvite key={draft.id} weddingId={draft.id} />}

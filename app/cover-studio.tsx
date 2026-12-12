@@ -1,13 +1,13 @@
 import Image from "next/image";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { editions, imagePath, type Story } from "./editions";
 import { downloadCover, loadType, paintCover } from "./cover";
 
-type Props = { initial: { edition: number; story: number }; footer?: (edition: number) => ReactNode; rehearsal?: {
+type Props = { initial: { edition: number; story: number }; headingId?: string; rehearsal?: {
   publication: string; names: string; place: string; photo?: Blob; crop: number;
 } };
 
-export default function CoverStudio({ initial, footer, rehearsal }: Props) {
+export default function CoverStudio({ initial, headingId = "panel-title", rehearsal }: Props) {
   const [index, setIndex] = useState(initial.edition);
   const wedding = editions[index];
   const [story, setStory] = useState(() => rehearsal
@@ -63,7 +63,7 @@ export default function CoverStudio({ initial, footer, rehearsal }: Props) {
       <canvas ref={canvas} width={1080} height={1350} aria-label={story.headline + ". " + story.caption} />
     </div>
     <section className="fields">
-      <h2 id="panel-title">{rehearsal ? "Make a guest cover" : "Your front page"}</h2>
+      <h2 id={headingId}>{rehearsal ? "Make a guest cover" : "Your front page"}</h2>
       {rehearsal ? <p>Add a photo and headline to make a sample front page for {rehearsal.names}.</p> :
         <label>Sample wedding
           <select value={index} onChange={e => {
@@ -98,6 +98,5 @@ export default function CoverStudio({ initial, footer, rehearsal }: Props) {
       <button className="btn red w-full" disabled={!image || !story.headline.trim()} onClick={download}>Save my front page ↓</button>
       <p className="hint">Free PNG · Your photo stays on this device.</p>
     </section>
-    {footer?.(index)}
   </div>;
 }

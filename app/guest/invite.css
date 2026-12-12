@@ -3,8 +3,13 @@
   border-top: 1px solid #1e1c1860; padding: 22px 0 0; margin-top: 18px; min-width: 0;
 }
 .demo-invite { padding: 20px clamp(20px, 4vw, 40px) 30px; gap: 10px; margin-top: 0; }
-.panel:has(.demo-invite) .close { position: sticky; display: block; margin: 0 8px -44px auto; top: 6px; }
-.demo-invite > .link { justify-self: start; min-height: 44px; }
+.panel:has(.demo-invite) > .close { position: sticky; display: block; margin: 0 8px -44px auto; top: 6px; }
+.demo-start { justify-self: start; min-height: 46px; }
+.demo-heading { padding: 30px clamp(20px, 4vw, 40px) 18px; }
+.demo-heading p { margin-top: 6px; color: #565b59; }
+.demo-cover { border-top: 1px solid #1e1c1860; }
+.demo-cover summary { cursor: pointer; padding: 14px clamp(20px, 4vw, 40px); font-weight: 550; }
+.demo-cover summary:focus-visible { outline: 2px solid var(--red); outline-offset: -4px; }
 .host-invite { margin-top: 24px; padding: 30px 0 0; }
 .host-invite:has(.invite-stories) { grid-template-columns: 1.12fr 1fr; gap: clamp(24px, 5vw, 66px); }
 .guest-invite > div { min-width: 0; }
@@ -29,10 +34,19 @@
 .invite-actions .link, .invite-stories-title .link { min-height: 44px; font-size: 14px; display: inline-flex; align-items: center; }
 .invite-stories-title { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .invite-stories-title h3 { font: 550 29px/1 var(--serif); }
-.invite-stories ul, .invite-stories > p:last-child { margin-top: 10px; }
-.invite-stories li { padding: 9px 0; border-top: 1px solid #1e1c1840; display: flex; align-items: start; gap: 12px; overflow-wrap: anywhere; }
+.invite-stories ul, .invite-stories > p { margin-top: 8px; }
+.invite-queue-note { font-size: 14px; }
+.invite-stories li { border-top: 1px solid #1e1c1840; }
+.invite-story-button { width: 100%; min-height: 48px; padding: 9px 0; display: flex; align-items: start; gap: 12px; text-align: left; overflow-wrap: anywhere; }
+.invite-story-button:hover strong { text-decoration: underline; text-underline-offset: .16em; }
+.invite-story-copy { display: grid; gap: 1px; min-width: 0; }
 .invite-stories li img { object-fit: cover; width: 74px; height: 66px; flex: none; }
 .invite-stories li small { color: #565b59; }
+.pending-story-dialog { width: min(92%, 690px); padding: 24px clamp(16px, 4vw, 32px); overflow-wrap: anywhere; }
+.panel .pending-story-dialog > .close { position: absolute; margin: 0; top: 7px; }
+.pending-story-dialog h3 { font: 550 clamp(28px, 5vw, 46px)/1 var(--serif); margin: 8px 32px 16px 0; }
+.pending-story-dialog img { display: block; width: 100%; max-height: 55dvh; object-fit: contain; margin: 0 auto 12px; }
+.pending-story-dialog small { display: block; margin-top: 8px; color: #565b59; }
 @media (max-width: 760px) {
   .host-invite:has(.invite-stories) { grid-template-columns: 1fr; }
 }

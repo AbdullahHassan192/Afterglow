@@ -11,7 +11,6 @@ export default function DemoInvite({ sample }: { sample: SampleName }) {
   const [room, setRoom] = useState<DemoLink>();
   const [stories, setStories] = useState<StorySummary[]>([]);
   const [busy, setBusy] = useState(false);
-  const [visible, setVisible] = useState(false);
   const [error, setError] = useState("");
 
   const refresh = useCallback(async (activeRoom: DemoLink) => {
@@ -31,15 +30,13 @@ export default function DemoInvite({ sample }: { sample: SampleName }) {
   }, [key]);
 
   useEffect(() => {
-    if (!room || !visible) return;
+    if (!room) return;
     void refresh(room);
     const timer = setInterval(() => { if (!document.hidden) void refresh(room); }, 6000);
     return () => clearInterval(timer);
-  }, [room, visible, refresh]);
+  }, [room, refresh]);
 
   async function start() {
-    setVisible(true);
-    if (room) return;
     setBusy(true);
     setError("");
     setStories([]);
@@ -66,14 +63,13 @@ export default function DemoInvite({ sample }: { sample: SampleName }) {
   }
 
   return <section className="guest-invite demo-invite">
-    {!visible || !room ? <>
-      <button type="button" className="link" disabled={busy} onClick={() => void start()}>
-        {busy ? "Creating your demo link…" : "Join from your phone"}
+    {!room ? <>
+      <p>Send a sample story and see it arrive in this wedding's pending list.</p>
+      <button type="button" className="btn red demo-start" disabled={busy} onClick={() => void start()}>
+        {busy ? "Creating your demo link…" : "Start guest demo"}
       </button>
-      <p>Try a submission with a private link for this sample wedding.</p>
     </> : <>
-      <h2>Join from your phone</h2>
-      <p>Scan the code or open the guest page here. This demo link lasts 24 hours.</p>
+      <p>Open the guest page here or scan the code with your phone. This demo link lasts 24 hours.</p>
       <InviteCard key={room.joinToken} token={room.joinToken} mode="Demo" />
       <StoryList stories={stories} busy={busy} refresh={() => void refresh(room)} />
     </>}

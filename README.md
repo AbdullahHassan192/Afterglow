@@ -1,6 +1,6 @@
 # Guestpaper
 
-Turn a wedding photograph and the story behind it into a newspaper front page.
+Collect guest photos and headlines for a live wedding newspaper and a printed edition. The app currently supports collecting and viewing private test stories.
 
 ## Run locally
 
@@ -11,13 +11,13 @@ npm ci
 npm run dev
 ```
 
-Open [Guestpaper](http://127.0.0.1:3000). The demo, host editor, local drafts and PNG downloads work without Supabase. Account sign-in and remote saves need the settings below.
+Open [Guestpaper](http://127.0.0.1:3000). The personal cover editor, host editor, local drafts and PNG downloads work without Supabase. Demo submissions, account sign-in and remote saves need the settings below.
 
 ## Try the demo
 
-1. Open a sample story from Lahore, Brooklyn or Tuscany. Switch between the couple and guest photographs.
-2. Choose **Use my photo** to try a JPEG, PNG or WebP image up to 15 MB. Adjust the crop, headline, caption and byline.
-3. Select **Save my front page** and check that the 1080 × 1350 PNG matches the preview.
+1. Open a sample story from Lahore, Brooklyn or Tuscany and select **Start guest demo**.
+2. Open the guest page, choose a photo, and select **Send to the editors**. The original tab shows the pending story.
+3. To try a PNG without connecting Supabase, expand **Try a personal cover** in the demo.
 
 The sample weddings and stories are fictional. AI generated the sample photography. Closing the demo resets its edits.
 
@@ -33,13 +33,13 @@ The studio supports one new draft per site address, browser profile and signed-i
 
 ## Try QR submissions
 
-- **Demo.** Open a sample wedding and select **Join from your phone**. Scan the QR code or select **Open guest page**. Pick a sample photo or upload your own. Send the story and check **Pending stories** in the original tab. Each demo link is separate and expires after 24 hours. Opening a new demo also clears a batch of expired demos and photos.
+- **Demo.** Scan the QR code or select **Open guest page** after starting the demo. Each demo link is separate and expires after 24 hours. Opening a new demo also clears a batch of expired demos and photos.
 - **Saved wedding.** Open a saved paper and select **Create rehearsal link** under **Guest submissions**. Share the QR code or link. After a guest sends a story, select **Refresh** to see its photo and text. You can pause submissions or replace the link. Replacing it keeps the stories already received.
-- **Guest page.** Guests can take or choose a photo and make a cover without an account. **Save my front page** downloads a PNG. **Send to the editors** uploads the photo and text for review. The guest can still download a cover if the link is paused or has received five stories.
+- **Guest page.** Guests can take or choose a photo and send their story without an account. The optional **Preview a personal cover** opens a PNG download. Guests can still download it while submissions are paused or full.
 
 The QR code uses the address in your browser. A phone cannot use a QR code for `127.0.0.1` or `localhost`. Use a deployed address or run `npm run dev -- --hostname 0.0.0.0` and open the app at your computer's local network address on the same Wi-Fi. For host sign-in, add that studio URL to the Supabase redirect allowlist first.
 
-Phase 3 stops at pending stories. Moderation, the reader and the venue screen are Phase 4. Checkout and print PDFs come after that.
+Hosts can open a pending story to see the full photo and text. Phase 4 adds approval, the reader and the venue screen, with single-story and multi-story projector layouts. The printable edition later uses the same approved stories.
 
 ## Configure a new Supabase project
 
