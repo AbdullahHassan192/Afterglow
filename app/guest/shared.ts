@@ -11,7 +11,7 @@ export function sampleEdition(sample: SampleName) {
 }
 
 export function samplePublication(city: string) {
-  return "The " + city + " Wedding Times";
+  return city === "Lahore" ? "The Wedding Times" : "The " + city + " Wedding Times";
 }
 
 export function isSampleName(value: unknown): value is SampleName {
@@ -34,6 +34,7 @@ export function newId() {
 export type GuestRoom = {
   id: string;
   join_token: string;
+  helper_token?: string | null;
   editor_token: string | null;
   expires_at: string | null;
   wedding_id: string | null;
@@ -52,10 +53,12 @@ export type GuestStory = {
   created_at: string;
   status: "pending" | "approved" | "declined" | "removed";
   photo_path: string;
+  featured?: boolean;
+  crop?: number;
   revision: number;
 };
 
-export const guestStoryColumns = "id,headline,caption,byline,created_at,status,photo_path,revision";
+export const guestStoryColumns = "id,headline,caption,byline,created_at,status,photo_path,revision,featured,crop";
 
 export const screenLayouts = { single: "Single story", broadsheet: "Multi-story broadsheet" } as const;
 export type ScreenLayout = keyof typeof screenLayouts;
@@ -66,7 +69,7 @@ export const storyTextLimits = { headline: 72, caption: 155, byline: 36 } as con
 export type Moderation = StoryText & {
   id: string;
   revision: number;
-  action: "save" | "approve" | "decline" | "remove";
+  action: "save" | "approve" | "decline" | "remove" | "pin" | "unpin" | "restore";
 };
 
 export function moderationParams(room: string, edit: Moderation) {
@@ -92,6 +95,7 @@ export type GuestPage = {
   names: string;
   publication: string;
   date: string;
+  note?: string;
   availability: GuestAvailability;
   sample: SampleName | null;
   readerToken: string;

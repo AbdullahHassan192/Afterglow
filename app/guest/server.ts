@@ -28,7 +28,7 @@ export function guestFailure(error: unknown) {
   return Response.json({ error: "Guestpaper couldn't complete that request. Try again." }, { status: 503, headers });
 }
 
-async function findRoom(db: Database, token: string, role: "join_token" | "editor_token") {
+async function findRoom(db: Database, token: string, role: "join_token" | "editor_token" | "helper_token") {
   if (!isUUID(token)) return null;
   const { data, error } = await db.from("guest_rooms").select("*").eq(role, token).maybeSingle<GuestRoom>();
   if (error) throw error;
@@ -55,10 +55,10 @@ export async function loadGuestPage(token: string): Promise<GuestPage | null> {
       availability: status, sample: room.sample, readerToken: room.reader_token };
   }
   const { data, error } = await db.from("weddings")
-    .select("partner_one,partner_two,publication,wedding_date").eq("id", room.wedding_id!).single();
+    .select("partner_one,partner_two,publication,wedding_date,editor_note").eq("id", room.wedding_id!).single();
   if (error) throw error;
   return { names: couple(data), publication: title(data), date: dateLine(data.wedding_date),
-    availability: status, sample: null, readerToken: room.reader_token };
+    availability: status, note: data.editor_note, sample: null, readerToken: room.reader_token };
 }
 
 export async function createDemo(sample: SampleName) {
@@ -92,9 +92,15 @@ export async function editorRoom(db: Database, editorToken: string) {
   return room;
 }
 
+async function reviewRoom(db: Database, token: string) {
+  const room = await findRoom(db, token, "editor_token") ?? await findRoom(db, token, "helper_token");
+  if (!room) throw new GuestError("This review link has expired or been revoked.", 404);
+  return room;
+}
+
 export async function demoInbox(editorToken: string): Promise<Inbox> {
   const db = guestDatabase();
-  const room = await editorRoom(db, editorToken);
+  const room = await reviewRoom(db, editorToken);
   const { data, error } = await db.from("guest_stories").select(guestStoryColumns).eq("room_id", room.id)
     .order("created_at", { ascending: false }).returns<GuestStory[]>();
   if (error) throw error;
@@ -110,9 +116,10 @@ export async function demoInbox(editorToken: string): Promise<Inbox> {
 
 export async function updateDemo(editorToken: string, input: unknown) {
   const db = guestDatabase();
-  const room = await editorRoom(db, editorToken);
+  const room = await reviewRoom(db, editorToken);
   const invalid = new GuestError("Check your changes and try again.", 400);
   if (!input || typeof input !== "object" || !("action" in input)) throw invalid;
+  if (!room.sample && ["layout","rotation"].includes(String(input.action))) throw invalid;
   if (input.action === "layout" && "layout" in input && (input.layout === "single" || input.layout === "broadsheet")) {
     const { error } = await db.rpc("set_guest_screen", { p_room: room.id, p_layout: input.layout, p_editor: editorToken });
     if (error) throw error;
@@ -124,7 +131,7 @@ export async function updateDemo(editorToken: string, input: unknown) {
     return;
   }
   const edit = input as Moderation;
-  if (!["save", "approve", "decline", "remove"].includes(edit.action) || !isUUID(edit.id)
+  if (!["save", "approve", "decline", "remove", "restore", "pin", "unpin"].includes(edit.action) || !isUUID(edit.id)
     || !Number.isInteger(edit.revision) || edit.revision < 1 || edit.revision > 2147483647
     || Object.entries(storyTextLimits).some(([key, limit]) => {
       const value = edit[key as keyof typeof storyTextLimits];

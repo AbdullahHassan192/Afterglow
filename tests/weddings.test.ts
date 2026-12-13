@@ -240,3 +240,34 @@ test("a demo editor key can publish only in its own demo and expires with the ed
   expect((await pg.query("select read_guest_edition($1) as edition", [first.reader_token])).rows).toEqual([{ edition: null }]);
   await expect(pg.query(approve, [first.id, story.id, first.editor_token])).rejects.toThrow(/Inbox unavailable/);
 });
+
+test("helpers only moderate, revocation takes effect and a reset retires private photos", async () => {
+  await asUser(alice);
+  const wedding = crypto.randomUUID();
+  await pg.query("insert into weddings (id, partner_one, partner_two, wedding_date) values ($1,'Ali','Mia','2028-01-01')",[wedding]);
+  await pg.query("select manage_rehearsal($1,'create')",[wedding]);
+  type Room = { id:string; helper_token:string; reader_token:string; join_token:string };
+  const { rows: [{room}] } = await pg.query<{room: Room}>("select manage_rehearsal($1,'helper') as room",[wedding]);
+  await pg.exec("set role service_role");
+  const photo = room.id + "/" + crypto.randomUUID() + ".jpg";
+  await pg.query("select record_guest_story($1,$2,$3,'First dance','','',50)",[room.join_token,crypto.randomUUID(),photo]);
+  const {rows:[{id}]} = await pg.query<{id:string}>("select id from guest_stories where room_id=$1",[room.id]);
+  const moderate = (revision:number, action:string) => pg.query("select moderate_guest_story($1,$2,$3,$4,'Dance','','',$5) as ok",[room.id,id,revision,action,room.helper_token]);
+  const lookup = () => pg.query("select edition_photo($1,$2) as path",[room.reader_token,id]);
+  expect((await lookup()).rows).toEqual([{path:null}]);
+  for (const [i,action] of ["decline","restore","approve","pin"].entries()) {
+    expect((await moderate(i+1,action)).rows).toEqual([{ok:true}]);
+  }
+  expect((await lookup()).rows).toEqual([{path:photo}]);
+  await expect(pg.query("select set_guest_screen($1,'single',true,$2)",[room.id,room.helper_token])).rejects.toThrow(/unavailable/);
+  await asUser(alice);
+  await pg.query("select manage_rehearsal($1,'revoke')",[wedding]);
+  await expect(pg.query("select retire_wedding_data($1,$2,'reset')",[alice,wedding])).rejects.toThrow(/permission denied/);
+  await pg.exec("set role service_role");
+  await expect(moderate(5,"remove")).rejects.toThrow(/unavailable/);
+  await expect(pg.query("select retire_wedding_data($1,$2,'reset')",[bob,wedding])).rejects.toThrow(/unavailable/);
+  await pg.query("select retire_wedding_data($1,$2,'reset')",[alice,wedding]);
+  expect((await lookup()).rows).toEqual([{path:null}]);
+  expect((await pg.query("select path from retired_photos")).rows).toEqual([{path:photo}]);
+  expect((await pg.query("select id from guest_rooms where wedding_id=$1 and id<>$2",[wedding,room.id])).rows).toHaveLength(1);
+});

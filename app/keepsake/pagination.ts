@@ -1,6 +1,6 @@
 import type { PublishedEdition, PublishedStory } from "../publication/edition";
 
-export type EditionContent = Omit<PublishedEdition, "screen_layout" | "rotation_paused" | "joinToken">;
+export type EditionContent = Omit<PublishedEdition, "screen_layout" | "rotation_paused" | "joinToken" | "availability">;
 
 export const printWidth = 525;
 export const insidePhotoWidth = 250;

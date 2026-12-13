@@ -9,6 +9,7 @@ import type { PublishedEdition, PublishedStory } from "./edition";
 type EditionWedding = Omit<Wedding, "id" | "revision">;
 
 type EditionRecord = Pick<GuestRoom, "join_token" | "sample" | "screen_layout" | "rotation_paused"> & {
+  availability: PublishedEdition["availability"];
   wedding: EditionWedding | null;
   stories: (Omit<PublishedStory, "photo"> & { photo_path: string })[];
 };
@@ -27,7 +28,7 @@ export async function loadEdition(token: string): Promise<PublishedEdition | nul
   if (!record) return null;
   const { screen_layout, rotation_paused, join_token: joinToken } = record;
   return { ...describeEdition(record, (id, path) => "/api/paper/" + token + "/photo/" + id +
-    (id === "opening" ? "?v=" + path.split("/").at(-1) : "")), screen_layout, rotation_paused, joinToken };
+    (id === "opening" ? "?v=" + path.split("/").at(-1) : "")), screen_layout, rotation_paused, joinToken, availability: record.availability };
 }
 
 export function describeEdition(record: Pick<EditionRecord, "sample" | "wedding" | "stories">, photo: (id: string, path: string) => string) {
@@ -59,9 +60,9 @@ export async function loadEditionPhoto(token: string, storyId: string) {
   const missing = new GuestError("This photo isn't in the published paper.", 404);
   if (!isUUID(token) || (storyId !== "opening" && !isUUID(storyId))) throw missing;
   const db = guestDatabase();
-  const record = await editionRecord(db, token);
   const cover = storyId === "opening";
-  const path = cover ? record?.wedding?.cover_path : record?.stories.find(story => story.id === storyId)?.photo_path;
+  const { data: path, error: lookupError } = await db.rpc("edition_photo", { p_token: token, p_story: cover ? null : storyId });
+  if (lookupError) throw lookupError;
   if (!path) throw missing;
   const { data, error } = await db.storage.from(cover ? "wedding-covers" : guestPhotoBucket).download(path);
   if (error) throw error;

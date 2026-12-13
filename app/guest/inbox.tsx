@@ -7,7 +7,7 @@ import { readerPath, rehearsalLimit, screenLayouts, screenPath, storyTextLimits,
 type Story = Inbox["stories"][number];
 const filters = ["Pending", "Published", "Archived"] as const;
 const statuses = { pending: "Pending", approved: "Published", declined: "Declined", removed: "Removed" };
-const messages = { save: "Changes saved.", approve: "Story published.", decline: "Story declined.", remove: "Story removed." };
+const messages = { pin: "Lead story pinned.", unpin: "Newest story leads again.", restore: "Story returned to pending.", save: "Changes saved.", approve: "Story published.", decline: "Story declined.", remove: "Story removed." };
 
 export function StoryInbox({ stories, refresh, moderate }: {
   stories: Story[];
