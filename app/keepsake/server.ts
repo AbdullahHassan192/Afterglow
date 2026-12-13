@@ -73,7 +73,9 @@ async function printPhoto(
   const h = Math.min(originalHeight, Math.max(1, Math.round((originalWidth * height) / width)));
   return source
     .extract({
-      left: Math.round(((originalWidth - w) * crop) / 100),
+      // A portrait photo was positioned vertically in the guest editor. When a narrow
+      // frame crops horizontally instead, keep the centre of the original composition.
+      left: Math.round((originalWidth - w) * (originalWidth/originalHeight < 984/600 ? .5 : crop/100)),
       top: Math.round(((originalHeight - h) * crop) / 100),
       width: w,
       height: h,
@@ -121,7 +123,11 @@ async function renderIssue(
   if(options.solo)layout.pages=layout.pages.flat().map(story=>[story]);
   async function withPhoto(story: PublishedStory, pointsWide: number, imageHeight: number): Promise<PrintStory> {
     const { photo, ...text } = story;
-    const width = pointsWide === printWidth ? 1500 : 720;
+    if(pointsWide===printWidth && options.design==="night" && story.caption.length<=155 && story.headline.split(/\s+/).every(word=>Array.from(word).length<25)){
+      pointsWide=276;
+      imageHeight=375;
+    } else if(pointsWide===printWidth && options.design==="rose")pointsWide*=.84;
+    const width = pointsWide >= 276 ? 1500 : 720;
     const height = Math.round((width * imageHeight) / pointsWide);
     return { ...text, image: await printPhoto(db, story, width, height,options.mono), imageHeight };
   }

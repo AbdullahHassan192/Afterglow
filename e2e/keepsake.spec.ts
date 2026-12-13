@@ -47,6 +47,12 @@ test("a demo editor can preview and download an A4 keepsake page by page", async
   expect(download.suggestedFilename()).toBe("The-Wedding-Times.pdf");
   const pdf = await readFile((await download.path())!);
   expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+  await preview.getByRole("button",{name:/Garden/}).click();
+  await expect(preview.getByText("Page 1 of 2")).toBeVisible({timeout:20000});
+  await preview.getByLabel("Black & white photos").check();
+  await expect(preview.getByText("Page 1 of 2")).toBeVisible({timeout:20000});
+  await preview.getByLabel("One story per page").check();
+  await expect(preview.getByText("Page 1 of 2")).toBeVisible({timeout:20000});
   const removed = await request.patch("/api/demo", { headers: auth, data: { ...item, revision: item.revision + 1, action: "remove" } });
   expect(removed.status()).toBe(204);
   await preview.getByRole("button", { name: "Refresh preview" }).click();

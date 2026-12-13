@@ -30,6 +30,12 @@ Open [Guestpaper](http://127.0.0.1:3000). The personal cover editor, host editor
 
 The QR uses the browser origin. A phone cannot reach another machine’s localhost. For phone testing, use a deployed HTTPS address or run `npm run dev -- --hostname 0.0.0.0` and open a reachable local address on the same Wi-Fi. Set the Auth allowlist before signing in on a new origin.
 
+## Choose a design
+
+In **Print & share**, open **Preview PDF** to compare Broadsheet, Garden, City press, Rose album and Evening. The design, photo treatment and story spacing are saved in this browser per wedding. The first story occupies the cover. Select **One story per page** to give each remaining story its own page. Black & white affects photographs, leaving accent inks in place. Evening uses a dark background and a portrait crop for short features. Check the proof before printing.
+
+Under **Venue screen**, select Single story, Multi-story broadsheet, Cinema, Wedding album or Photo gallery. Changes apply to the existing display URL. Cinema and Wedding album follow single-story playback controls. Photo gallery rotates groups around the lead when there are more than four items. Changes to the display leave the PDF design alone.
+
 ## Guest privacy and storage
 
 Guests need no account. The current draft and up to five previous sent covers are kept in IndexedDB on the guest device. Use **Photos on this device** to clear them on shared devices. Reopening a guest link in the same browser restores the draft. A lost send response locks that version for an idempotent retry. The original guest cover stays local even after editorial changes.

@@ -83,7 +83,7 @@ Font.registerHyphenationCallback(breakLongWord);
 
 function headlineSize(value: string, large: boolean) {
   if (longestWord(value) >= 30) return large ? 24 : 16;
-  if (large) return value.length > 58 ? 34 : value.length > 36 ? 42 : 51;
+  if (large) return value.length > 58 ? 34 : value.length > 36 ? 42 : 45;
   return value.length > 62 ? 19 : value.length > 42 ? 23 : 28;
 }
 
@@ -116,8 +116,22 @@ export function EditionDocument({ issue }: { issue: Issue }) {
   const sheet=[styles.page,{backgroundColor:theme.paper,color:theme.ink}];
   const frame=framed?<View fixed style={{position:"absolute",top:16,left:16,right:16,bottom:16,borderWidth:.8,borderColor:theme.accent,borderRadius:design==="rose"?24:0}}/>:null;
   function feature(story:PrintStory){
-    const photo=story.image&&<Image src={story.image} style={[styles.coverPhoto,{height:story.imageHeight,marginTop:modern?14:0,width:design==="rose"?"84%":"100%",alignSelf:"center",borderRadius:design==="rose"?12:0}]} />;
-    return <View style={{flexShrink:0}}>{!modern&&photo}<StoryCopy design={design} story={story} large/>{modern&&photo}</View>;
+    if(design==="night" && story.image && story.caption.length<=155 && longestWord(story.headline)<25){
+      return <View style={{flexDirection:"row",alignItems:"center",columnGap:20,marginTop:14}}>
+        <Image src={story.image} style={{width:276,height:375,objectFit:"cover"}}/>
+        <View style={{flex:1}}>
+          <View style={{width:45,height:2,backgroundColor:theme.accent,marginBottom:15}}/>
+          <StoryCopy design={design} story={story} large={false}/>
+        </View>
+      </View>
+    }
+    const photo=story.image&&<Image src={story.image} style={[styles.coverPhoto,{height:story.imageHeight,marginTop:modern?14:0,width:design==="rose"?"84%":"100%",alignSelf:"center",borderTopLeftRadius:design==="rose"?205:0,borderTopRightRadius:design==="rose"?205:0}]} />;
+    return <View style={{flexShrink:0}}>{!modern&&photo}<StoryCopy design={design} story={story} large/>{modern&&photo}
+    {design==="garden"&&story.caption.length<160&&<View style={{alignSelf:"center",marginTop:20,flexDirection:"row",alignItems:"center",columnGap:8}}>
+      <View style={{backgroundColor:theme.accent,width:50,height:.6}}/>
+      <View style={{width:8,height:8,transform:"rotate(45deg)",backgroundColor:theme.accent}}/>
+      <View style={{backgroundColor:theme.accent,width:50,height:.6}}/>
+    </View>}</View>;
   }
   const label = issue.mode === "Demo wedding" ? "Demo edition" : issue.mode==="Wedding Edition" ? "Wedding Edition" : "Rehearsal edition";
   const total = issue.pages.length + 1;
