@@ -43,9 +43,16 @@
 .invite-story-copy { display: grid; gap: 1px; min-width: 0; }
 .invite-stories li img { object-fit: cover; width: 74px; height: 66px; flex: none; }
 .invite-stories li small { color: #565b59; }
-.pending-story-dialog { width: min(92%, 690px); padding: 24px clamp(16px, 4vw, 32px); overflow-wrap: anywhere; }
+.pending-story-dialog { width: min(94%, 960px); padding: 24px clamp(16px, 4vw, 32px); overflow-wrap: anywhere; }
 .panel .pending-story-dialog > .close { position: absolute; margin: 0; top: 7px; }
 .pending-story-dialog h3 { font: 550 clamp(28px, 5vw, 46px)/1 var(--serif); margin: 8px 32px 16px 0; }
+.review-content {display:grid; grid-template-columns:1fr 1fr; align-items:start; gap:24px; margin-top:20px}
+.review-content > * {min-width:0}
+.queue-start {margin-top:16px}
+.helper-review {max-width:780px; padding:32px 18px; margin:auto}
+.helper-review .logo {font-size:40px; border-bottom:4px double; padding-bottom:16px}
+.helper-review h1 {font-size:clamp(34px,6vw,60px); margin:32px 0 12px}
+.helper-review .invite-stories {margin-top:32px}
 .pending-story-dialog img { display: block; width: 100%; max-height: 55dvh; object-fit: contain; margin: 0 auto 12px; }
 .pending-story-dialog small { display: block; margin-top: 8px; color: #565b59; }
 .inbox-filters { display: flex; flex-wrap: wrap; gap: 0 16px; border-bottom: 1px solid #1e1c1860; margin-top: 8px; }
@@ -65,9 +72,14 @@
   background: white; border: 1px solid #1e1c1860;
 }
 .story-review textarea { resize: vertical; }
-.review-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.review-actions { position:sticky; bottom:0; padding-block:10px; background:var(--paper); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
 .review-actions .link { min-height: 44px; }
 @media (max-width: 760px) {
+  .review-content {grid-template-columns:minmax(0,1fr); gap:8px}
+  .pending-story-dialog img {max-height:27dvh}
+  .review-actions .btn {font-size:15px; min-height:44px; padding:10px 14px}
+  .review-actions {gap:0 12px}
+  .inbox-filters {gap:0 12px; font-size:14px}
   .host-invite:has(.invite-stories), .demo-desk { grid-template-columns: 1fr; }
 }
 @media (max-width: 420px) {

@@ -86,7 +86,7 @@ export function SignIn({ draftId, onVerified }: { draftId?: string; onVerified?:
 
   if (!db) return <section className="sign-in">
     <h2 id="sign-title">Save on this device</h2>
-    <p>This studio needs a Supabase connection to save papers to an account. You can still edit and download a front page.</p>
+    <p>This studio needs a Supabase connection to save weddings to an account. You can still edit and download a front page.</p>
   </section>;
 
   async function submit(e: FormEvent) {
@@ -110,7 +110,7 @@ export function SignIn({ draftId, onVerified }: { draftId?: string; onVerified?:
         if (error) {
           setError(error.status === 429 ? "Too many email requests. Wait before trying again."
             : error.code === "email_address_not_authorized" || /not authorized/i.test(error.message)
-            ? "This test project can only email members of the Supabase project team."
+            ? "Sign-in is currently limited to invited hosts. Your local draft is still available."
             : "We couldn't send the email. Check your address and try again.");
           return;
         }
@@ -124,18 +124,18 @@ export function SignIn({ draftId, onVerified }: { draftId?: string; onVerified?:
     }
   }
 
-  let instruction = draftId ? "Enter your email to save this paper to your account."
-    : "Enter your email to open your saved papers.";
+  let instruction = draftId ? "Enter your email to save this wedding. Your local draft stays in this browser. Open the email here to finish saving."
+    : "Enter your email to open your weddings.";
   let action = codesEnabled ? "Email me a code" : "Email me a sign-in link";
   if (sent && codesEnabled) {
     instruction = "Enter the code we sent to " + email + ".";
     action = onVerified ? "Verify and save" : "Sign in";
   } else if (sent) {
     instruction = "Open the link we sent to " + email + " in this same browser and profile.";
-    if (draftId) instruction += " Guestpaper will save your paper when you sign in.";
+    if (draftId) instruction += " Guestpaper will save your wedding when you sign in.";
   }
   return <form className="sign-in" onSubmit={submit}>
-    <h2 id="sign-title">{sent ? "Check your email" : onVerified ? "Save your paper" : "Sign in to Guestpaper"}</h2>
+    <h2 id="sign-title">{sent ? "Check your email" : onVerified ? "Save your wedding" : "Sign in to Guestpaper"}</h2>
     <p>{instruction}</p>
     {sent ? codesEnabled && <label>Email code<input autoFocus required inputMode="numeric" autoComplete="one-time-code"
       pattern="[0-9]{6,10}" maxLength={10} value={token} onChange={e => setToken(e.target.value.trim())} /></label> :

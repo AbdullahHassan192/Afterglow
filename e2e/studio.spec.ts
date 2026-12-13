@@ -4,23 +4,23 @@ import { readFileSync } from "node:fs";
 test("phone draft survives refresh and saves the preview as a PNG", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/");
-  await page.getByRole("link", { name: /Create your paper/ }).click();
+  await page.getByRole("link", { name: /Create a wedding/ }).first().click();
   await page.getByLabel("First partner").fill("Alex");
   await page.getByLabel("Second partner").fill("Sam");
   await page.getByLabel("Wedding date").fill("2027-01-30");
-  await expect(page.getByLabel("Paper name")).toHaveValue("The Alex & Sam Times");
-  await page.getByLabel("Paper name").fill("The Sunday Post");
+  await expect(page.getByLabel("Newspaper title")).toHaveValue("The Alex & Sam Times");
+  await page.getByLabel("Newspaper title").fill("The Sunday Post");
   await page.getByLabel("First partner").fill("Alexandra");
   await page.getByLabel("Opening story").fill("We met at a bus stop.");
-  await page.getByLabel("Editor's note").fill("Thanks for coming!");
+  await page.getByLabel("Guest welcome").fill("Thanks for coming!");
   await page.getByLabel("Add a cover photo").setInputFiles("public/weddings/tuscany.webp");
   await page.getByLabel("Crop position").fill("72");
   await expect(page.getByRole("status")).toHaveText("Draft saved in this browser.");
   await page.reload();
-  await expect(page.getByLabel("Paper name")).toHaveValue("The Sunday Post");
+  await expect(page.getByLabel("Newspaper title")).toHaveValue("The Sunday Post");
   await expect(page.getByLabel("Crop position")).toHaveValue("72");
   await expect(page.getByLabel("Opening story")).toHaveValue("We met at a bus stop.");
-  await expect(page.getByLabel("Editor's note")).toHaveValue("Thanks for coming!");
+  await expect(page.getByLabel("Guest welcome")).toHaveValue("Thanks for coming!");
   await page.getByRole("button", { name: "Preview", exact: true }).click();
   expect(await page.evaluate(() => document.body.scrollWidth)).toBe(360);
   const download = page.waitForEvent("download");
@@ -66,6 +66,9 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
     if (path.endsWith("/object/sign/guest-photos")) {
       return json([{ path: "room/dance.jpg", signedURL: "/object/sign/guest-photos/room/dance.jpg?token=photo" }]);
     }
+    if (path.endsWith("/object/sign/wedding-covers")) {
+      return json(req.postDataJSON().paths.map((photo:string)=>({path:photo,signedURL:"/object/sign/wedding-covers/"+photo+"?token=photo"})));
+    }
     if (path.includes("/storage/")) {
       if (req.method() === "GET") return route.fulfill({ path: "public/weddings/tuscany.webp" });
       if (failUpload) {
@@ -104,10 +107,10 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
   await page.getByLabel("First partner").fill("Dani");
   await page.getByLabel("Second partner").fill("Chris");
   await page.getByLabel("Wedding date").fill("2027-01-30");
-  await page.getByLabel("Paper name").fill("The Garden Post");
+  await page.getByLabel("Newspaper title").fill("The Garden Post");
   await page.getByLabel("Opening story").fill("We met at a wedding.");
   await page.getByLabel("Add a cover photo").setInputFiles("public/weddings/tuscany.webp");
-  await page.getByRole("button", { name: "Save paper", exact: true }).click();
+  await page.getByRole("button", { name: "Save wedding", exact: true }).click();
   await page.getByLabel("Email address").fill(user.email);
   if (process.env.TEST_AUTH === "code") {
     await page.getByRole("button", { name: "Email me a code" }).click();
@@ -115,7 +118,7 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
     await page.getByText("Verify and save").click();
     await expect(page.locator("main").getByRole("alert")).toContainText("code didn't work");
     await page.reload();
-    await page.getByRole("button", { name: "Save paper", exact: true }).click();
+    await page.getByRole("button", { name: "Save wedding", exact: true }).click();
     await page.getByLabel("Email code").fill("654321");
     await page.getByText("Verify and save").click();
   } else {
@@ -140,7 +143,7 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
     const emailTab = await context.newPage();
     await emailTab.goto(callback.href);
     await expect(emailTab.locator("main").getByRole("alert")).toContainText("upload");
-    await expect(emailTab.getByLabel("Paper name")).toHaveValue("The Garden Post");
+    await expect(emailTab.getByLabel("Newspaper title")).toHaveValue("The Garden Post");
     await expect(emailTab.getByLabel("Opening story")).toHaveValue("We met at a wedding.");
     await expect(emailTab.getByLabel("Crop position")).toBeVisible();
     await expect(emailTab).toHaveURL(/\/studio\/new$/);
@@ -148,28 +151,31 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
     page = emailTab;
   }
   await expect(page.locator("main").getByRole("alert")).toContainText("upload");
-  await page.getByRole("button", { name: "Save paper", exact: true }).click();
-  await expect(page.getByText("Paper saved to your account.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Save wedding", exact: true }).click();
+  await expect(page.getByText("Wedding saved to your account.", { exact: true })).toBeVisible();
   expect(saved?.publication).toBe("The Garden Post");
   expect(saved?.cover_path).toContain(user.id);
   await page.getByText("Try making a guest cover").click();
   await expect(page.getByRole("heading", { name: "Make a guest cover" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Save my front page/ })).toBeEnabled();
   await page.keyboard.press("Escape");
+  await page.getByRole("button",{name:"Invitations",exact:true}).click();
   await page.getByRole("button", { name: "Create rehearsal link" }).click();
   await expect(page.getByAltText("Rehearsal guest QR code")).toBeVisible();
   await expect(page.getByLabel("Guest link", { exact: true }))
     .toHaveValue(new URL("/join/" + rehearsalToken, page.url()).href);
   await page.setViewportSize({ width: 1536, height: 776 });
-  const submissions = page.getByRole("region", { name: "Guest submissions" });
-  await submissions.evaluate(section => section.scrollIntoView({ block: "start" }));
-  const panel = await submissions.boundingBox();
-  const preview = await page.locator(".print-desk").boundingBox();
-  expect(preview!.y + preview!.height).toBeLessThanOrEqual(panel!.y);
+  if(process.env.TEST_SCREENSHOT){
+    await page.screenshot({path:"../invites.jpg"});
+    await page.pdf({format:"A4",path:"../card-test.pdf"});
+  }
+  await page.getByRole("button",{name:"Story inbox"}).click();
+  await expect(page.locator(".print-desk")).toBeHidden();
   await page.getByRole("button", { name: "Refresh", exact: true }).click();
   await page.getByRole("button", { name: "View story The first dance" }).click();
   const story = page.getByRole("dialog", { name: "The first dance" });
   await expect(story.getByAltText("Submitted wedding photo")).toBeVisible();
+  if(process.env.TEST_SCREENSHOT)await page.screenshot({path:"../review.jpg"});
   await expect(story.getByLabel("Caption")).toHaveValue("Everyone joined in.");
   await story.getByLabel("Headline").fill("Everyone joined the first dance");
   await story.getByRole("button", { name: "Approve and publish" }).click();
@@ -179,30 +185,32 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
   page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Remove from paper" }).click();
   await expect(page.getByText("Story removed.")).toBeVisible();
+  await page.getByRole("button",{name:"Venue screen"}).click();
   await expect(page.getByRole("link", { name: "Open venue screen" })).toHaveAttribute("href", "/screen/" + readerToken);
   await page.getByRole("radio", { name: "Single story" }).check();
   await page.getByRole("button", { name: "Pause rotation" }).click();
   await expect(page.getByRole("button", { name: "Resume rotation" })).toBeVisible();
   await page.getByRole("button", { name: "Pause submissions" }).click();
   await expect(page.getByText("Submissions are paused.")).toBeVisible();
+  await page.getByRole("button",{name:"Wedding details"}).click();
   await page.getByLabel("Venue").fill("Little Italy");
   await page.getByText("Save changes").click();
-  await expect(page.getByText("Paper saved to your account.", { exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "My papers" }).click();
-  await page.getByText("Open paper").click();
+  await expect(page.getByText("Wedding saved to your account.", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "My weddings" }).click();
+  await page.getByText("Open wedding").click();
   await expect(page.getByLabel("Venue")).toHaveValue("Little Italy");
   await page.getByRole("button", { name: "Remove" }).click();
   await page.getByText("Save changes").click();
-  await expect(page.getByText("Paper saved to your account.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Wedding saved to your account.", { exact: true })).toBeVisible();
   expect(saved?.cover_path).toBeNull();
-  await page.getByRole("link", { name: /Create your paper/ }).click();
+  await page.getByRole("link", { name: /Create a wedding/ }).click();
   await expect(page.getByLabel("First partner")).toHaveValue("");
   await page.getByLabel("First partner").fill("Private");
   await expect(page.getByRole("status")).toHaveText("Draft saved in this browser.");
-  await page.getByRole("link", { name: "My papers" }).click();
+  await page.getByRole("link", { name: "My weddings" }).click();
   await page.getByText("Sign out").click();
   await expect(page.getByLabel("Email address")).toBeVisible();
-  await page.getByRole("link", { name: /Create your paper/ }).click();
+  await page.getByRole("link", { name: /Create a wedding/ }).click();
   await expect(page.getByLabel("First partner")).toHaveValue("");
 });
 

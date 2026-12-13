@@ -13,7 +13,7 @@ type Cover = {
 
 const serif = '"Newsreader Variable", Georgia, serif';
 const sans = '"Instrument Sans Variable", sans-serif';
-const masthead = 'UnifrakturMaguntia, serif';
+const masthead = 'UnifrakturMaguntia, "Newsreader Variable", serif';
 
 export function loadType() {
   return Promise.all([
@@ -66,8 +66,19 @@ export function paintCover(canvas: HTMLCanvasElement, cover: Cover) {
   ctx.fillStyle = "#1e1c18";
   ctx.textAlign = "center";
   const name = cover.publication || "The Wedding Times";
-  ctx.font = /^[a-zA-Z0-9 &'.-]+$/.test(name) ? "108px " + masthead : "600 97px " + serif;
-  ctx.fillText(name, 540, 136, 980);
+  const face = /^[\p{Script=Latin}\p{N}\p{P} &]+$/u.test(name) ? masthead : serif;
+  let size=108;
+  ctx.font=size+"px "+face;
+  while(ctx.measureText(name).width>980 && size>62)ctx.font=(size-=2)+"px "+face;
+  if(ctx.measureText(name).width<=980)ctx.fillText(name,540,92+size*.38,980);
+  else {
+    const chars=Array.from(name);
+    const spaces=chars.flatMap((c,i)=>c===" "?[i]:[]);
+    const split=spaces.sort((a,b)=>Math.abs(a-chars.length/2)-Math.abs(b-chars.length/2))[0]??Math.ceil(chars.length/2);
+    ctx.font="58px "+face;
+    ctx.fillText(chars.slice(0,split).join("").trim(),540,75,980);
+    ctx.fillText(chars.slice(split).join("").trim(),540,137,980);
+  }
   ctx.fillRect(48, 163, 984, 4);
   ctx.fillRect(48, 229, 984, 2);
   ctx.font = "550 26px " + sans;
@@ -77,13 +88,16 @@ export function paintCover(canvas: HTMLCanvasElement, cover: Cover) {
   ctx.fillText(cover.place, 1032, 207, 470);
 
   if (cover.photo) paintPhoto(ctx, cover.photo, cover.crop);
-  else paintAnnouncement(ctx);
+  else paintAnnouncement(ctx,cover);
 
   ctx.textAlign = "center";
   const justNames = cover.wedding && !cover.caption.trim() && !cover.note?.trim();
   const top = justNames ? 970 : cover.wedding ? 880 : 899;
-  const end = paragraph(ctx, cover.headline, top, cover.wedding && !justNames ? 64 : 86, 620, 2, 975);
-  if (cover.wedding) {
+  const end = !cover.photo && cover.wedding ? 850 : paragraph(ctx, cover.headline, top, cover.wedding && !justNames ? 64 : 86, 620, 2, 975);
+  if (!cover.photo && justNames) {
+    ctx.font="italic 500 44px "+serif;
+    ctx.fillText("A special edition by our family and friends",540,1050,930);
+  } else if (cover.wedding) {
     const bottom = cover.caption ? paragraph(ctx, cover.caption, end + 18, 32, 400, 3, 925) : end;
     if (cover.note) {
       ctx.fillRect(440, bottom + 14, 200, 1);
@@ -115,26 +129,32 @@ function paintPhoto(ctx: CanvasRenderingContext2D, photo: HTMLImageElement, crop
   ctx.putImageData(pixels, 48, 255);
 }
 
-function paintAnnouncement(ctx: CanvasRenderingContext2D) {
+function paintAnnouncement(ctx:CanvasRenderingContext2D,cover:Cover) {
   ctx.save();
-  ctx.fillStyle = "#efebe0";
-  ctx.fillRect(48, 255, 984, 600);
-  ctx.strokeStyle = "#ac2c27";
-  ctx.translate(540, 542);
-  for (let i = 0; i < 72; i++) {
-    ctx.rotate(Math.PI / 36);
-    ctx.beginPath();
-    ctx.moveTo(0, 186);
-    ctx.lineTo(0, i % 3 ? 199 : 218);
-    ctx.stroke();
+  ctx.textAlign="center";
+  ctx.fillStyle="#efeade";
+  ctx.fillRect(48,255,984,600);
+  ctx.strokeStyle="#a99a84";
+  ctx.lineWidth=2;
+  ctx.strokeRect(64,271,952,568);
+  ctx.fillStyle="#ac2c27";
+  ctx.font="italic 500 44px "+serif;
+  ctx.fillText("The wedding of",540,393);
+  ctx.fillStyle="#1e1c18";
+  const names=cover.headline.split(" & ");
+  if(names.length===2){
+    ctx.font="550 103px "+serif;
+    ctx.fillText(names[0],540,514,875);
+    ctx.fillText(names[1],540,711,875);
+    ctx.font="italic 500 79px "+serif;
+    ctx.fillStyle="#ac2c27";
+    ctx.fillText("&",540,608);
+    ctx.fillRect(373,578,100,2);ctx.fillRect(607,578,100,2);
+  } else {
+    paragraph(ctx,cover.headline,490,99,540,2,860);
   }
-  for (const x of [-58, 58]) {
-    for (const r of [84, 88, 96]) {
-      ctx.lineWidth = r === 88 ? 5 : 2;
-      ctx.beginPath();
-      ctx.arc(x, 0, r, 0, 2 * Math.PI);
-      ctx.stroke();
-    }
-  }
+  ctx.fillStyle="#1e1c18";
+  ctx.font="500 30px "+sans;
+  ctx.fillText(cover.place,540,788,860);
   ctx.restore();
 }

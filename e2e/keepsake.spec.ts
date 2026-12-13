@@ -44,7 +44,7 @@ test("a demo editor can preview and download an A4 keepsake page by page", async
   const downloadPromise = page.waitForEvent("download");
   await preview.getByRole("link", { name: "Download the edition" }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe("The-Lahore-Wedding-Times.pdf");
+  expect(download.suggestedFilename()).toBe("The-Wedding-Times.pdf");
   const pdf = await readFile((await download.path())!);
   expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
   const removed = await request.patch("/api/demo", { headers: auth, data: { ...item, revision: item.revision + 1, action: "remove" } });

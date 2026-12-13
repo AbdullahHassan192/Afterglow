@@ -61,3 +61,65 @@
   .host .nav .btn { padding: 0 7px; }
   .auth-dialog { padding-inline: 20px; }
 }
+
+.workbench.tucked,.print-card {display:none}
+.workspace-head {display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin:36px 0 0; overflow-wrap:anywhere}
+.workspace-head p {margin-top:8px; color:#565b59}
+.workspace-head nav {display:flex; gap:0 28px; flex-wrap:wrap; width:100%; border-bottom:1px solid #1e1c1840; margin-top:10px}
+.workspace-head nav button {min-height:50px; border-bottom:3px solid transparent; font-weight:550}
+.workspace-head [aria-pressed=true] {color:var(--red);border-bottom-color:currentColor}
+.settings h2,.reception h2,.local-draft h2 {font:550 clamp(32px,3.5cqw,48px)/1.06 var(--serif); letter-spacing:-.045em}
+.reception {margin-top:36px}
+.reception h3 {font:550 30px/1.05 var(--serif); letter-spacing:-.03em; margin-top:18px}
+.reception p {margin:10px 0 14px; max-width:62ch; text-wrap:pretty}
+.reception-grid {display:grid; grid-template-columns:1.65fr 1fr; gap:5cqw; align-items:start}
+.reception-grid:empty {display:none}
+.reception-grid > * {min-width:0}
+.reception-grid > aside,.start-rehearsal,.local-draft {background:var(--paper); padding:clamp(18px,3cqw,40px); border-top:4px double}
+.reception-grid > aside > :first-child,.reception .screen-controls h3,.reception .invite-stories-title h3 {margin-top:0}
+.reception .screen-controls {padding-top:0; border:0}
+.start-rehearsal {max-width:670px; margin:7vh auto}
+.start-rehearsal .btn {margin-block:12px}
+.collection {display:flex; align-items:center; gap:0 16px; flex-wrap:wrap; padding:12px 0; border-bottom:1px solid #1e1c1838; margin-bottom:22px}
+.collection p {margin:0; font-weight:600}
+.collection span {font-size:14px; color:#565b59}
+.manage-links summary {cursor:pointer; padding-block:12px; font-weight:600}
+.manage-links button,.local-draft a {margin-right:18px}
+.venue-monitor {position:relative; aspect-ratio:16/9; overflow:hidden; background:var(--paper); border:6px solid #2a2925}
+.venue-monitor iframe {width:400%; height:400%; transform:scale(.25); transform-origin:0 0; border:0}
+.print-row {display:flex; align-items:center; gap:16px; padding:12px 0; border-top:1px solid #1e1c1840; overflow-wrap:anywhere}
+.print-row img {width:76px; height:64px; object-fit:cover}
+.print-row button {margin-left:auto; flex-shrink:0}
+.local-draft {width:100%; overflow-wrap:anywhere}
+.issue {justify-content:start; align-items:flex-start;gap:24px}
+.issue img,.issue-initial {width:120px; aspect-ratio:.9; flex:none; object-fit:cover}
+.issue-initial {display:grid; place-items:center; background:#e7e6dd; font:italic 29px var(--serif)}
+.issue-links-row {display:flex;align-items:center;gap:0 16px; flex-wrap:wrap}
+.issue small,.local-draft small {display:block; color:#565b59; margin:6px 0}
+.library:has(.sign-in) {max-width:500px; padding:clamp(22px,4cqw,48px); background:var(--paper); border-top:4px double}
+.host .sign-in h2 {text-wrap:balance}
+@media(max-width:800px) {
+ .reception-grid {grid-template-columns:minmax(0,1fr); gap:30px}
+ .workspace-head nav {gap:0 16px; font-size:14px; margin:0}
+ .workspace-head {margin-top:25px; gap:4px}
+ .workspace-head nav button {min-height:44px}
+ .issue {gap:12px}
+ .issue img,.issue-initial {width:70px}
+ .issue-initial {font-size:21px}
+ .issue strong {font-size:26px}
+ .reception {margin-top:22px}
+}
+@media print {
+ body:has(.print-card) *:not(:has(.print-card), .print-card, .print-card *) {display:none!important}
+ body:has(.print-card) *:has(.print-card) {display:contents!important}
+ .host:has(.print-card) {container-type:normal}
+ body .print-card, body .print-card * {visibility:visible}
+ .print-card {display:grid; justify-items:center; align-content:center; gap:4mm; width:105mm; min-height:148mm; position:absolute; left:50%; transform:translateX(-50%); top:10mm; border:1px solid; text-align:center; padding:8mm; overflow-wrap:anywhere}
+ .print-card strong {color:var(--red); font-size:14pt; border-block:3px double; width:100%; padding:2mm 0}
+ .print-card img {width:48mm}
+ .print-card small {font-size:9pt; max-width:88mm}
+ .print-card h2 {font-size:25pt; max-width:87mm; text-wrap:balance}
+ .print-card p:first-of-type {font:italic 17pt/1.15 var(--serif)}
+ .print-card p {margin:0; font-size:12pt}
+ body:has(.print-card) {overflow:hidden; height:150mm}
+}

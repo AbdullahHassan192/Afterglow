@@ -9,8 +9,8 @@ export default function StudioLayout({ children }: { children: React.ReactNode }
     <header className="nav flex items-center justify-between">
       <Link href="/" className="logo">Guestpaper</Link>
       <nav className="flex items-center">
-        <Link href="/studio">My papers</Link>
-        <Link href="/studio/new" className="btn">Create your paper</Link>
+        <Link href="/studio">My weddings</Link>
+        <Link href="/studio/new" className="btn">Create a wedding</Link>
       </nav>
     </header>
     {children}

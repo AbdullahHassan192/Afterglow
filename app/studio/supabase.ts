@@ -13,15 +13,25 @@ const bucket = db?.storage.from("wedding-covers");
 
 export async function listWeddings() {
   const { data, error } = await db!.from("weddings")
-    .select("id,partner_one,partner_two,wedding_date,publication,updated_at")
+    .select("id,partner_one,partner_two,wedding_date,publication,updated_at,cover_path,guest_rooms(open,guest_stories(status))")
     .order("updated_at", { ascending: false });
-  if (error) throw new Error("We couldn't load your papers. Check your connection and try again.");
-  return data;
+  if (error) throw new Error("We couldn't load your weddings. Check your connection and try again.");
+  const paths=data.flatMap(w=>w.cover_path?[w.cover_path]:[]);
+  const signed=paths.length?(await bucket!.createSignedUrls(paths,300)).data:[];
+  return data.map(w=>({...w,thumbnail:signed?.find(s=>s.path===w.cover_path)?.signedUrl}));
+}
+
+export async function retireData(weddingId:string,action:"delete"|"reset"|"story",story?:string) {
+  const token=(await db!.auth.getSession()).data.session?.access_token;
+  const response=await fetch("/api/wedding",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+    body:JSON.stringify({weddingId,action,story})});
+  if(!response.ok)throw new Error("Unable to delete. Sign in and try again.");
+  return response.json();
 }
 
 export async function readWedding(id: string): Promise<Wedding> {
   const { data, error } = await db!.from("weddings").select(columns).eq("id", id).maybeSingle();
-  if (error) throw new Error("We couldn't load this paper. Check your connection and try again.");
+  if (error) throw new Error("We couldn't load this wedding. Check your connection and try again.");
   if (!data) throw new Error("This paper isn't available to this account.");
   return data;
 }
@@ -53,7 +63,7 @@ export async function saveWedding(w: Draft, owner: string): Promise<Wedding> {
     // Storage policies prevent deleting the current cover if the response was lost.
     if (path && path !== w.cover_path) await bucket!.remove([path]);
     if (!error || error.code === "23505") throw new Conflict();
-    throw new Error("We couldn't save this paper. Check your connection and try again.");
+    throw new Error("We couldn't save this wedding. Check your connection and try again.");
   }
   if (w.cover_path && path !== w.cover_path) await bucket!.remove([w.cover_path]);
   return data;
