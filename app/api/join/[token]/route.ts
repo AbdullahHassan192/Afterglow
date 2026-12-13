@@ -7,7 +7,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
     const receipt = request.headers.get("X-Receipt");
     if (page && isUUID(receipt)) {
       const { data } = await guestDatabase().from("guest_stories").select("id,guest_rooms!inner(join_token)")
-        .eq("guest_rooms.join_token",(await params).token).eq("request_id",receipt).eq("status","approved").maybeSingle();
+        .eq("guest_rooms.join_token",(await params).token).eq("request_id",receipt).eq("status","approved")
+        .not("photo_path", "is", null).maybeSingle();
       if (data) Object.assign(page,{storyId:data.id});
     }
     return Response.json(page, { status: page ? 200 : 404, headers: { "Cache-Control": "private, no-store" } });

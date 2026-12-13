@@ -381,9 +381,6 @@
   margin-top: 22px;
   font-weight: 650;
 }
-.morning > div .future-keepsakes {
-  font-size: 14px;
-}
 .sample-album {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

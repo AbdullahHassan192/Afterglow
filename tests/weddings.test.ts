@@ -52,6 +52,45 @@ beforeAll(async () => {
 }, 30000);
 afterAll(async () => { await pg.close(); });
 
+test("a message is moderated once, stays out of the public edition, and can be deleted without storage cleanup", async () => {
+  await asUser(alice);
+  const wedding = crypto.randomUUID();
+  await pg.query("insert into weddings(id,partner_one,partner_two,wedding_date) values ($1,'Ava','Kai','2027-07-11')", [wedding]);
+  const { rows: [{ room }] } = await pg.query<{ room: { id: string; join_token: string; reader_token: string } }>(
+    "select manage_rehearsal($1,'create') as room", [wedding],
+  );
+  const request = crypto.randomUUID();
+  await pg.exec("set role service_role");
+  const send = () => pg.query("select record_guest_story($1,$2,null,'Guest message','Lots of love to you both!','Jo',50) as result", [room.join_token, request]);
+  expect((await send()).rows).toEqual([{ result: "saved" }]);
+  expect((await send()).rows).toEqual([{ result: "duplicate" }]);
+  const { rows: [message] } = await pg.query<{ id: string; status: string; photo_path: null; revision: number }>(
+    "select id,status,photo_path,revision from guest_stories where room_id=$1", [room.id],
+  );
+  expect(message).toMatchObject({ status: "pending", photo_path: null, revision: 1 });
+  const moderate = (action: string, revision: number) => pg.query(
+    "select moderate_guest_story($1,$2,$3,$4,'Guest message','Lots of love to you both!','Jo') as result",
+    [room.id, message.id, revision, action],
+  );
+  await asUser(bob);
+  await expect(moderate("approve", 1)).rejects.toThrow(/unavailable/);
+  await asUser(alice);
+  expect((await moderate("approve", 1)).rows).toEqual([{ result: true }]);
+  expect((await moderate("pin", 2)).rows).toEqual([{ result: false }]);
+  expect((await pg.query("select caption from guest_stories where room_id=$1 and status='approved'", [room.id])).rows)
+    .toEqual([{ caption: "Lots of love to you both!" }]);
+  await pg.exec("set role service_role");
+  const edition = await pg.query<{ stories: unknown[] }>("select read_guest_edition($1)->'stories' as stories", [room.reader_token]);
+  expect(edition.rows).toEqual([{ stories: [] }]);
+  await expect(pg.query("select retire_wedding_data($1,$2,'story',$3)", [alice, wedding, message.id])).rejects.toThrow(/Archive/);
+  await asUser(alice);
+  expect((await moderate("remove", 2)).rows).toEqual([{ result: true }]);
+  await pg.exec("set role service_role");
+  await pg.query("select retire_wedding_data($1,$2,'story',$3)", [alice, wedding, message.id]);
+  expect((await pg.query("select id from guest_stories where id=$1", [message.id])).rows).toEqual([]);
+  await pg.query("select retire_wedding_data($1,$2,'delete')", [alice, wedding]);
+});
+
 test("the owner can edit once per revision and cannot change access", async () => {
   await asUser(alice);
   const update = "update weddings set venue = 'Lahore' where revision = 1 returning revision,access_level,submissions_open";

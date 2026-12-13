@@ -71,7 +71,7 @@ export function StoryInbox({
       </p>
       {queue.length > 0 && filter === "Pending" && (
         <button className="btn red queue-start" onClick={() => setSelected(queue[0])}>
-          {queue.length === 1 ? "Review photo" : "Review " + queue.length + " photos"}
+          {queue.length === 1 ? (queue[0].isMessage ? "Review message" : "Review photo") : `Review ${queue.length} submissions`}
         </button>
       )}
       <div className="inbox-filters" role="group" aria-label="Filter stories">
@@ -93,7 +93,7 @@ export function StoryInbox({
               <button
                 type="button"
                 className="invite-story-button"
-                aria-label={"View story " + story.headline}
+                aria-label={story.isMessage ? "View message from " + (story.byline || "guest") : "View story " + story.headline}
                 onClick={() => {
                   setNotice("");
                   setSelected(story);
@@ -142,7 +142,9 @@ export function StoryInbox({
           close={() => setSelected(undefined)}
           moderate={async (edit) => {
             await moderate(edit);
-            setNotice(messages[edit.action]);
+            const printNotice = edit.action === "approve" ? "Message approved for print."
+              : edit.action === "remove" ? "Message removed from future PDFs." : undefined;
+            setNotice(selected.isMessage && printNotice ? printNotice : messages[edit.action]);
             if ((edit.action === "approve" || edit.action === "decline") && next && next.id !== edit.id)
               setSelected(next);
             else {
@@ -183,6 +185,7 @@ function StoryReview({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const editable = story.status === "pending" || story.status === "approved";
+  const valid = !!copy.headline.trim() && (!story.isMessage || !!copy.caption.trim());
   const changed =
     copy.headline !== story.headline || copy.caption !== story.caption || copy.byline !== story.byline;
   useEffect(() => {
@@ -203,7 +206,7 @@ function StoryReview({
 
   return (
     <dialog
-      className="pending-story-dialog"
+      className={"pending-story-dialog" + (story.isMessage ? " message-review" : "")}
       ref={dialog}
       aria-labelledby={titleId}
       onClose={(event) => {
@@ -228,7 +231,7 @@ function StoryReview({
         {story.headline}
       </h3>
       <div className="review-content">
-        {!photo || failed ? (
+        {story.isMessage ? null : !photo || failed ? (
           <p role="alert">Photo unavailable. Close this story and refresh the inbox.</p>
         ) : (
           <img
@@ -245,23 +248,23 @@ function StoryReview({
             className="story-review"
             onSubmit={(event) => {
               event.preventDefault();
-              if (changed && copy.headline.trim()) void apply("save");
+              if (changed && valid) void apply("save");
             }}
           >
             <fieldset disabled={busy}>
               {error && <p role="alert">{error}</p>}
               {story.status === "pending" && (
-                <small>Approval puts this photo on the venue screen and includes it in the newspaper.</small>
+                <small>{story.isMessage ? "Approval adds this message to the printed newspaper." : "Approval puts this photo on the venue screen and includes it in the newspaper."}</small>
               )}
               <div className="review-actions">
                 {story.status === "pending" && (
                   <button
                     type="button"
                     className="btn red"
-                    disabled={!photoReady || failed || !copy.headline.trim()}
+                    disabled={!valid || (!story.isMessage && (!photoReady || failed))}
                     onClick={() => void apply("approve")}
                   >
-                    Show on screen
+                    {story.isMessage ? "Approve for print" : "Show on screen"}
                   </button>
                 )}
                 {skip && (
@@ -269,7 +272,7 @@ function StoryReview({
                     Skip
                   </button>
                 )}
-                {story.status === "approved" && (
+                {story.status === "approved" && !story.isMessage && (
                   <button
                     className="link"
                     type="button"
@@ -280,7 +283,7 @@ function StoryReview({
                   </button>
                 )}
                 {changed && (
-                  <button type="submit" className="link" disabled={!changed || !copy.headline.trim()}>
+                  <button type="submit" className="link" disabled={!valid}>
                     Save changes
                   </button>
                 )}
@@ -293,14 +296,14 @@ function StoryReview({
                     type="button"
                     className="link"
                     onClick={() => {
-                      if (confirm("Take this photo off the screen and out of the online newspaper and future PDFs? The photo stays in the wedding archive.")) void apply("remove");
+                      if (confirm(story.isMessage ? "Remove this message from future PDFs?" : "Take this photo off the screen and out of the online newspaper and future PDFs? The photo stays in the wedding archive.")) void apply("remove");
                     }}
                   >
-                    Take off screen
+                    {story.isMessage ? "Remove from print" : "Take off screen"}
                   </button>
                 )}
               </div>
-              <label>
+              {!story.isMessage && <label>
                 Headline{" "}
                 <input
                   value={copy.headline}
@@ -308,9 +311,9 @@ function StoryReview({
                   maxLength={storyTextLimits.headline}
                   onChange={(event) => setCopy({ ...copy, headline: event.target.value })}
                 />
-              </label>
+              </label>}
               <label>
-                Caption{" "}
+                {story.isMessage ? "Message" : "Caption"}{" "}
                 <textarea
                   value={copy.caption}
                   rows={2}
@@ -341,7 +344,7 @@ function StoryReview({
                   disabled={busy}
                   className="link"
                   onClick={async () => {
-                    if (!confirm("Permanently delete this story and photo? This cannot be undone.")) return;
+                    if (!confirm(story.isMessage ? "Permanently delete this message?" : "Permanently delete this story and photo? This cannot be undone.")) return;
                     setBusy(true);
                     try {
                       await erase(story.id);

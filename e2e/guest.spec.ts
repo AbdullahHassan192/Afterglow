@@ -77,6 +77,37 @@ test("the live demo follows one photo from guest to venue screen to newspaper", 
   await expect(caption).toHaveValue("Grandma steals the dance floor");
 });
 
+test("the homepage newspaper editor downloads a customized A4 sample without signing in", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Make a sample newspaper" }).click();
+  const proof = page.getByRole("dialog", { name: "Make a sample newspaper" });
+  await expect(proof.getByText("Page 1 of 4")).toBeVisible({ timeout: 25000 });
+  const coverResponse = page.waitForResponse(response => response.url().endsWith("/api/sample/preview") && response.ok());
+  await proof.getByLabel("Change the cover photo").selectOption("dance");
+  const coverRequest = (await coverResponse).request();
+  expect(coverRequest.headers().authorization).toBeUndefined();
+  expect(coverRequest.postDataJSON().order).toEqual(["dance"]);
+  await proof.getByText("Newspaper name and messages").click();
+  await proof.getByLabel("Newspaper name", { exact: true }).fill("The Courtyard Post");
+  await proof.getByLabel("Add a sample message").fill("May there always be one more song.");
+  await proof.getByRole("button", { name: "Update sample" }).click();
+  await proof.getByText("Who’s more likely to…?").click();
+  await proof.getByLabel("Question 1", { exact: true }).fill("Start the midnight dance?");
+  await proof.getByLabel("Answer 1", { exact: true }).selectOption("second");
+  await proof.getByRole("button", { name: "Update game" }).click();
+
+  const download = page.waitForEvent("download");
+  await proof.getByRole("link", { name: "Download the edition" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("The-Courtyard-Post.pdf");
+  expect((await readFile((await file.path())!)).subarray(0, 5).toString()).toBe("%PDF-");
+  const canvas = proof.getByRole("img", { name: "Print preview of page 1" });
+  await expect(canvas).toHaveClass("");
+  const ratio = await canvas.evaluate((element: HTMLCanvasElement) => element.height / element.width);
+  expect(ratio).toBeCloseTo(Math.SQRT2, 2);
+});
+
 test("a lost receipt retries once, preserves a cover and stops soliciting stories at capacity", async ({
   page,
   request,

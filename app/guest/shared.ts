@@ -60,7 +60,7 @@ export type GuestStory = {
   created_at: string;
   published_at?:string;
   status: "pending" | "approved" | "declined" | "removed";
-  photo_path: string;
+  photo_path: string | null;
   featured?: boolean;
   crop?: number;
   revision: number;
@@ -94,7 +94,7 @@ export type Inbox = {
   readerToken: string;
   analytics?: { room_id: string; wedding_id?: string; mode: "qr_demo" | "live" | "rehearsal" };
   screen: ScreenSettings;
-  stories: (Omit<GuestStory, "photo_path"> & { photo?: string })[];
+  stories: (Omit<GuestStory, "photo_path"> & { photo?: string; isMessage?: boolean })[];
 };
 
 export const readerPath = (token: string) => "/paper/" + token;

@@ -57,7 +57,11 @@ export const typefaces = {
 } as const;
 export type PrintType = keyof typeof typefaces;
 export type Design = keyof typeof designs;
-export function printOptions(input: unknown) {
+export type GameQuestion = { prompt: string; answer: "first" | "second" };
+export const gameQuestionLimit = 6;
+export const gamePromptLength = 100;
+
+export function printOptions(input: unknown, sampleIds: readonly string[] = []) {
   const raw = (input ?? {}) as Record<string, unknown>;
   const design: Design =
     typeof raw.design === "string" && Object.hasOwn(designs, raw.design) ? (raw.design as Design) : "classic";
@@ -70,10 +74,26 @@ export function printOptions(input: unknown) {
     ? [
         ...new Set(
           raw.order
-            .filter((id): id is string => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id))
+            .filter((id): id is string => typeof id === "string" && (sampleIds.includes(id) || /^[0-9a-f-]{36}$/i.test(id)))
             .slice(0, 200),
         ),
       ]
     : [];
-  return { design, typography, accent, order, mono: raw.mono === true, solo: raw.solo === true };
+  const game: GameQuestion[] = Array.isArray(raw.game) ? raw.game.slice(0, gameQuestionLimit).flatMap((item) => {
+    if (!item || typeof item.prompt !== "string" || (item.answer !== "first" && item.answer !== "second")) return [];
+    const prompt = printText(item.prompt, gamePromptLength);
+    return prompt ? [{ prompt, answer: item.answer }] : [];
+  }) : [];
+  return { design, typography, accent, order, game, includeMessages: raw.includeMessages !== false, mono: raw.mono === true, solo: raw.solo === true };
 }
+
+export function printText(value: unknown, limit: number) {
+  if (typeof value !== "string") return "";
+  return Array.from(value.replace(/[\u0000-\u001f\u007f]+/g, " ").trim()).slice(0, limit).join("").trim();
+}
+
+export const sampleGame: GameQuestion[] = [
+  { prompt: "Start dancing before the first course?", answer: "first" },
+  { prompt: "Keep the last piece of wedding cake?", answer: "second" },
+  { prompt: "Get everyone together for one more photo?", answer: "first" },
+];

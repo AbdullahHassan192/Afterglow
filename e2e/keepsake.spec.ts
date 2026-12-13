@@ -57,6 +57,12 @@ test("a demo editor can preview and download an A4 keepsake page by page", async
   expect(removed.status()).toBe(204);
   await preview.getByRole("button", { name: "Refresh preview" }).click();
   await expect(preview.getByText("Page 1 of 1")).toBeVisible({ timeout: 25000 });
+  await preview.getByText("Who’s more likely to…?").click();
+  await preview.getByRole("button", { name: "Add a question" }).click();
+  await preview.getByLabel("Question 1", { exact: true }).fill("Remember the first dance song?");
+  await preview.getByLabel("Answer 1", { exact: true }).selectOption({ label: "Ali" });
+  await preview.getByRole("button", { name: "Update game" }).click();
+  await expect(preview.getByText("Page 1 of 2")).toBeVisible({ timeout: 20000 });
   await preview.getByRole("button", { name: "Close print preview" }).click();
-  await expect(page.getByRole("region", { name: "Inbox" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Review submissions" })).toBeVisible();
 });

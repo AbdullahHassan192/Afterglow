@@ -1,27 +1,43 @@
 import "server-only";
-import {printOptions} from "./design";
+import { printOptions, printText, sampleGame } from "./design";
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { editorRoom, guestDatabase, GuestError } from "../guest/server";
 import { imagePath } from "../editions";
-import { guestPhotoBucket, isUUID, sampleEdition, samplePublication, type SampleName } from "../guest/shared";
+import { guestPhotoBucket, isUUID, sampleEdition, samplePublication, storyTextLimits, type SampleName } from "../guest/shared";
 import { describeEdition, editionRecord } from "../publication/server";
 import type { PublishedStory } from "../publication/edition";
-import { coverPhotoHeight, insidePhotoHeight, insidePhotoWidth, paginateEdition, printWidth } from "./pagination";
+import { coverPhotoHeight, insidePhotoHeight, insidePhotoWidth, paginateEdition, printWidth, type EditionContent } from "./pagination";
 
 type Database = ReturnType<typeof guestDatabase>;
 export type PrintStory = Omit<PublishedStory, "photo"> & { image: Buffer | null; imageHeight: number };
+type PrintMessage = { caption: string; byline: string };
+type PrintContent = EditionContent & { messages: PrintMessage[]; partners: readonly [string, string] };
 
-async function loadContent(db: Database, credential: string, input: unknown) {
+async function approvedMessages(db: Database, room: string) {
+  const { data, error } = await db.from("guest_stories").select("caption,byline")
+    .eq("room_id", room).eq("status", "approved").is("photo_path", null)
+    .order("created_at").returns<PrintMessage[]>();
+  if (error) throw error;
+  return data;
+}
+
+function samplePartners(sample: SampleName): [string, string] {
+  const [first, second] = sampleEdition(sample).couple.split(" & ");
+  return [first, second];
+}
+
+async function loadContent(db: Database, credential: string, input: unknown): Promise<PrintContent> {
   const missing = new GuestError("This paper isn't available to this account.", 404);
   if (!input || typeof input !== "object") throw missing;
   if ("demo" in input && input.demo === true) {
     const room = await editorRoom(db, credential);
-    const record = await editionRecord(db, room.reader_token);
+    const [record, messages] = await Promise.all([editionRecord(db, room.reader_token), approvedMessages(db, room.id)]);
     if (!record) throw missing;
-    return describeEdition(record, (_id, photo) => photo);
+    const partners = record.sample ? samplePartners(record.sample) : ["Partner one", "Partner two"] as const;
+    return { ...describeEdition(record, (_id, photo) => photo), partners, messages };
   }
 
   if (!("weddingId" in input) || !isUUID(input.weddingId)) throw missing;
@@ -38,15 +54,17 @@ async function loadContent(db: Database, credential: string, input: unknown) {
 
   const room = await db
     .from("guest_rooms")
-    .select("reader_token")
+    .select("id,reader_token")
     .eq("archived", false)
     .eq("wedding_id", input.weddingId)
     .eq("capacity", wedding.access_level === "paid" ? 200 : 5)
     .maybeSingle();
   if (room.error) throw room.error;
-  const record = room.data && (await editionRecord(db, room.data.reader_token));
+  const [record, messages] = room.data ? await Promise.all([
+    editionRecord(db, room.data.reader_token), approvedMessages(db, room.data.id),
+  ]) : [null, []];
   const edition = describeEdition(record ?? { sample: null, wedding, stories: [] }, (_id, photo) => photo);
-  return { ...edition, mode: wedding.access_level === "paid" ? "Wedding Edition" as const : "Rehearsal" as const };
+  return { ...edition, messages, partners: [wedding.partner_one, wedding.partner_two], mode: wedding.access_level === "paid" ? "Wedding Edition" : "Rehearsal" };
 }
 
 async function readPhoto(db: Database | null, id: string, photo: string) {
@@ -93,37 +111,57 @@ export async function loadPrintEdition(credential: string, input: unknown) {
   return renderIssue(db, await loadContent(db, credential, input),printOptions(input));
 }
 
-export function samplePrintEdition(sample: SampleName) {
+export function samplePrintEdition(sample: SampleName, input?: unknown) {
   const wedding = sampleEdition(sample);
-  const [opening, ...stories] = wedding.stories.map((s) => ({
+  const draft = (input ?? {}) as Record<string, unknown>;
+  const selected = draft.samplePhoto as { id?: unknown; caption?: unknown } | undefined;
+  const photos = wedding.stories.map((s) => ({
     id: s.photo,
     photo: imagePath(s.photo),
     crop: s.y,
     headline: s.headline,
-    caption: s.caption,
+    caption: selected?.id === s.photo ? printText(selected.caption, storyTextLimits.caption) : s.caption,
     byline: s.by,
+  }));
+  const opts = printOptions(input ?? { game: sampleGame }, photos.map(story => story.id));
+  const sampleMessage = printText(draft.sampleMessage, storyTextLimits.caption);
+  const briefCopy = [
+    ["The table that kept growing", "Every time someone pulled up a chair, another story started. By dessert, the table had doubled in size.", "Noor"],
+    ["A speech worth the wait", "The shortest toast got the biggest laugh. The room raised its glasses before the speaker could sit down.", "Imaan"],
+    ["The song everyone knew", "The music dipped halfway through the chorus. The guests sang the rest without missing a beat.", "Sana"],
+    ["A last look at the room", "The lights were still on when the last friends waved goodbye. Someone left a sprig from the flowers on the couple’s table.", "Zara"],
+  ];
+  const briefs = briefCopy.map(([headline, caption, byline], index) => ({
+    id: "sample-brief-" + index, headline, caption, byline, photo: null, crop: 50,
   }));
   return renderIssue(null, {
     names: wedding.couple,
     venue: wedding.city,
-    masthead: samplePublication(wedding.city),
+    masthead: printText(draft.sampleTitle, 55) || samplePublication(wedding.city),
     date: wedding.date,
     editorNote: "",
     mode: "Demo wedding",
-    stories: [opening, ...stories],
+    stories: [...photos, ...briefs],
     opening: null,
-  });
+    partners: samplePartners(sample),
+    messages: [
+      { caption: "May your kitchen always be too loud and your table always have space for one more.", byline: "Noor" },
+      { caption: "Every time you looked across the room, you found each other. Keep doing that.", byline: "Sana" },
+      ...(sampleMessage ? [{ caption: sampleMessage, byline: "A wedding guest" }] : []),
+    ],
+  }, opts);
 }
 
 async function renderIssue(
   db: Database | null,
-  { opening, stories, ...issue }: import("./pagination").EditionContent,
+  { opening, stories, ...issue }: PrintContent,
   options=printOptions(null),
 ) {
   const byId=new Map(stories.map(story=>[story.id,story]));
   const selected=options.order.flatMap(id=>{const story=byId.get(id);return story?[story]:[]});
   const ordered=[...selected,...stories.filter(story=>!options.order.includes(story.id))];
-  const layout = paginateEdition({ ...issue, opening, stories:ordered });
+  const compact = options.design === "classic" && !options.solo;
+  const layout = paginateEdition({ ...issue, opening, stories:ordered }, compact);
 
   if(options.solo)layout.pages=layout.pages.flat().map(story=>[story]);
   async function withPhoto(story: PublishedStory, pointsWide: number, imageHeight: number): Promise<PrintStory> {
@@ -138,14 +176,16 @@ async function renderIssue(
     return { ...text, image: await printPhoto(db, story, width, height,options.mono), imageHeight };
   }
 
-  const cover = layout.cover && (await withPhoto(layout.cover, printWidth, coverPhotoHeight(issue, layout.cover)));
+  const coverHeight = layout.cover && coverPhotoHeight(issue, layout.cover);
+  const cover = layout.cover && (await withPhoto(layout.cover, printWidth, layout.briefs.length ? Math.min(coverHeight!, 284) : coverHeight!));
+  const briefs = await Promise.all(layout.briefs.map(story => withPhoto(story, 76, 62)));
   const pages: PrintStory[][] = [];
   // Bound concurrent storage reads and decodes without serializing every spread.
   async function preparePage(page: PublishedStory[]) {
-    const single = page.length === 1;
+    const single = page.length === 1 && !compact;
     return Promise.all(
       page.map((story) =>
-        withPhoto(story, single ? printWidth : insidePhotoWidth, insidePhotoHeight(story, single)),
+        withPhoto(story, single ? printWidth : insidePhotoWidth, compact ? (page.length > 4 ? 92 : 115) : insidePhotoHeight(story, single)),
       ),
     );
   }
@@ -153,5 +193,5 @@ async function renderIssue(
     const group = layout.pages.slice(start, start + 3);
     pages.push(...(await Promise.all(group.map(preparePage))));
   }
-  return { ...issue, cover, pages,options };
+  return { ...issue, messages: options.includeMessages ? issue.messages : [], cover, briefs, pages, options, compact };
 }

@@ -12,8 +12,19 @@ const issue: EditionContent = {
 };
 
 test("an empty edition keeps its opening story on a single cover", () => {
-  expect(paginateEdition(issue)).toEqual({ cover: issue.opening, pages: [] });
-  expect(paginateEdition({ ...issue, opening: null })).toEqual({ cover: null, pages: [] });
+  expect(paginateEdition(issue)).toEqual({ cover: issue.opening, briefs: [], pages: [] });
+  expect(paginateEdition({ ...issue, opening: null })).toEqual({ cover: null, briefs: [], pages: [] });
+});
+
+test("Broadsheet keeps two briefs beside the lead and gives longer stories extra room", () => {
+  const stories = Array.from({ length: 11 }, (_, index) => story("Story " + index));
+  const short = paginateEdition({ ...issue, stories, opening: null }, true);
+  expect(short.cover).toBe(stories[0]);
+  expect(short.briefs).toEqual(stories.slice(1, 3));
+  expect(short.pages).toEqual([stories.slice(3, 9), stories.slice(9)]);
+  const longer = { ...stories[3], caption: "A longer wedding story. ".repeat(12) };
+  stories[3] = longer;
+  expect(paginateEdition({ ...issue, stories, opening: null }, true).pages).toEqual([stories.slice(3, 7), stories.slice(7)]);
 });
 
 test("the latest approval leads and every story appears once in publication order", () => {

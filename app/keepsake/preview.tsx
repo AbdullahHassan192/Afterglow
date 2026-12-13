@@ -3,49 +3,58 @@
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { track } from "../analytics/browser";
-import { newId } from "../guest/shared";
+import { newId, sampleEdition, samplePublication, storyTextLimits, type SampleName } from "../guest/shared";
 import { db } from "../studio/supabase";
 import "./preview.css";
 import "./designer.css";
-import { designs, printOptions, typefaces, type PrintType, type Design } from "./design";
+import { designs, printOptions, printText, sampleGame, typefaces, type PrintType, type Design } from "./design";
+import { GameEditor } from "./game-editor";
 
 type PrintableStory = { id: string; headline: string; photo?: string };
-type Source = { stories?: PrintableStory[] } & (
-  | { live?: boolean; weddingId: string; editorToken?: never }
-  | { live?: never; weddingId?: never; editorToken: string }
+type Source = { stories?: PrintableStory[]; partners?: readonly [string, string] } & (
+  | { live?: boolean; weddingId: string; editorToken?: never; sample?: never; samplePhoto?: never }
+  | { live?: never; weddingId?: never; editorToken: string; sample?: never; samplePhoto?: never }
+  | { live?: never; weddingId?: never; editorToken?: never; sample: SampleName; samplePhoto?: { id: string; caption: string } }
 );
 type Preview = { url: string; name: string; exportId: string; requestedAt: number; pdf?: PDFDocumentProxy };
 
-function printAnalytics(weddingId?: string, live?: boolean) {
-  return { actor_role: weddingId ? "host" : "visitor", surface: "print", mode: weddingId ? (live ? "live" : "rehearsal") : "qr_demo",
+function printAnalytics(weddingId?: string, live?: boolean, sample?: SampleName) {
+  return { actor_role: weddingId ? "host" : "visitor", surface: "print", mode: weddingId ? (live ? "live" : "rehearsal") : sample ? "sample" : "qr_demo",
     wedding_id: weddingId, edition_type: live ? "full" : "proof" } as const;
 }
 
-export default function Keepsake(source: Source) {
+export default function Keepsake({ trigger, ...source }: Source & { trigger?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className="link" onClick={() => setOpen(true)}>
-        Preview PDF
+      <button type="button" className={trigger ? "btn live-primary" : "link"} onClick={() => setOpen(true)}>
+        {trigger ?? "Preview PDF"}
       </button>
       {open && <KeepsakeDialog {...source} close={() => setOpen(false)} />}
     </>
   );
 }
 
-function KeepsakeDialog({ live, weddingId, editorToken, stories = [], close }: Source & { close: () => void }) {
+function KeepsakeDialog({ live, weddingId, editorToken, sample, samplePhoto, stories = [], partners, close }: Source & { close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
   const [preview, setPreview] = useState<Preview>();
   const [page, setPage] = useState(1);
   const [error, setError] = useState("");
-  const key = "print-design:" + (weddingId ?? "sample");
+  const example = sample ? sampleEdition(sample) : undefined;
+  const samplePartners = example?.couple.split(" & ");
+  const key = "print-design:" + (sample ? "homepage-" + sample : weddingId ?? "sample");
+  const defaultTitle = example ? samplePublication(example.city) : "";
+  const [sampleFields, setSampleFields] = useState({ sampleTitle: defaultTitle, sampleMessage: "" });
+  const [sampleContent, setSampleContent] = useState(sampleFields);
   const [options, setOptions] = useState(() => {
+    let stored: Record<string, unknown> | null = null;
     try {
-      return printOptions(JSON.parse(localStorage.getItem(key) ?? "{}"));
-    } catch {
-      return printOptions(null);
-    }
+      stored = JSON.parse(localStorage.getItem(key) ?? "null");
+    } catch {}
+    const initial = printOptions(stored ?? (sample ? { game: sampleGame } : null), example?.stories.map(story => story.photo));
+    if (samplePhoto) initial.order = [samplePhoto.id, ...initial.order.filter(id => id !== samplePhoto.id)];
+    return initial;
   });
   function customize(change: Partial<typeof options>) {
     const next = { ...options, ...change };
@@ -73,6 +82,7 @@ function KeepsakeDialog({ live, weddingId, editorToken, stories = [], close }: S
     customize({ order });
   }
   const [attempt, setAttempt] = useState(0);
+  const analytics = printAnalytics(weddingId, live, sample);
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -84,17 +94,17 @@ function KeepsakeDialog({ live, weddingId, editorToken, stories = [], close }: S
     let task: ReturnType<(typeof import("pdfjs-dist"))["getDocument"]> | undefined;
     const exportId = newId();
     const requestedAt = performance.now();
-    const analytics = { ...printAnalytics(weddingId, live), export_id: exportId };
+    const analytics = { ...printAnalytics(weddingId, live, sample), export_id: exportId };
 
     async function prepare() {
-      const token = await (editorToken ?? db?.auth.getSession().then(({ data }) => data.session?.access_token));
+      const token = sample ? undefined : await (editorToken ?? db?.auth.getSession().then(({ data }) => data.session?.access_token));
       if (controller.signal.aborted) return;
-      if (!token) throw new Error("Sign in to preview this paper.");
+      if (!sample && !token) throw new Error("Sign in to preview this paper.");
       track("pdf_generation_requested", { ...analytics, design: options.design });
-      const response = await fetch("/api/edition", {
+      const response = await fetch(sample ? "/api/sample/preview" : "/api/edition", {
         method: "POST",
-        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-        body: JSON.stringify({ ...options, ...(editorToken ? { demo: true } : { weddingId }) }),
+        headers: { ...(token ? { Authorization: "Bearer " + token } : {}), "Content-Type": "application/json" },
+        body: JSON.stringify({ ...options, ...(sample ? { sample, ...sampleContent, samplePhoto } : editorToken ? { demo: true } : { weddingId }) }),
         signal: controller.signal,
       });
       if (!response.ok) {
@@ -133,7 +143,7 @@ function KeepsakeDialog({ live, weddingId, editorToken, stories = [], close }: S
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       void task?.destroy().catch(() => {});
     };
-  }, [weddingId, editorToken, live, attempt, options]);
+  }, [weddingId, editorToken, live, attempt, options, sample, sampleContent, samplePhoto]);
 
   function goToPage(number: number) {
     setPage(number);
@@ -160,8 +170,8 @@ function KeepsakeDialog({ live, weddingId, editorToken, stories = [], close }: S
       <div className="keepsake-top">
         <header className="keepsake-header">
           <div>
-            <h2 id={heading}>Print preview</h2>
-            <p>A4 · {editorToken ? "Demo edition" : live ? "Wedding Edition" : "Rehearsal edition"}</p>
+            <h2 id={heading}>{sample ? "Make a sample newspaper" : "Print preview"}</h2>
+            <p>{sample ? "Edit a sample wedding and download the A4 proof." : `A4 · ${editorToken ? "Demo edition" : live ? "Wedding Edition" : "Rehearsal edition"}`}</p>
           </div>
           <button
             type="button"
@@ -172,6 +182,45 @@ function KeepsakeDialog({ live, weddingId, editorToken, stories = [], close }: S
             ×
           </button>
         </header>
+        {example && (
+          <div className="sample-proof-cover">
+            <label>
+              Change the cover photo
+              <select value={options.order[0] ?? example.stories[0].photo}
+                onChange={(event) => customize({ order: [event.target.value] })}>
+                {example.stories.map(story => <option key={story.photo} value={story.photo}>{story.headline}</option>)}
+              </select>
+            </label>
+          </div>
+        )}
+        <details className="print-customize print-game">
+          <summary>{sample ? "Newspaper name and messages" : "Guest messages"}</summary>
+          <label>
+            <input type="checkbox" checked={options.includeMessages} onChange={(event) => customize({ includeMessages: event.target.checked })} />
+            {sample ? "Include sample guest messages" : "Include approved guest messages"}
+          </label>
+          {sample && <form onSubmit={(event) => {
+            event.preventDefault();
+            setPreview(undefined);
+            setError("");
+            goToPage(1);
+            setSampleContent({ sampleTitle: printText(sampleFields.sampleTitle, 55), sampleMessage: printText(sampleFields.sampleMessage, storyTextLimits.caption) });
+          }}>
+            <label>
+              Newspaper name
+              <input maxLength={55} value={sampleFields.sampleTitle} onChange={(event) => setSampleFields({ ...sampleFields, sampleTitle: event.target.value })} />
+            </label>
+            <label>
+              Add a sample message
+              <textarea rows={2} maxLength={storyTextLimits.caption} value={sampleFields.sampleMessage}
+                onChange={(event) => setSampleFields({ ...sampleFields, sampleMessage: event.target.value })} />
+            </label>
+            <button type="submit" className="btn">Update sample</button>
+          </form>}
+        </details>
+        <GameEditor game={options.game}
+          partners={partners ?? [samplePartners?.[0] ?? "Partner one", samplePartners?.[1] ?? "Partner two"]}
+          onSave={(game) => customize({ game })} />
         <div className="print-choices">
           <div className="print-themes" role="group" aria-label="Newspaper design">
             {(Object.keys(designs) as Design[]).map((id) => {
@@ -242,7 +291,7 @@ function KeepsakeDialog({ live, weddingId, editorToken, stories = [], close }: S
               </div>
             )}
             <a className="btn red" href={preview.url} download={preview.name} onClick={() => track("pdf_download_started", {
-              ...printAnalytics(weddingId, live), export_id: preview.exportId, page_count: preview.pdf?.numPages,
+              ...analytics, export_id: preview.exportId, page_count: preview.pdf?.numPages,
             })}>
               Download the edition
             </a>
@@ -350,10 +399,10 @@ function KeepsakeDialog({ live, weddingId, editorToken, stories = [], close }: S
         <div className="keepsake-sheet">
           {preview.pdf ? (
             <PreviewPage key={`${preview.exportId}:${page}`} pdf={preview.pdf} page={page} url={preview.url} onResult={rendered => {
-              const analytics = { ...printAnalytics(weddingId, live), export_id: preview.exportId };
-              if (rendered) track("pdf_preview_ready", { ...analytics, page_count: preview.pdf!.numPages,
+              const proofAnalytics = { ...analytics, export_id: preview.exportId };
+              if (rendered) track("pdf_preview_ready", { ...proofAnalytics, page_count: preview.pdf!.numPages,
                 duration_ms: Math.round(performance.now() - preview.requestedAt) }, { once: preview.exportId });
-              else track("pdf_export_failed", { ...analytics, stage: "preview", error_code: "export_failed" }, { once: `${preview.exportId}:${page}` });
+              else track("pdf_export_failed", { ...proofAnalytics, stage: "preview", error_code: "export_failed" }, { once: `${preview.exportId}:${page}` });
             }} />
           ) : (
             <OpenPreview url={preview.url} />

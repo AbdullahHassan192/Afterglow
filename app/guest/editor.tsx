@@ -12,6 +12,7 @@ import { analyticsMode, type AnalyticsContext, type GuestEntrySource } from "../
 import { imagePath, type Story } from "../editions";
 import { preparePhoto } from "../studio/wedding";
 import { newId, readerPath, sampleEdition, storyTextLimits, type GuestPage } from "./shared";
+import { GuestMessage } from "./message";
 
 type Draft = {
   requestId: string;
@@ -641,6 +642,7 @@ export default function GuestEditor({
                 <div className="guest-pickers replace-photo">{picker("Change photo")}</div>
               </>
             )}
+            {!past && <GuestMessage token={token} open={!closed} language={language} />}
             {busy === "photo" && <p role="status">Opening photo…</p>}
             {error && <p role="alert">{error}</p>}
             {storageNotice && <p role="status">{storageNotice}</p>}

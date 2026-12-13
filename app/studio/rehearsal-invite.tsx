@@ -29,12 +29,14 @@ type Action = "create" | "pause" | "resume" | "replace" | "rotate" | "helper" | 
 export default function RehearsalInvite({
   weddingId,
   names,
+  partners,
   tab,
   navigate,
   dirty,
 }: {
   weddingId: string;
   names: string;
+  partners: readonly [string, string];
   tab: string;
   navigate: (tab: string) => void;
   dirty: boolean;
@@ -61,7 +63,7 @@ export default function RehearsalInvite({
     if (rows.error) throw rows.error;
     const photos = db!.storage.from(guestPhotoBucket);
     const urls = await signedPhotos(
-      rows.data.map((story) => story.photo_path),
+      rows.data.flatMap((story) => story.photo_path ? [story.photo_path] : []),
       async (paths) => (await photos.createSignedUrls(paths, 300)).data,
     );
     return {
@@ -69,7 +71,7 @@ export default function RehearsalInvite({
       inbox: {
         readerToken: room.reader_token,
         screen: { screen_layout: room.screen_layout, rotation_paused: room.rotation_paused },
-        stories: rows.data.map(({ photo_path, ...story }) => ({ ...story, photo: urls.get(photo_path) })),
+        stories: rows.data.map(({ photo_path, ...story }) => ({ ...story, isMessage: photo_path === null, photo: photo_path ? urls.get(photo_path) : undefined })),
       },
     };
   }, [weddingId, signedPhotos]);
@@ -77,7 +79,8 @@ export default function RehearsalInvite({
   const { data, error: loadError, refresh } = useInbox(load);
   const room = data?.room;
   const list = data?.inbox.stories ?? [];
-  const published = list.filter((s) => s.status === "approved");
+  const published = list.filter((s) => s.status === "approved" && !s.isMessage);
+  const approvedMessages = list.filter((s) => s.status === "approved" && s.isMessage).length;
   const pending = list.filter((s) => s.status === "pending").length;
   const capacity = room?.capacity ?? 5;
   const live = capacity === 200;
@@ -389,7 +392,8 @@ export default function RehearsalInvite({
             <p>
               {!live && "This download has a rehearsal watermark. "} Editing later won’t change existing downloads.
             </p>
-            <Keepsake weddingId={weddingId} live={live} stories={published.sort((a,b)=>Number(!!b.featured)-Number(!!a.featured)||Date.parse(b.published_at??b.created_at)-Date.parse(a.published_at??a.created_at))} />
+            <p>{approvedMessages} {approvedMessages === 1 ? "guest message" : "guest messages"} approved for print.</p>
+            <Keepsake weddingId={weddingId} live={live} partners={partners} stories={published.sort((a,b)=>Number(!!b.featured)-Number(!!a.featured)||Date.parse(b.published_at??b.created_at)-Date.parse(a.published_at??a.created_at))} />
             {room && <CopyLink path={reader} label="Copy newspaper link" analytics={analytics} action="copy_reader" />}
             <DownloadPhotos weddingId={weddingId}/>
             <p className="sync">Includes stored photos from this wedding, including private submissions. Where available, the archive uses the uncropped photo.</p>

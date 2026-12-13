@@ -27,6 +27,13 @@ const english = {
   adjustPhoto: "Adjust photo",
   published: "Photo approved",
   publishedNote: "The couple approved your photo for their venue screen and newspaper.",
+  leaveMessage: "Leave a message for the couple",
+  messageText: "Your message",
+  messageHelp: "The couple can approve your message for the printed newspaper.",
+  messageSent: "Message sent for review.",
+  sendMessage: "Send message for review",
+  messageRetry: "We couldn’t confirm delivery. Retry to send the same message.",
+  retryMessage: "Retry message",
 };
 export type Language = "en" | "es" | "it" | "ur";
 const translations: Record<Language, typeof english> = {
@@ -60,6 +67,13 @@ const translations: Record<Language, typeof english> = {
     adjustPhoto: "Ajustar foto",
     published: "Foto aprobada",
     publishedNote: "La pareja aprobó tu foto para la pantalla y el periódico.",
+    leaveMessage: "Deja un mensaje para la pareja",
+    messageText: "Tu mensaje",
+    messageHelp: "La pareja puede aprobar tu mensaje para el periódico impreso.",
+    messageSent: "Mensaje enviado para revisión.",
+    sendMessage: "Enviar mensaje para revisión",
+    messageRetry: "No pudimos confirmar la entrega. Reintenta para enviar el mismo mensaje.",
+    retryMessage: "Reintentar el envío",
   },
   it: {
     make: "Condividi una foto",
@@ -90,6 +104,13 @@ const translations: Record<Language, typeof english> = {
     adjustPhoto: "Regola la foto",
     published: "Foto approvata",
     publishedNote: "La coppia ha approvato la tua foto per lo schermo e il giornale.",
+    leaveMessage: "Lascia un messaggio per la coppia",
+    messageText: "Il tuo messaggio",
+    messageHelp: "La coppia può approvare il tuo messaggio per il giornale stampato.",
+    messageSent: "Messaggio inviato per la revisione.",
+    sendMessage: "Invia il messaggio per la revisione",
+    messageRetry: "Non abbiamo potuto confermare l’invio. Riprova a inviare lo stesso messaggio.",
+    retryMessage: "Riprova l’invio",
   },
   ur: {
     make: "تصویر شیئر کریں",
@@ -120,6 +141,13 @@ const translations: Record<Language, typeof english> = {
     adjustPhoto: "تصویر درست کریں",
     published: "تصویر منظور ہو گئی",
     publishedNote: "جوڑے نے آپ کی تصویر اسکرین اور اخبار کے لیے منظور کر لی ہے۔",
+    leaveMessage: "جوڑے کے لیے پیغام چھوڑیں",
+    messageText: "آپ کا پیغام",
+    messageHelp: "جوڑا آپ کا پیغام چھپے ہوئے اخبار کے لیے منظور کر سکتا ہے۔",
+    messageSent: "پیغام جائزے کے لیے بھیج دیا گیا۔",
+    sendMessage: "پیغام جائزے کے لیے بھیجیں",
+    messageRetry: "پیغام کی ترسیل کی تصدیق نہیں ہو سکی۔ وہی پیغام دوبارہ بھیجیں۔",
+    retryMessage: "پیغام دوبارہ بھیجیں",
   },
 };
 export const languageLabels = { en: "English", es: "Español", it: "Italiano", ur: "اردو" } as const;

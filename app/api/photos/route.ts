@@ -32,6 +32,7 @@ export async function POST(request: Request) {
         .from("guest_stories")
         .select("photo_path,source_path")
         .eq("room_id", room.data.id)
+        .not("photo_path", "is", null)
         .order("created_at");
       if (error) throw error;
       data.forEach((story, index) =>

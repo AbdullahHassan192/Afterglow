@@ -583,7 +583,7 @@ function Workspace({
         </dialog>
       </div>
       {draft.revision > 0 && tab !== "details" && (
-        <RehearsalInvite weddingId={draft.id} names={names} tab={tab} navigate={navigate} dirty={dirty} />
+        <RehearsalInvite weddingId={draft.id} names={names} partners={[draft.partner_one, draft.partner_two]} tab={tab} navigate={navigate} dirty={dirty} />
       )}
     </>
   );

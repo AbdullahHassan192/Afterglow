@@ -7,7 +7,7 @@ import "../../guest/guest.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "Make a guest cover | Guestpaper",
+  title: "Share a photo or message | Guestpaper",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };

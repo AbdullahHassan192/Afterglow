@@ -90,6 +90,20 @@ const styles = StyleSheet.create({
   dispatchHeadline: { fontWeight: 600, lineHeight: 1.12, flexShrink: 0 },
   dispatchBody: { fontSize: 12, lineHeight: 1.21 },
   soloPhoto: { width: "100%", objectFit: "cover", marginBottom: 14 },
+  coverBriefs: { marginTop: 16, paddingTop: 10, borderTopWidth: 1, flexDirection: "row", gap: 15 },
+  compactRow: { flexDirection: "row", alignItems: "flex-start", gap: 15, paddingTop: 10, paddingBottom: 10, borderBottomWidth: 0.5 },
+  compactColumn: { width: 255, flexShrink: 0 },
+  briefColumn: { flexDirection: "row", width: 255, gap: 8 },
+  briefCopy: { flex: 1, minWidth: 0 },
+  compactHeadline: { fontWeight: 600, fontSize: 16, lineHeight: 1.12 },
+  compactText: { fontSize: 11, marginTop: 4, lineHeight: 1.23 },
+  compactByline: { fontSize: 9, marginTop: 4 },
+  sectionTitle: { fontSize: 36, fontWeight: 600, lineHeight: 1.08, marginBottom: 11 },
+  message: { borderTopWidth: 0.5, paddingTop: 12, paddingBottom: 17 },
+  gameRow: { borderTopWidth: 0.5, paddingVertical: 10 },
+  gameOptions: { flexDirection: "row", gap: 20, marginTop: 7 },
+  gameOption: { flexDirection: "row", alignItems: "center", gap: 7, maxWidth: "47%" },
+  gameBox: { width: 10, height: 10, borderWidth: 0.7, flexShrink: 0 },
   folio: {
     position: "absolute",
     left: margins,
@@ -273,13 +287,33 @@ export function EditionDocument({ issue }: { issue: Issue }) {
       </View>
     );
   }
+  function compactStory(story: PrintStory, brief = false) {
+    const text = copy(story.headline);
+    return (
+      <View key={story.id} style={brief ? styles.briefColumn : styles.compactColumn}>
+        {story.image && <Image src={story.image} style={{
+          width: brief ? 76 : "100%", height: story.imageHeight, objectFit: "cover", marginBottom: brief ? 0 : 6,
+        }} />}
+        <View style={brief ? styles.briefCopy : undefined}>
+          <Text style={[styles.compactHeadline, { fontSize: brief ? 14 : text.length > 55 ? 15 : 18 }]}>{text}</Text>
+          {story.byline && <Text style={[styles.compactByline, { color: theme.accent }]}>By {copy(story.byline)}</Text>}
+          {story.caption && <Text style={styles.compactText}>{copy(story.caption)}</Text>}
+        </View>
+      </View>
+    );
+  }
   const label =
     issue.mode === "Demo wedding"
       ? "Demo edition"
       : issue.mode === "Wedding Edition"
         ? "Wedding Edition"
         : "Rehearsal edition";
-  const total = issue.pages.length + 1;
+  const messagesPerPage = 6;
+  const messagePages = Array.from({ length: Math.ceil(issue.messages.length / messagesPerPage) }, (_, index) =>
+    issue.messages.slice(index * messagesPerPage, (index + 1) * messagesPerPage));
+  const total = issue.pages.length + 1 + messagePages.length + Number(issue.options.game.length > 0);
+  const abbreviated = issue.partners.some(name => name.length > 24);
+  const choices = abbreviated ? ["A", "B"] : issue.partners;
   const masthead = copy(issue.masthead);
   const mastheadLong = longestWord(masthead) >= 26;
   const mastheadSize = mastheadLong ? 23 : masthead.length > 45 ? 29 : masthead.length > 30 ? 38 : 41;
@@ -291,6 +325,14 @@ export function EditionDocument({ issue }: { issue: Issue }) {
         : families;
   const names = copy(issue.names);
   const namesHeight = longestWord(names) >= 28 ? 58 : names.length > 56 ? 30 : undefined;
+  const insideHeader = (
+    <View style={[styles.row, styles.insideHeader, { borderBottomColor: theme.accent }]}>
+      <Text style={[styles.insideMasthead, { fontSize: mastheadLong || masthead.length > 45 ? 14 : 20, fontFamily: mastheadFont }]}>
+        {masthead}
+      </Text>
+      <Text style={[styles.date, { color: theme.ink }]}>{issue.date}</Text>
+    </View>
+  );
   const rehearsalMark = issue.mode === "Rehearsal" && (
     <Text style={{
       position: "absolute", top: 420, left: 0, width: a4.width, textAlign: "center",
@@ -346,6 +388,11 @@ export function EditionDocument({ issue }: { issue: Issue }) {
             <Text style={[styles.emptySubhead, { color: theme.accent }]}>The wedding edition</Text>
           </View>
         )}
+        {issue.briefs.length > 0 && (
+          <View style={[styles.coverBriefs, { borderTopColor: theme.accent }]}>
+            {issue.briefs.map(story => compactStory(story, true))}
+          </View>
+        )}
         {issue.editorNote && (
           <View style={styles.note}>
             <Text style={[styles.noteLabel, { color: theme.accent }]}>Editor&apos;s note</Text>
@@ -358,18 +405,15 @@ export function EditionDocument({ issue }: { issue: Issue }) {
       {issue.pages.map((stories, index) => (
         <Page key={stories[0].id} size={a4} style={sheet} wrap={false}>
           {frame}
-          <View style={[styles.row, styles.insideHeader, { borderBottomColor: theme.accent }]}>
-            <Text
-              style={[
-                styles.insideMasthead,
-                { fontSize: mastheadLong || masthead.length > 45 ? 14 : 20, fontFamily: mastheadFont },
-              ]}
-            >
-              {masthead}
-            </Text>
-            <Text style={[styles.date, { color: theme.ink }]}>{issue.date}</Text>
-          </View>
-          {stories.length === 1 ? (
+          {insideHeader}
+          {issue.compact ? (
+            Array.from({ length: Math.ceil(stories.length / 2) }, (_, row) => (
+              <View key={stories[row * 2].id} style={[styles.compactRow, { borderBottomColor: theme.accent }]}>
+                {stories.slice(row * 2, row * 2 + 2).map(story => compactStory(story))}
+                {!stories[row * 2 + 1] && <View style={styles.compactColumn} />}
+              </View>
+            ))
+          ) : stories.length === 1 ? (
             feature(stories[0])
           ) : (
             <View
@@ -416,6 +460,49 @@ export function EditionDocument({ issue }: { issue: Issue }) {
           {rehearsalMark}
         </Page>
       ))}
+      {messagePages.map((messages, index) => (
+        <Page key={"messages-" + index} size={a4} style={sheet} wrap={false}>
+          {frame}
+          {insideHeader}
+          <Text style={styles.sectionTitle}>From your guests</Text>
+          {messages.map(({ caption, byline }, position) => (
+            <View key={position} style={[styles.message, { borderTopColor: theme.accent }]}>
+              <Text style={{ fontSize: 16, lineHeight: 1.25 }}>{copy(caption)}</Text>
+              <Text style={[styles.byline, { color: theme.accent }]}>{copy(byline) || "A wedding guest"}</Text>
+            </View>
+          ))}
+          <Footer design={design} label={label} number={2 + issue.pages.length + index} total={total} />
+          {rehearsalMark}
+        </Page>
+      ))}
+      {issue.options.game.length > 0 && (
+        <Page size={a4} style={sheet} wrap={false}>
+          {frame}
+          {insideHeader}
+          <Text style={styles.sectionTitle}>Who’s more likely to…?</Text>
+          <Text style={{ marginBottom: 13 }}>Pick one person for each question, then check the couple’s answers.</Text>
+          {abbreviated && <Text style={{ marginBottom: 10 }}>A. {copy(issue.partners[0])}   |   B. {copy(issue.partners[1])}</Text>}
+          {issue.options.game.map(({ prompt }, index) => (
+            <View key={index} style={[styles.gameRow, { borderTopColor: theme.accent }]}>
+              <Text style={[styles.compactHeadline, { fontSize: prompt.length > 75 ? 15 : 16 }]}>{index + 1}. {copy(prompt)}</Text>
+              <View style={styles.gameOptions}>
+                {choices.map((choice, position) => (
+                  <View key={position} style={styles.gameOption}>
+                    <View style={[styles.gameBox, { borderColor: theme.ink }]} />
+                    <Text>{copy(choice)}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          ))}
+          <View style={[styles.note, { borderTopColor: theme.accent }]}>
+            <Text style={[styles.noteLabel, { color: theme.accent }]}>The couple’s answer key</Text>
+            <Text>{issue.options.game.map(({ answer }, index) => `${index + 1}. ${copy(choices[answer === "first" ? 0 : 1])}`).join("   |   ")}</Text>
+          </View>
+          <Footer design={design} label={label} number={total} total={total} />
+          {rehearsalMark}
+        </Page>
+      )}
     </Document>
   );
 }

@@ -81,7 +81,7 @@ export async function cleanExpiredDemos() {
   if (error) throw error;
   if (!expired.length) return;
   const ids = expired.map(room => room.id);
-  const stories = await db.from("guest_stories").select("photo_path,source_path").in("room_id", ids);
+  const stories = await db.from("guest_stories").select("photo_path,source_path").in("room_id", ids).not("photo_path", "is", null);
   if (stories.error) throw stories.error;
   if (stories.data.length) {
     const removal = await db.storage.from(guestPhotoBucket).remove(stories.data.flatMap(story => story.source_path?[story.photo_path,story.source_path]:[story.photo_path]));
@@ -112,13 +112,14 @@ export async function demoInbox(editorToken: string): Promise<Inbox> {
     .order("created_at", { ascending: false }).returns<GuestStory[]>();
   if (error) throw error;
   const bucket = db.storage.from(guestPhotoBucket);
-  const urls = data.length ? (await bucket.createSignedUrls(data.map(story => story.photo_path), 300)).data : [];
+  const paths = data.flatMap(story => story.photo_path ? [story.photo_path] : []);
+  const urls = paths.length ? (await bucket.createSignedUrls(paths, 300)).data : [];
   const photos = new Map(urls?.map(photo => [photo.path, photo.signedUrl]));
   return {
     readerToken: room.reader_token, capacity: room.capacity,
     analytics: analyticsConfigured ? { room_id: room.id, wedding_id: room.wedding_id ?? undefined, mode: room.sample ? "qr_demo" : room.capacity === 200 ? "live" : "rehearsal" } : undefined,
     screen: { screen_layout: room.screen_layout, rotation_paused: room.rotation_paused },
-    stories: data.map(({ photo_path, ...story }) => ({ ...story, photo: photos.get(photo_path) || undefined })),
+    stories: data.map(({ photo_path, ...story }) => ({ ...story, isMessage: photo_path === null, photo: photo_path ? photos.get(photo_path) || undefined : undefined })),
   };
 }
 
@@ -226,6 +227,20 @@ export async function submitGuestStory(token: string, request: Request) {
   const status = await availability(db, room);
   if (status === "paused") throw paused;
   if (status === "full") throw full;
+
+  if (form.get("kind") === "message") {
+    const caption = textField(form, "caption", storyTextLimits.caption);
+    const byline = textField(form, "byline", storyTextLimits.byline);
+    if (!caption) throw new GuestError("Write a message before sending it.", 400);
+    const { data, error } = await db.rpc("record_guest_story", {
+      p_token: token, p_request: requestId, p_photo: null, p_headline: "Guest message", p_caption: caption, p_byline: byline, p_crop: 50,
+    });
+    if (error) throw error;
+    if (data === "saved" || data === "duplicate") return;
+    if (data === "paused") throw paused;
+    if (data === "full") throw full;
+    throw missing;
+  }
 
   const headline = textField(form, "headline", storyTextLimits.headline);
   const caption = textField(form, "caption", storyTextLimits.caption);

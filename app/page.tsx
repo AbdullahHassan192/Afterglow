@@ -17,6 +17,10 @@ import "./guest/invite.css";
 const DemoInvite = dynamic(() => import("./guest/demo-invite"), {
   loading: () => <p role="status" className="demo-loading">Loading the QR demo…</p>,
 });
+const Keepsake = dynamic(() => import("./keepsake/preview"), {
+  ssr: false,
+  loading: () => <button className="btn live-primary" disabled>Loading newspaper editor…</button>,
+});
 const questions = [
   [
     "Do guests need an account?",
@@ -24,7 +28,7 @@ const questions = [
   ],
   [
     "Who can see the photos?",
-    "Only the couple and their chosen reviewer see submissions before approval. Approved stories can appear on the venue screen, in the PDF and for anyone who has the newspaper link. Keep links in your wedding group.",
+    "Only the couple and their chosen reviewer see submissions before approval. Approved photos can appear on the venue screen and in the online newspaper. Standalone messages are included only in the printed newspaper when approved.",
   ],
   [
     "Can a friend review stories?",
@@ -118,7 +122,7 @@ export default function Home() {
         <div className="live-intro">
           <h1><span>A live photo wall.</span>{" "}<span>A newspaper to keep.</span></h1>
           <p className="live-summary">
-            Guests scan a QR code to share photos with a message. Show your favorites at the reception and put them
+            Guests scan a QR code to share photos or leave a note. Show your favorite photos at the reception and put them
             in a print-ready wedding newspaper you can customize. Download the full guest photo album too.
           </p>
           <div className="live-actions">
@@ -141,13 +145,11 @@ export default function Home() {
         <SampleNewspaper wedding={liveDemoWedding} />
         <div>
           <h2 id="sample-title">Your wedding newspaper, ready to make your own.</h2>
-          <p>
-            Start with a newspaper made from the photos and messages you approved. Choose the cover, arrange the stories,
-            and change the design, type and colors before you download an A4 PDF.
-          </p>
-          <a className="link" href={liveDemoPaper} target="_blank" rel="noreferrer" onClick={() => openSamplePaper("examples")}>
-            Open the sample PDF
-          </a>
+          <p>Choose a cover, collect guest messages and add your own <em>Who’s more likely to…?</em> game. Try it on a sample wedding and download the finished A4 proof.</p>
+          <div className="live-actions">
+            <Keepsake sample={liveDemoSample} trigger="Make a sample newspaper" />
+            <a className="link" href={liveDemoPaper} target="_blank" rel="noreferrer" onClick={() => openSamplePaper("examples")}>Open the sample PDF</a>
+          </div>
           <h3>The full photo album too</h3>
           <p>
             Download a ZIP of all the photos still saved for your wedding, including ones that never went on screen
@@ -158,7 +160,6 @@ export default function Home() {
               <Image key={story.photo} src={imagePath(story.photo)} alt={story.headline} width={112} height={76} unoptimized />
             ))}
           </div>
-          <p className="future-keepsakes">We’re planning space for standalone guest notes and games you choose, like a couple quiz.</p>
         </div>
       </section>
       <section ref={pricing} id="pricing" className="plans">

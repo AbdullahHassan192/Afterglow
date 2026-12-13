@@ -371,3 +371,14 @@
 .guest-paper-options label + label {
   margin-top: 10px;
 }
+.guest-message {
+  border-top: 1px solid #1e1c1840;
+}
+.guest-message summary {
+  cursor: pointer;
+  padding-block: 12px;
+  font-weight: 600;
+}
+.guest-message > p {
+  padding-block: 6px;
+}

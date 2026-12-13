@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { useLayoutEffect, useRef, useState } from "react";
 import { track, useAnalyticsView } from "./analytics/browser";
 import { imagePath, type Story } from "./editions";
@@ -13,6 +14,7 @@ export const liveDemoPaper = "/api/sample/" + liveDemoSample;
 
 const [opening, dance, courtyard, dessert] = liveDemoWedding.stories;
 const samplePhotos = [dance, courtyard];
+const Keepsake = dynamic(() => import("./keepsake/preview"), { ssr: false });
 const photoDescriptions: Record<string, string> = {
   lahore: "Meher and Ali under a shower of petals",
   dance: "Grandma and the best man on the dance floor",
@@ -181,6 +183,7 @@ export function LiveDemo({ attempt: firstAttempt, onOpenPaper }: {
           <p>Try a different design. The couple can also download every photo saved from their wedding.</p>
           <SampleNewspaper wedding={liveDemoWedding} submission={{ story, caption }} />
           <div className="demo-actions">
+            <Keepsake sample={liveDemoSample} samplePhoto={{ id: story.photo, caption }} trigger="Make a sample newspaper" />
             <a className="link" href={liveDemoPaper} target="_blank" rel="noreferrer" onClick={onOpenPaper}>Open the sample PDF</a>
             <button className="link" onClick={restart}>Try another photo</button>
           </div>
