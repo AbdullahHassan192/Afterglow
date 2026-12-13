@@ -167,7 +167,7 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
   await page.getByRole("button", { name: "Create rehearsal link" }).click();
   await expect(page.getByAltText("Rehearsal guest QR code")).toBeVisible();
   await expect(page.getByLabel("Guest link", { exact: true }))
-    .toHaveValue(new URL("/join/" + rehearsalToken, page.url()).href);
+    .toHaveValue(new URL("/join/" + rehearsalToken + "?via=copied_link", page.url()).href);
   await page.setViewportSize({ width: 1536, height: 776 });
   if(process.env.TEST_SCREENSHOT){
     await page.screenshot({path:"../invites.jpg"});
