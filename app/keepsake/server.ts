@@ -1,4 +1,5 @@
 import "server-only";
+import {printOptions} from "./design";
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -61,6 +62,7 @@ async function printPhoto(
   { photo, crop, id }: PublishedStory,
   width: number,
   height: number,
+  mono:boolean,
 ) {
   if (!photo) return null;
   const bytes = await readPhoto(db, id, photo);
@@ -77,13 +79,14 @@ async function printPhoto(
       height: h,
     })
     .resize(width, height, { fit: "fill", withoutEnlargement: true })
+    .grayscale(mono)
     .jpeg({ quality: 85, mozjpeg: true })
     .toBuffer();
 }
 
 export async function loadPrintEdition(credential: string, input: unknown) {
   const db = guestDatabase();
-  return renderIssue(db, await loadContent(db, credential, input));
+  return renderIssue(db, await loadContent(db, credential, input),printOptions(input));
 }
 
 export function samplePrintEdition(sample: SampleName) {
@@ -111,14 +114,16 @@ export function samplePrintEdition(sample: SampleName) {
 async function renderIssue(
   db: Database | null,
   { opening, stories, ...issue }: import("./pagination").EditionContent,
+  options=printOptions(null),
 ) {
   const layout = paginateEdition({ ...issue, opening, stories });
 
+  if(options.solo)layout.pages=layout.pages.flat().map(story=>[story]);
   async function withPhoto(story: PublishedStory, pointsWide: number, imageHeight: number): Promise<PrintStory> {
     const { photo, ...text } = story;
     const width = pointsWide === printWidth ? 1500 : 720;
     const height = Math.round((width * imageHeight) / pointsWide);
-    return { ...text, image: await printPhoto(db, story, width, height), imageHeight };
+    return { ...text, image: await printPhoto(db, story, width, height,options.mono), imageHeight };
   }
 
   const cover = layout.cover && (await withPhoto(layout.cover, printWidth, coverPhotoHeight(issue, layout.cover)));
@@ -136,5 +141,5 @@ async function renderIssue(
     const group = layout.pages.slice(start, start + 3);
     pages.push(...(await Promise.all(group.map(preparePage))));
   }
-  return { ...issue, cover, pages };
+  return { ...issue, cover, pages,options };
 }

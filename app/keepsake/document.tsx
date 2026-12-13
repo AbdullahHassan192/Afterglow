@@ -1,3 +1,4 @@
+import {designs,type Design} from "./design";
 import path from "node:path";
 import { Document, Font, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { longestWord, insidePhotoWidth } from "./pagination";
@@ -86,73 +87,79 @@ function headlineSize(value: string, large: boolean) {
   return value.length > 62 ? 19 : value.length > 42 ? 23 : 28;
 }
 
-function Footer({ label, number, total }: { label: string; number: number; total: number }) {
+function Footer({ label, number, total,design }: { design:Design; label: string; number: number; total: number }) {
   return <View style={[styles.row, styles.folio]}>
-    <Text style={styles.folioCopy}>{label} | Guestpaper</Text>
-    <Text style={styles.folioCopy}>{number} / {total}</Text>
+    <Text style={[styles.folioCopy,{color:designs[design].ink}]}>{label} | Guestpaper</Text>
+    <Text style={[styles.folioCopy,{color:designs[design].ink}]}>{number} / {total}</Text>
   </View>;
 }
 
-function StoryCopy({ story, large }: { story: PrintStory; large: boolean }) {
+function StoryCopy({ story, large,design }: { design:Design; story: PrintStory; large: boolean }) {
+  const centered=large&&(design==="garden"||design==="rose");
+  const tone={color:designs[design].ink,textAlign:centered?"center" as const:"left" as const};
   const headline = copy(story.headline);
   const arabic = /\p{Script=Arabic}/u.test(headline);
   return <>
-    <Text style={[large ? styles.largeHeadline : styles.dispatchHeadline, { fontSize: headlineSize(headline, large) },
+    <Text style={[large ? styles.largeHeadline : styles.dispatchHeadline, tone,{ fontSize: headlineSize(headline, large)*(design==="classic"?1:.88), ...(design==="modern"?{fontFamily:["Helvetica-Bold",...families]}:{}) },
       ...(arabic ? [{ lineHeight: 1.49 }] : [])]}>{headline}</Text>
-    {story.byline && <Text style={styles.byline}>By {copy(story.byline)}</Text>}
-    {story.caption && <Text style={[styles.body, large ? styles.coverBody : styles.dispatchBody,
+    {story.byline && <Text style={[styles.byline,tone,{color:designs[design].accent}]}>By {copy(story.byline)}</Text>}
+    {story.caption && <Text style={[styles.body, large ? styles.coverBody : styles.dispatchBody,tone,...(centered?[{maxWidth:525}]:[]),
       ...(story.caption.length > 180 ? [{ fontSize: 12, maxWidth: 510 }] : [])]}>{copy(story.caption)}</Text>}
   </>;
 }
 
 export function EditionDocument({ issue }: { issue: Issue }) {
+  const {design}=issue.options;
+  const theme=designs[design];
+  const modern=design==="modern";
+  const framed=design==="garden"||design==="rose";
+  const sheet=[styles.page,{backgroundColor:theme.paper,color:theme.ink}];
+  const frame=framed?<View fixed style={{position:"absolute",top:16,left:16,right:16,bottom:16,borderWidth:.8,borderColor:theme.accent,borderRadius:design==="rose"?24:0}}/>:null;
+  function feature(story:PrintStory){
+    const photo=story.image&&<Image src={story.image} style={[styles.coverPhoto,{height:story.imageHeight,marginTop:modern?14:0,width:design==="rose"?"84%":"100%",alignSelf:"center",borderRadius:design==="rose"?12:0}]} />;
+    return <View style={{flexShrink:0}}>{!modern&&photo}<StoryCopy design={design} story={story} large/>{modern&&photo}</View>;
+  }
   const label = issue.mode === "Demo wedding" ? "Demo edition" : issue.mode==="Wedding Edition" ? "Wedding Edition" : "Rehearsal edition";
   const total = issue.pages.length + 1;
   const masthead = copy(issue.masthead);
   const mastheadLong = longestWord(masthead) >= 26;
   const mastheadSize = mastheadLong ? 23 : masthead.length > 45 ? 29 : masthead.length > 30 ? 38 : 41;
-  const mastheadFont = mastheadLong ? families : mastheadFamilies;
+  const mastheadFont = modern?["Helvetica-Bold",...families]:mastheadLong||design!=="classic"?families:mastheadFamilies;
   const names = copy(issue.names);
   const namesHeight = longestWord(names) >= 28 ? 58 : names.length > 56 ? 30 : undefined;
   return <Document title={masthead} subject={`${label} for ${issue.names}`} creator="Guestpaper" language="en">
-    <Page size={a4} style={styles.page} wrap={false}>
+    <Page size={a4} style={sheet} wrap={false}>{frame}
       <View style={[styles.row, styles.coverMeta, { minHeight: namesHeight }]}>
         <Text style={styles.names}>{names}</Text>
-        <Text style={styles.coverLabel}>{label}</Text>
+        <Text style={[styles.coverLabel,{color:theme.accent}]}>{label}</Text>
       </View>
-      <Text style={[styles.masthead, { fontSize: mastheadSize, fontFamily: mastheadFont }]}>{masthead}</Text>
-      <View style={[styles.row, styles.dateRow]}>
+      <Text style={[styles.masthead, { fontSize: mastheadSize*(modern?.83:1),fontWeight:design==="night"?600:400,textAlign:modern?"left":"center",fontFamily:mastheadFont }]}>{masthead}</Text>
+      <View style={[styles.row, styles.dateRow,{borderTopColor:theme.ink,borderBottomColor:theme.accent,borderTopWidth:modern?6:2}]}>
         {issue.venue && <Text style={styles.venue}>{copy(issue.venue)}</Text>}
-        <Text style={styles.date}>{issue.date}</Text>
+        <Text style={[styles.date,{color:theme.ink}]}>{issue.date}</Text>
       </View>
-      {issue.cover ? <View style={{ flexShrink: 0 }}>
-        {issue.cover.image && <Image src={issue.cover.image} style={[styles.coverPhoto, { height: issue.cover.imageHeight }]} />}
-        <StoryCopy story={issue.cover} large />
-      </View> : <View style={styles.empty}>
+      {issue.cover ? feature(issue.cover) : <View style={styles.empty}>
         <Text style={[styles.largeHeadline, styles.emptyHeadline, { fontSize: headlineSize(names, true) }]}>{names}</Text>
-        <Text style={styles.emptySubhead}>The wedding edition</Text>
+        <Text style={[styles.emptySubhead,{color:theme.accent}]}>The wedding edition</Text>
       </View>}
       {issue.editorNote && <View style={styles.note}>
-        <Text style={styles.noteLabel}>Editor&apos;s note</Text>
+        <Text style={[styles.noteLabel,{color:theme.accent}]}>Editor&apos;s note</Text>
         <Text>{copy(issue.editorNote)}</Text>
       </View>}
-      <Footer label={label} number={1} total={total} />
+      <Footer design={design} label={label} number={1} total={total} />
     </Page>
-    {issue.pages.map((stories, index) => <Page key={stories[0].id} size={a4} style={styles.page} wrap={false}>
-      <View style={[styles.row, styles.insideHeader]}>
+    {issue.pages.map((stories, index) => <Page key={stories[0].id} size={a4} style={sheet} wrap={false}>{frame}
+      <View style={[styles.row, styles.insideHeader,{borderBottomColor:theme.accent}]}>
         <Text style={[styles.insideMasthead, { fontSize: mastheadLong || masthead.length > 45 ? 14 : 20, fontFamily: mastheadFont }]}>{masthead}</Text>
-        <Text style={styles.date}>{issue.date}</Text>
+        <Text style={[styles.date,{color:theme.ink}]}>{issue.date}</Text>
       </View>
-      {stories.length === 1 ? <View>
-        {stories[0].image && <Image src={stories[0].image} style={[styles.soloPhoto, { height: stories[0].imageHeight }]} />}
-        <StoryCopy story={stories[0]} large />
-      </View> : <View style={styles.insideStories}>
-        {stories.map((story, position) => <View key={story.id} style={[styles.dispatch, ...(position ? [styles.dispatchRule] : [])]}>
+      {stories.length === 1 ? feature(stories[0]) : <View style={styles.insideStories}>
+        {stories.map((story, position) => <View key={story.id} style={[styles.dispatch,{flexDirection:modern||(framed&&position===1)?"row-reverse":"row"}, ...(position ? [styles.dispatchRule] : [])]}>
           {story.image && <Image src={story.image} style={[styles.dispatchImage, { height: story.imageHeight }]} />}
-          <View style={styles.dispatchCopy}><StoryCopy story={story} large={false} /></View>
+          <View style={styles.dispatchCopy}><StoryCopy design={design} story={story} large={false} /></View>
         </View>)}
       </View>}
-      <Footer label={label} number={index + 2} total={total} />
+      <Footer design={design} label={label} number={index + 2} total={total} />
     </Page>)}
   </Document>;
 }

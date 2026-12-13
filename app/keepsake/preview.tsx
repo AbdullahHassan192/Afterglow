@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { db } from "../studio/supabase";
 import "./preview.css";
+import {designs,printOptions,type Design} from "./design";
 
 type Source = { live?:boolean; weddingId: string; editorToken?: never } | { live?:never; weddingId?: never; editorToken: string };
 type Preview = { url: string; name: string; pdf?: PDFDocumentProxy };
@@ -22,6 +23,17 @@ function KeepsakeDialog({ live, weddingId, editorToken, close }: Source & { clos
   const [preview, setPreview] = useState<Preview>();
   const [page, setPage] = useState(1);
   const [error, setError] = useState("");
+  const key="print-design:"+ (weddingId??"sample");
+  const [options,setOptions]=useState(()=>{
+    try{return printOptions(JSON.parse(localStorage.getItem(key)??"{}"))}catch{return printOptions(null)}
+  });
+  function customize(change:Partial<typeof options>){
+    const next={...options,...change};
+    setOptions(next);
+    try{localStorage.setItem(key,JSON.stringify(next))}catch{}
+    setPreview(undefined);setError("");setPage(1);
+    dialog.current?.scrollTo({top:0});
+  }
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => { dialog.current?.showModal(); }, []);
@@ -37,7 +49,7 @@ function KeepsakeDialog({ live, weddingId, editorToken, close }: Source & { clos
       const response = await fetch("/api/edition", {
         method: "POST",
         headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-        body: JSON.stringify(editorToken ? { demo: true } : { weddingId }),
+        body: JSON.stringify({...options,...(editorToken ? { demo: true } : { weddingId })}),
         signal: controller.signal,
       });
       if (!response.ok) {
@@ -70,7 +82,7 @@ function KeepsakeDialog({ live, weddingId, editorToken, close }: Source & { clos
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       void task?.destroy().catch(() => {});
     };
-  }, [weddingId, editorToken, attempt]);
+  }, [weddingId, editorToken, attempt,options]);
 
   function goToPage(number: number) {
     setPage(number);
@@ -91,6 +103,22 @@ function KeepsakeDialog({ live, weddingId, editorToken, close }: Source & { clos
         <div><h2 id={heading}>Print preview</h2><p>A4 · {editorToken ? "Demo edition" : live?"Wedding Edition":"Rehearsal edition"}</p></div>
         <button type="button" className="close" aria-label="Close print preview" onClick={() => dialog.current?.close()}>×</button>
       </header>
+      <div className="print-choices">
+        <div className="print-themes" role="group" aria-label="Newspaper design">
+        {(Object.keys(designs) as Design[]).map(id=>{
+          const theme=designs[id];
+          return <button key={id} type="button" aria-pressed={options.design===id} onClick={()=>customize({design:id})}>
+            <span style={{background:theme.paper,color:theme.ink,borderColor:theme.accent,fontFamily:id==="classic"?"var(--mast)":id==="modern"?"Arial":"var(--serif)"}}>Aa</span>
+            {theme.name}
+          </button>
+        })}
+        </div>
+        <div className="print-switches">
+          <p>{designs[options.design].description}</p>
+          <label><input type="checkbox" checked={options.mono} onChange={e=>customize({mono:e.target.checked})}/> Black & white photos</label>
+          <label><input type="checkbox" checked={options.solo} onChange={e=>customize({solo:e.target.checked})}/> One story per page</label>
+        </div>
+      </div>
       {preview && <div className="keepsake-controls">
         {preview.pdf && <div className="keepsake-pages" role="group" aria-label="Preview pages">
           <button type="button" className="link" disabled={page === 1} onClick={() => goToPage(page - 1)}>Previous</button>

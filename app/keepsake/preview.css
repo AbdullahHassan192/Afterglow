@@ -18,3 +18,36 @@
   .keepsake-controls .btn { margin-left: 0; }
   .keepsake-pages { width: 100%; justify-content: space-between; }
 }
+
+.print-choices {padding:12px 20px 0;border-bottom:1px solid #1e1c1830}
+.print-themes {display:flex;gap:8px;overflow-x:auto;padding:3px}
+.print-themes button {display:flex;align-items:center;justify-content:center;gap:8px;flex:1 0 auto;border:1px solid #1e1c1838;padding:6px 10px;min-height:48px;font-weight:600;font-size:14px}
+.print-themes button[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--red);border-color:var(--red);color:var(--red)}
+.print-themes span {display:grid;place-items:center;width:32px;height:36px;border-bottom:3px solid;box-shadow:0 1px 4px #0002;font:600 20px/1 var(--serif)}
+.print-switches {display:flex;align-items:center;gap:0 16px;flex-wrap:wrap;font-size:14px}
+.print-switches p {flex:1;color:#565b59;font-size:13px}
+.print-switches label {display:flex;gap:6px;align-items:center;min-height:44px;cursor:pointer}
+.print-switches input {accent-color:var(--red);width:16px;height:16px}
+@media(max-width:700px){
+ .print-choices{padding:6px 10px}
+ .print-themes button {flex-direction:column;gap:5px;padding:5px;font-size:12px}
+ .print-switches {font-size:13px;gap:0 10px}
+ .print-switches p {flex-basis:100%;margin-top:6px}
+ .keepsake-top {position:static}
+ .keepsake-controls {gap:0 10px;padding:6px 12px}
+}
+
+@media(min-width:850px){
+.keepsake-dialog[open]{width:min(1100px,96%);display:grid;grid-template-columns:330px minmax(0,1fr);align-items:start;background:#e8e9e6}
+.keepsake-top {min-height:min(650px,92dvh);position:sticky;top:0;max-height:92dvh;overflow:auto}
+.keepsake-header{padding:22px 16px 14px}
+.keepsake-header h2,.panel .keepsake-header h2{font-size:33px}
+.keepsake-controls{padding:12px 20px;justify-content:center}
+.keepsake-controls .btn {width:100%}
+.print-themes{display:grid;grid-template-columns:1fr 1fr}
+.print-themes button{justify-content:start;font-size:13px;padding:6px}
+.print-switches p{flex-basis:100%;margin:12px 0 6px}
+.print-switches label{width:100%}
+.keepsake-sheet canvas:not(.sr-only){width:min(100%,60dvh)}
+}
+@media(max-width:849px){.keepsake-top{position:static}}
