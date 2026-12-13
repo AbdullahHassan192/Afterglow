@@ -4,6 +4,8 @@ import "@fontsource-variable/instrument-sans";
 import "@fontsource/unifrakturmaguntia/latin-400.css";
 import "@fontsource/noto-sans-arabic/arabic-400.css";
 import "./globals.css";
+import AnalyticsPreferences from "./analytics/preferences";
+import { analyticsConfigured } from "./analytics/events";
 
 export const metadata = {
   title: "Guestpaper — Your wedding makes headlines",
@@ -11,5 +13,5 @@ export const metadata = {
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <html lang="en"><body>{children}</body></html>;
+  return <html lang="en"><body>{children}{analyticsConfigured && <AnalyticsPreferences />}</body></html>;
 }

@@ -2,6 +2,10 @@
 
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
+import { editionPrice, weddingEdition } from "../checkout/offer";
+import { track, useAnalyticsView } from "../analytics/browser";
+import { trackModeration } from "../analytics/moderation";
+import { withGuestSource, type AnalyticsContext, type EventProperties } from "../analytics/events";
 import {DownloadPhotos} from "./download-photos";
 import {WeddingTools} from "./wedding-tools";
 import Keepsake from "../keepsake/preview";
@@ -72,6 +76,15 @@ export default function RehearsalInvite({
 
   const { data, error: loadError, refresh } = useInbox(load);
   const room = data?.room;
+  const list = data?.inbox.stories ?? [];
+  const published = list.filter((s) => s.status === "approved");
+  const pending = list.filter((s) => s.status === "pending").length;
+  const capacity = room?.capacity ?? 5;
+  const live = capacity === 200;
+  const analytics = { actor_role: "host", mode: live ? "live" : "rehearsal", surface: "invite", wedding_id: weddingId, room_id: room?.id } satisfies AnalyticsContext;
+  useAnalyticsView("host_onboarding_step_viewed", { ...analytics, step: "rehearsal", onboarding_version: "host_rehearsal_v1" }, data === null && tab === "invite" && weddingId);
+  useAnalyticsView("inbox_viewed", { ...analytics, surface: "inbox", pending_count: pending }, tab === "inbox" && (room?.id ?? false));
+  useAnalyticsView("print_section_viewed", { ...analytics, surface: "print", edition_type: live ? "full" : "proof", approved_count: published.length }, tab === "print" && data !== undefined && weddingId);
 
   async function update(action: Action) {
     if (
@@ -90,8 +103,10 @@ export default function RehearsalInvite({
     setBusy(true);
     setError("");
     try {
-      const { data, error } = await db!.rpc("manage_rehearsal", { p_wedding: weddingId, p_action: action });
-      if (error || !data) throw error ?? new Error();
+      const { data: updated, error } = await db!.rpc("manage_rehearsal", { p_wedding: weddingId, p_action: action });
+      if (error || !updated) throw error ?? new Error();
+      if (action === "create" && !room) track("rehearsal_created", { ...analytics, room_id: updated.id,
+        capacity_limit: updated.capacity ?? 5 }, { once: updated.id });
       await refresh();
       if (action === "create") navigate("invite");
     } catch {
@@ -103,7 +118,9 @@ export default function RehearsalInvite({
 
   async function moderate(edit: Moderation) {
     const { data, error } = await db!.rpc("moderate_guest_story", moderationParams(room!.id, edit));
+    if (error || !data) track("story_moderation_failed", { ...analytics, surface: "inbox", story_key: edit.id, error_code: error ? "unavailable" : "conflict" });
     if (error) throw new Error("Couldn't update this story. Try again.");
+    if (data) trackModeration({ ...analytics, surface: "inbox" }, edit, list.find(story => story.id === edit.id));
     await refresh();
     if (!data) throw new Error("This story changed in another tab. Reopen it to see the latest version.");
   }
@@ -111,6 +128,7 @@ export default function RehearsalInvite({
   async function updateScreen(change: ScreenChange) {
     const { error } = await db!.rpc("set_guest_screen", { p_room: room!.id, ...change });
     if (error) throw error;
+    if ("p_layout" in change && change.p_layout !== room?.screen_layout) track("screen_layout_changed", { ...analytics, surface: "screen", layout: change.p_layout });
     await refresh();
   }
 
@@ -134,11 +152,6 @@ export default function RehearsalInvite({
       setBusy(false);
     }
   }
-  const list = data?.inbox.stories ?? [];
-  const published = list.filter((s) => s.status === "approved");
-  const pending = list.filter((s) => s.status === "pending").length;
-  const capacity = room?.capacity ?? 5;
-  const live = capacity === 200;
   const full = list.length >= capacity;
   const reader = "/paper/" + room?.reader_token;
   const screen = "/screen/" + room?.reader_token;
@@ -148,7 +161,7 @@ export default function RehearsalInvite({
     <div className="collection">
       <p>{!room.open ? "Submissions are paused." : full ? "Submissions full." : "Submissions are open."}</p>
       <span>
-        {Math.max(0, capacity - list.length)} {live ? "" : "test "}submissions left
+        {Math.max(0, capacity - list.length)} submissions left
       </span>
       <button className="link" disabled={busy} onClick={() => update(room.open ? "pause" : "resume")}>
         {room.open ? "Pause submissions" : "Resume submissions"}
@@ -176,13 +189,13 @@ export default function RehearsalInvite({
         <div className="start-rehearsal">
           <h2>Try a story with a friend</h2>
           <p>
-            Make a private QR code for up to five test submissions. Only stories you approve appear on the venue
-            display, online and in your PDF.
+            Send a rehearsal link to yourself or a friend. Submit a story with a photo from a phone, then approve it
+            in Story inbox. You can collect up to five stories.
           </p>
           <button className="btn red" disabled={busy} onClick={() => update("create")}>
             Create rehearsal link
           </button>
-          <p className="sync">Use this link for testing only. A live wedding will have its own QR code.</p>
+          <p className="sync">Wedding Edition gives you a separate guest link and QR code.</p>
         </div>
       )}
       {room && data && (
@@ -206,7 +219,7 @@ export default function RehearsalInvite({
                 </p>
                 {room.helper_token ? (
                   <>
-                    <CopyLink path={"/review#" + room.helper_token} label="Copy private review link" />
+                    <CopyLink path={"/review#" + room.helper_token} label="Copy private review link" analytics={analytics} action="copy_moderator" />
                     <button className="link" disabled={busy} onClick={() => update("revoke")}>
                       Revoke access
                     </button>
@@ -222,7 +235,7 @@ export default function RehearsalInvite({
           {tab === "invite" && (
             <>
               <div>
-                <h2>{live ? "Invite your guests" : "Invite a test guest"}</h2>
+                <h2>{live ? "Invite your guests" : "Invite someone to rehearse"}</h2>
                 <p>
                   Scan to check the guest experience before printing. {!live && "This code is for rehearsal only."}
                 </p>
@@ -233,6 +246,7 @@ export default function RehearsalInvite({
                   weddingId={weddingId}
                   mode={live ? "Wedding Edition" : "Rehearsal"}
                   names={names}
+                  analytics={analytics}
                 />
                 {collection}
                 <details className="manage-links">
@@ -254,7 +268,7 @@ export default function RehearsalInvite({
                       onClick={() => {
                         if (
                           confirm(
-                            "Delete all test stories and photos and replace every link? Your wedding details stay saved.",
+                            "Delete all rehearsal stories and photos and replace every link? Your wedding details stay saved.",
                           )
                         )
                           void retire("reset");
@@ -271,7 +285,7 @@ export default function RehearsalInvite({
                   <>
                     <p>Send an invitation or ask for one more memory the morning after.</p>
                     <CopyLink
-                      path={join}
+                      path={withGuestSource(join, "copied_link")}
                       prefix={
                         live
                           ? "Help write the wedding newspaper for " +
@@ -279,14 +293,16 @@ export default function RehearsalInvite({
                             "! Share a photo and the story behind it. "
                           : "Help us try the wedding newspaper for " +
                             names +
-                            "! Add a test photo and a headline here. "
+                            "! Add a photo and a headline here. "
                       }
                       label="Copy invitation"
+                      analytics={analytics} action="copy_invite"
                     />
                     <CopyLink
-                      path={join}
+                      path={withGuestSource(join, "reminder")}
                       prefix="One more photo from yesterday? Add it to our wedding newspaper here. "
                       label="Copy reminder"
+                      analytics={analytics} action="copy_reminder"
                     />
                   </>
                 ) : (
@@ -295,7 +311,7 @@ export default function RehearsalInvite({
                 <WeddingTools key={room.join_token} room={room} kind="invitation" refresh={refresh}/>
                 <h3>Read together</h3>
                 <p>Anyone with this link can see the opening and approved stories.</p>
-                <CopyLink path={reader} label="Copy newspaper link" />
+                <CopyLink path={reader} label="Copy newspaper link" analytics={analytics} action="copy_reader" />
                 <a className="link" href={reader} target="_blank" rel="noreferrer">
                   Read the newspaper
                 </a>
@@ -317,7 +333,7 @@ export default function RehearsalInvite({
               <aside>
                 <ScreenControls inbox={data.inbox} update={updateScreen} />
                 <WeddingTools room={room} kind="venue" refresh={refresh}/>
-                <CopyLink path={screen} label="Copy screen link" />
+                <CopyLink path={screen} label="Copy screen link" analytics={analytics} action="copy_screen" />
                 <p>
                   Use the QR control on the display to show a large invitation. When submissions stop, the code
                   opens the newspaper.
@@ -371,18 +387,19 @@ export default function RehearsalInvite({
           <aside>
             <h3>{live ? "A4 wedding newspaper" : "A4 print proof"}</h3>
             <p>
-              {!live && "This download has a rehearsal label. "} Editing later won’t change existing downloads.
+              {!live && "This download has a rehearsal watermark. "} Editing later won’t change existing downloads.
             </p>
             <Keepsake weddingId={weddingId} live={live} stories={published.sort((a,b)=>Number(!!b.featured)-Number(!!a.featured)||Date.parse(b.published_at??b.created_at)-Date.parse(a.published_at??a.created_at))} />
-            {room && <CopyLink path={reader} label="Copy newspaper link" />}
+            {room && <CopyLink path={reader} label="Copy newspaper link" analytics={analytics} action="copy_reader" />}
             <DownloadPhotos weddingId={weddingId}/>
             <p className="sync">Includes stored photos from this wedding, including private submissions. Where available, the archive uses the uncropped photo.</p>
             {!live && (
               <>
                 <h3>Wedding Edition</h3>
-                <p>$39 once for 200 submissions, live links and an unmarked PDF. Purchases aren’t open yet.</p>
-                <Link className="btn" href={"/checkout?wedding=" + weddingId}>
-                  Preview checkout
+                <p>{editionPrice} once for 200 submissions, live links and the full PDF.</p>
+                <Link className="btn" href={"/checkout?wedding=" + weddingId} onClick={() => track("edition_upgrade_clicked", { ...analytics, surface: "print",
+                  placement: "print", offer_code: weddingEdition.code, payment_mode: "test", amount_minor: weddingEdition.amount, currency: weddingEdition.currency })}>
+                  Go live for {editionPrice}
                 </Link>
               </>
             )}
@@ -393,7 +410,8 @@ export default function RehearsalInvite({
   );
 }
 
-function CopyLink({ path, label, prefix = "" }: { path: string; label: string; prefix?: string }) {
+function CopyLink({ path, label, prefix = "", analytics, action }: { path: string; label: string; prefix?: string;
+  analytics: AnalyticsContext; action: EventProperties<"invite_action_completed">["action"] }) {
   const [status, setStatus] = useState("");
   return (
     <div className="copy-link" key={path}>
@@ -403,6 +421,7 @@ function CopyLink({ path, label, prefix = "" }: { path: string; label: string; p
           const value = prefix + new URL(path, location.origin).href;
           try {
             await navigator.clipboard.writeText(value);
+            track("invite_action_completed", { ...analytics, action });
             setStatus("Copied");
             setTimeout(() => setStatus(""), 3000);
           } catch {

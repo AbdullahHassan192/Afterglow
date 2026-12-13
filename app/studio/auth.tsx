@@ -3,6 +3,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { db } from "./supabase";
+import { resetHostAnalytics, track } from "../analytics/browser";
+
+const hostAnalytics = { actor_role: "host", mode: "rehearsal", surface: "studio" } as const;
 
 type EmailLink = { draftId: string | null } | { problem: "browser" | "invalid" } | null;
 let emailLinkRequest: { url: string; result: Promise<EmailLink> } | undefined;
@@ -15,13 +18,23 @@ function finishEmailLink(): Promise<EmailLink> {
   if (emailLinkRequest?.url === url.href) return emailLinkRequest.result;
 
   const result = (async (): Promise<EmailLink> => {
-    if (!code || hasError) return { problem: "invalid" };
+    if (!code || hasError) {
+      track("host_auth_failed", { ...hostAnalytics, auth_method: "link", error_code: "auth_invalid" });
+      return { problem: "invalid" };
+    }
     try {
-      const { error } = await db!.auth.exchangeCodeForSession(code);
-      if (error) return { problem: error.name === "AuthPKCECodeVerifierMissingError" ? "browser" : "invalid" };
+      const { data, error } = await db!.auth.exchangeCodeForSession(code);
+      if (error) {
+        const problem = error.name === "AuthPKCECodeVerifierMissingError" ? "browser" : "invalid";
+        track("host_auth_failed", { ...hostAnalytics, auth_method: "link", error_code: problem === "browser" ? "auth_wrong_browser" : "auth_invalid" });
+        return { problem };
+      }
       history.replaceState(null, "", url.pathname);
-      return { draftId: url.searchParams.get("save") };
+      const draftId = url.searchParams.get("save");
+      track("host_auth_completed", { ...hostAnalytics, auth_method: "link", intent: draftId ? "save" : "sign_in" }, { authToken: data.session?.access_token });
+      return { draftId };
     } catch {
+      track("host_auth_failed", { ...hostAnalytics, auth_method: "link", error_code: "network" });
       return { problem: "invalid" };
     }
   })();
@@ -39,7 +52,10 @@ export function useHost() {
       return;
     }
     let active = true;
-    const { data } = db.auth.onAuthStateChange((_, session) => setHost(session?.user ?? null));
+    const { data } = db.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") resetHostAnalytics();
+      setHost(session?.user ?? null);
+    });
     finishEmailLink().then(result => { if (active) setEmailLink(result); });
     return () => { active = false; data.subscription.unsubscribe(); };
   }, []);
@@ -94,20 +110,25 @@ export function SignIn({ draftId, onVerified }: { draftId?: string; onVerified?:
     setBusy(true);
     setError("");
     const address = email.trim();
+    const authMethod = codesEnabled ? "code" : "link";
     try {
       if (sent) {
         const { data, error } = await db!.auth.verifyOtp({ email: address, token: token.trim(), type: "email" });
         if (error || !data.user) {
+          track("host_auth_failed", { ...hostAnalytics, auth_method: "code", error_code: "auth_invalid" });
           setError("That code didn't work. Check the latest email or request another code.");
           return;
         }
         sessionStorage.removeItem(pendingEmail);
+        track("host_auth_completed", { ...hostAnalytics, auth_method: "code", intent: draftId ? "save" : "sign_in" }, { authToken: data.session?.access_token });
         onVerified?.(data.user.id);
       } else {
+        track("host_auth_requested", { ...hostAnalytics, auth_method: authMethod, intent: draftId ? "save" : "sign_in" });
         const redirect = new URL(location.pathname, location.origin);
         if (draftId) redirect.searchParams.set("save", draftId);
         const { error } = await db!.auth.signInWithOtp({ email: address, options: { emailRedirectTo: redirect.href } });
         if (error) {
+          track("host_auth_request_result", { ...hostAnalytics, auth_method: authMethod, outcome: "failed", error_code: error.status === 429 ? "rate_limited" : "unavailable" });
           setError(error.status === 429 ? "Too many email requests. Wait before trying again."
             : error.code === "email_address_not_authorized" || /not authorized/i.test(error.message)
             ? "Sign-in is currently limited to invited hosts. Your local draft is still available."
@@ -115,9 +136,12 @@ export function SignIn({ draftId, onVerified }: { draftId?: string; onVerified?:
           return;
         }
         if (codesEnabled) sessionStorage.setItem(pendingEmail, address);
+        track("host_auth_request_result", { ...hostAnalytics, auth_method: authMethod, outcome: "accepted" });
         setSent(true);
       }
     } catch {
+      if (sent) track("host_auth_failed", { ...hostAnalytics, auth_method: authMethod, error_code: "network" });
+      else track("host_auth_request_result", { ...hostAnalytics, auth_method: authMethod, outcome: "failed", error_code: "network" });
       setError("Check your connection and try again.");
     } finally {
       setBusy(false);

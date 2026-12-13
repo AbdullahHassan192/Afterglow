@@ -291,6 +291,15 @@ export function EditionDocument({ issue }: { issue: Issue }) {
         : families;
   const names = copy(issue.names);
   const namesHeight = longestWord(names) >= 28 ? 58 : names.length > 56 ? 30 : undefined;
+  const rehearsalMark = issue.mode === "Rehearsal" && (
+    <Text style={{
+      position: "absolute", top: 420, left: 0, width: a4.width, textAlign: "center",
+      fontFamily: "Helvetica-Bold", fontSize: 38, color: "#57514a", opacity: 0.18,
+      transform: "rotate(-25deg)",
+    }}>
+      Rehearsal preview
+    </Text>
+  );
   return (
     <Document title={masthead} subject={`${label} for ${issue.names}`} creator="Guestpaper" language="en">
       <Page size={a4} style={sheet} wrap={false}>
@@ -344,6 +353,7 @@ export function EditionDocument({ issue }: { issue: Issue }) {
           </View>
         )}
         <Footer design={design} label={label} number={1} total={total} />
+        {rehearsalMark}
       </Page>
       {issue.pages.map((stories, index) => (
         <Page key={stories[0].id} size={a4} style={sheet} wrap={false}>
@@ -403,6 +413,7 @@ export function EditionDocument({ issue }: { issue: Issue }) {
             </View>
           )}
           <Footer design={design} label={label} number={index + 2} total={total} />
+          {rehearsalMark}
         </Page>
       ))}
     </Document>

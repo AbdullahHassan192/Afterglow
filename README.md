@@ -48,11 +48,44 @@ Guests need no account. The current draft and up to five previous sent covers ar
 
 The browser re-encodes photos to discard metadata. The upload handler validates size and format and re-encodes again. The server checks publication status for each reader photo. Approved content is visible to anyone with the link. Signed inbox image URLs can last five minutes after access changes. Saved events remain until the owner deletes them. Event deletion invalidates access and queues stored photos for removal. Failed storage removals retry on subsequent cleanup requests. Monitor `retired_photos` and schedule retries before public launch. Previously downloaded files cannot be revoked.
 
-## Wedding Edition and checkout
+## Stripe test checkout
 
-`/checkout` is a price and order preview only. It never collects payment or grants access. The proposed price is US $39 per wedding. No payment provider or webhook is connected.
+The Wedding Edition costs US $39 once per wedding. From a saved wedding, choose **Go live for $39**. Stripe hosts the card form. Guestpaper creates the product and price as part of Checkout, so you can skip the Stripe product catalog. The integration uses test keys and test cards.
 
-A future server handler must verify the provider signature, paid state, product, amount, currency, owner and wedding against a server-created order. Only then use the service role to call `activate_wedding_edition(p_wedding, p_owner, p_reference)` with the stable processor order ID. Never trust the browser return URL as payment confirmation. The private order reference prevents repeat activation and reuse on another wedding. The transaction archives the rehearsal, disables its links and creates an independent live room with a limit of 200 submitted stories. The saved wedding opening carries over. Archived rehearsal files remain until wedding deletion. The order reference survives wedding deletion to prevent replay. No checkout endpoint currently calls this function.
+Stripe sends a signed webhook after payment. Guestpaper also checks with Stripe when the host returns. The server verifies the paid session, its line item and the saved order before it opens the live room. Retrying checkout reuses the open session. Repeated confirmations use the same order. Activation opens new guest, reader and venue screen links, allows 200 submissions and unlocks the full A4 PDF. The saved wedding opening carries over. Rehearsal stories stay in the archive until the owner deletes the wedding.
+
+### Set up Stripe for the first time
+
+1. Create a [Stripe account](https://dashboard.stripe.com/register). In the account picker choose **Switch to sandbox**, then **Create sandbox**. Name it Guestpaper. You can test before activating Stripe for live payments. [Stripe sandbox setup](https://docs.stripe.com/sandboxes/dashboard/manage#create-a-sandbox)
+2. In that sandbox, open **Developers** and **API keys**. Copy the secret key that starts with `sk_test_`. Set it as `STRIPE_SECRET_KEY` on your server. Keep it out of Git and chat. [Stripe API keys](https://docs.stripe.com/keys)
+3. Apply [the Stripe checkout migration](supabase/migrations/20261213150000_stripe_checkout.sql) to the Supabase project that your test app uses. On an existing project with the earlier migrations applied, paste this migration into a new query in **SQL Editor** and run it. For a new project, follow the Supabase setup below first.
+
+### Run a local test
+
+1. Install the [Stripe CLI](https://docs.stripe.com/cli/install). Run `stripe login` and authorize the same sandbox as your API key.
+2. Run this command and leave it open while you test.
+
+   ```sh
+   stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded --forward-to http://127.0.0.1:3000/api/stripe/webhook
+   ```
+
+3. In `.env.local`, set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` to the `whsec_` value printed by that command, and `STRIPE_CHECKOUT_ORIGIN=http://127.0.0.1:3000`. Keep your existing Supabase values. Run `npm run dev` and use [http://127.0.0.1:3000](http://127.0.0.1:3000) for sign-in and checkout.
+
+For a local test without a Stripe account, run `stripe sandbox create --email YOUR_EMAIL` with a signed-out CLI and use the returned `rkcs_test_` key. The CLI saves the sandbox so you can run the same listener command. The sandbox expires after seven days unless you claim it. [Stripe temporary sandbox](https://docs.stripe.com/cli/sandbox)
+
+### Connect a hosted test deployment
+
+1. Deploy this branch to a test URL. Use a Supabase project with the checkout migration and allow the test URL in Supabase Auth. Use a stable HTTPS address that Stripe can reach without a hosting login.
+2. In the same Stripe sandbox, go to [Workbench Webhooks](https://dashboard.stripe.com/webhooks). Choose **Create an event destination**, **Your account**, and **Snapshot**. Select `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Choose **Webhook endpoint** and enter your app's HTTPS URL with `/api/stripe/webhook` at the end. Reveal its signing secret. [Stripe webhook setup](https://docs.stripe.com/webhooks#set-up-your-endpoint)
+3. Add the sandbox key as `STRIPE_SECRET_KEY` and this endpoint's signing secret as `STRIPE_WEBHOOK_SECRET` in your hosting dashboard. Set `STRIPE_CHECKOUT_ORIGIN` to the app's HTTPS origin, without a path. Redeploy so the app picks up the variables. The hosted endpoint and the local Stripe CLI listener have separate signing secrets.
+
+### Verify a test purchase
+
+1. Sign in, save a wedding, and create a rehearsal link. Open **Print & share** and check that the PDF has a rehearsal watermark.
+2. Choose **Go live for $39** and **Continue to Stripe**. Use the back link in Stripe Checkout. Check that the draft and rehearsal are still available. Open checkout again.
+3. Use `4242 4242 4242 4242`, any future expiry, any three-digit security code, and `90210` if Stripe asks for a postal code. Use `4000 0000 0000 0002` to try a declined card. [Stripe test cards](https://docs.stripe.com/testing#cards)
+4. After a successful test, open **Invitations** and check that the guest address is new and the studio shows 200 submissions available. Open the live venue screen and download the full PDF. The old rehearsal link should be closed. Refresh the studio and check that the same live links are still available.
+5. On the hosted test deployment, check for a successful delivery in Workbench. Resend the same event and check that the live links stay the same.
 
 ## Configure a new Supabase project
 
@@ -62,6 +95,10 @@ A future server handler must verify the provider signature, paid state, product,
 4. Keep `NEXT_PUBLIC_AUTH_METHOD=link` for the default email template. Restart Next.js after changing the environment. Rebuild before deploying.
 
 [Supabase's default email service](https://supabase.com/docs/guides/auth/auth-smtp) restricts recipients to project team members and limits delivery to two emails per hour. Use the address associated with your Supabase team. To accept public sign-ins, connect a custom SMTP provider. For [email codes](https://supabase.com/docs/guides/auth/auth-email-passwordless), change the Magic Link template to include `{{ .Token }}`, set `NEXT_PUBLIC_AUTH_METHOD=code` and rebuild.
+
+## Connect PostHog
+
+Usage analytics is optional. Apply the analytics migration, connect a staging project and run one sample wedding before enabling production. The guide includes the event delivery checks, dashboard queries and local test command. [PostHog setup](docs/posthog.md)
 
 ## Verify the app
 

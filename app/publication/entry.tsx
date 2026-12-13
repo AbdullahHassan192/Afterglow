@@ -9,10 +9,10 @@ export const publicationMetadata = {
 
 export async function PublicationPage({ token, screen }: { token: string; screen: boolean }) {
   try {
-    const edition = await loadEdition(token);
+    const edition = await loadEdition(token, true);
     if (edition) return <LiveEdition token={token} initial={edition} screen={screen} />;
-    return <PaperNotice />;
+    return <PaperNotice screen={screen} />;
   } catch {
-    return <PaperNotice unavailable />;
+    return <PaperNotice unavailable screen={screen} />;
   }
 }

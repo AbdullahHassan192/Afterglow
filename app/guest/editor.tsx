@@ -7,12 +7,16 @@ import Link from "next/link";
 import { del, get, set, setMany } from "idb-keyval";
 import { useEffect, useRef, useState } from "react";
 import { downloadCover, loadType, paintCover } from "../cover";
+import { analyticsHeaders, track, useAnalyticsView } from "../analytics/browser";
+import { analyticsMode, type AnalyticsContext, type GuestEntrySource } from "../analytics/events";
 import { imagePath, type Story } from "../editions";
 import { preparePhoto } from "../studio/wedding";
 import { newId, readerPath, sampleEdition, type GuestPage } from "./shared";
 
 type Draft = {
   requestId: string;
+  analyticsAttemptId?: string;
+  photoSource?: "camera" | "library" | "sample";
   photo?: Blob;
   sourcePhoto?:Blob;
   quarterTurns?:number;
@@ -28,17 +32,19 @@ type Draft = {
 const defaultHeadline = "A wedding through my eyes";
 
 function newDraft(): Draft {
-  return { requestId: newId(), crop: 50, headline: "", caption: "", byline: "", sent: false };
+  return { requestId: newId(), analyticsAttemptId: newId(), crop: 50, headline: "", caption: "", byline: "", sent: false };
 }
 
 export default function GuestEditor({
   wedding,
   token,
   example,
+  entrySource,
 }: {
   wedding: GuestPage;
   token: string;
   example?: Story;
+  entrySource?: GuestEntrySource;
 }) {
   const key = "guestpaper:guest:" + token;
   const [draft, setDraft] = useState<Draft>();
@@ -74,11 +80,16 @@ export default function GuestEditor({
   const [storyId, setStoryId] = useState("");
   const [past, setPast] = useState<Draft>();
   const [sharing, setSharing] = useState(false);
-  const [ready, setReady] = useState(false);
+  const [rendered, setRendered] = useState<Draft>();
+  const [restoredReceipt, setRestoredReceipt] = useState(false);
+  const [retried, setRetried] = useState(false);
+  const submitAttempts = useRef(0);
+  const startTime = useRef<number>(0);
   const canvas = useRef<HTMLCanvasElement>(null);
   const top = useRef<HTMLDivElement>(null);
   const drag = useRef<{ axis: "clientX" | "clientY"; start: number; crop: number; distance: number }>(null);
   const selected = past ?? draft;
+  const ready = !!selected && selected === rendered;
   const onPaper = printed || selected?.sent;
   const title = selected?.headline.trim() || defaultHeadline;
   const examplePhoto = sample
@@ -88,11 +99,32 @@ export default function GuestEditor({
       : null;
   const historyKey = key + ":saved";
   const locked = !!busy || !!draft?.uncertain;
+  const joinState = availability === "open" || availability === "paused" || availability === "full" || availability === "expired" ? availability : "unavailable";
+  const eventContext = {
+    ...wedding.analytics,
+    actor_role: example ? "visitor" : "guest",
+    surface: "guest_compose",
+    mode: example ? "solo_demo" : analyticsMode(wedding.sample, wedding.live),
+    entry_source: example ? "demo" : entrySource,
+    attempt_id: draft?.analyticsAttemptId,
+    ui_language: language,
+    onboarding_version: example ? "solo_v1" : "guest_cover_v1",
+  } satisfies AnalyticsContext;
+  const elapsed = () => Math.max(0, Math.round(performance.now() - startTime.current));
+  const attempt = draft?.analyticsAttemptId;
+  useAnalyticsView("guest_join_viewed", { ...eventContext, join_state: joinState }, !example && (wedding.analytics?.room_id ?? "join"));
+  useAnalyticsView("guest_composer_ready", { ...eventContext, submission_available: availability === "open", duration_ms: elapsed() }, !example && !!draft && (attempt ?? "composer"));
+  useAnalyticsView("guest_submission_blocked_viewed", { ...eventContext, join_state: joinState, private_cover_available: true }, !example && availability !== "open" && joinState);
+  useAnalyticsView("solo_demo_started", { ...eventContext, sample_id: wedding.sample ?? undefined }, !!example && (attempt ?? false));
+  useAnalyticsView("demo_cover_ready", { ...eventContext, sample_id: wedding.sample ?? undefined, duration_ms: elapsed(), photo_source: draft?.photoSource ?? "sample" }, !!example && ready && (attempt ?? false));
+  useAnalyticsView("guest_cover_ready", { ...eventContext, duration_ms: elapsed(), before_submission: !draft?.sent, submission_available: availability === "open" }, !example && ready && !past && (attempt ?? false));
+  useAnalyticsView("guest_receipt_viewed", { ...eventContext, is_restored: restoredReceipt, is_retry: retried }, !example && !!draft?.sent && !past && (attempt ?? "receipt"));
   function focusTop() {
     requestAnimationFrame(() => top.current?.scrollIntoView({ block: "start" }));
   }
 
   useEffect(() => {
+    startTime.current = performance.now();
     let active = true;
     async function open() {
       if (example) {
@@ -110,7 +142,8 @@ export default function GuestEditor({
       }
       const [saved, past] = await Promise.all([get<Draft>(key), get<Draft[]>(historyKey)]);
       if (active) {
-        setDraft(saved ?? newDraft());
+        setDraft(saved ? { ...saved, analyticsAttemptId: saved.analyticsAttemptId ?? newId() } : newDraft());
+        setRestoredReceipt(!!saved?.sent);
         setHistory(past ?? []);
       }
     }
@@ -188,8 +221,10 @@ export default function GuestEditor({
   }, [selected?.photo]);
 
   useEffect(() => {
-    setReady(false);
-    if (!selected || !image || !canvas.current || !onPaper) return;
+    if (!selected || !image || !canvas.current || !onPaper) {
+      setRendered(undefined);
+      return;
+    }
     paintCover(canvas.current, {
       photo: image,
       crop: selected.crop,
@@ -200,7 +235,7 @@ export default function GuestEditor({
       names: wedding.names,
       place: wedding.date,
     });
-    setReady(true);
+    setRendered(selected);
   }, [selected, image, onPaper, wedding, title]);
 
   async function store(next: Draft) {
@@ -226,15 +261,16 @@ export default function GuestEditor({
     }catch{setError("Couldn’t adjust this photo. Try again.");}
     finally{setBusy(undefined);}
   }
-  async function choosePhoto(source: File | Story) {
+  async function choosePhoto(source: File | Story, photoSource: "camera" | "library" | "sample") {
     if (!draft) return;
     setError("");
     setBusy("photo");
+    const chosenAt = performance.now();
     try {
       if (source instanceof File) {
         const photo = await preparePhoto(source);
         change({
-          photo,sourcePhoto:undefined,quarterTurns:0,zoom:1,
+          photo,photoSource,sourcePhoto:undefined,quarterTurns:0,zoom:1,
           crop: 50,
           ...(example && draft.headline === example.headline ? { headline: "", caption: "", byline: "" } : {}),
         });
@@ -242,14 +278,16 @@ export default function GuestEditor({
         const result = await fetch(imagePath(source.photo));
         if (!result.ok) throw new Error("Choose another photo.");
         change({
-          photo: await result.blob(),sourcePhoto:undefined,quarterTurns:0,zoom:1,
+          photo: await result.blob(),photoSource,sourcePhoto:undefined,quarterTurns:0,zoom:1,
           crop: source.y,
           headline: source.headline,
           caption: source.caption,
           byline: source.by,
         });
       }
+      track("guest_photo_ready", { ...eventContext, photo_source: photoSource, duration_ms: Math.round(performance.now() - chosenAt), is_replacement: !!draft.photo });
     } catch (e) {
+      track("guest_photo_failed", { ...eventContext, photo_source: photoSource, error_code: "decode_failed" });
       setError((e as Error).message);
     } finally {
       setBusy(undefined);
@@ -259,11 +297,16 @@ export default function GuestEditor({
     if (!draft?.photo || !image || busy || draft.sent) return;
     if (example) {
       change({ sent: true });
+      track("demo_story_sent", { ...eventContext, sample_id: wedding.sample ?? undefined, duration_ms: elapsed() }, { once: attempt ?? "sent" });
       focusTop();
       return;
     }
     setBusy("send");
     setError("");
+    const attemptNumber = ++submitAttempts.current;
+    const isRetry = !!draft.uncertain || attemptNumber > 1;
+    setRetried(isRetry);
+    track("guest_submit_clicked", { ...eventContext, is_retry: isRetry, attempt_number: attemptNumber, has_byline: !!draft.byline.trim() });
     // Preserve the exact submitted version across an ambiguous network failure.
     await store({ ...draft, uncertain: true });
     const form = new FormData();
@@ -280,11 +323,14 @@ export default function GuestEditor({
       }
       const response = await fetch("/api/join/" + token, {
         method: "POST",
+        headers: analyticsHeaders(eventContext, attempt),
         body: form,
         signal: AbortSignal.timeout(30000),
       });
       const result = await response.json();
       if (!response.ok) {
+        track("guest_submit_failed", { ...eventContext, attempt_number: attemptNumber, failure_origin: "server", outcome_known: response.status < 500,
+          error_code: response.status === 404 ? "expired" : response.status === 409 ? (result.error?.includes("paused") ? "paused" : "full") : response.status >= 500 ? "unavailable" : "invalid" });
         if (response.status < 500) change({ uncertain: false });
         if (response.status === 409) setAvailability(result.error?.includes("paused") ? "paused" : "full");
         if (response.status === 404) setAvailability("expired");
@@ -294,6 +340,7 @@ export default function GuestEditor({
       await store({ ...draft, sent: true, uncertain: false });
       focusTop();
     } catch {
+      track("guest_submit_failed", { ...eventContext, attempt_number: attemptNumber, failure_origin: "transport", outcome_known: false, error_code: navigator.onLine ? "network" : "offline" });
       setError("We couldn't confirm delivery. Retry this same story when you're back online.");
     } finally {
       setBusy(undefined);
@@ -316,6 +363,10 @@ export default function GuestEditor({
       setHistory(list);
     }
     setStoryId("");
+    startTime.current = performance.now();
+    submitAttempts.current = 0;
+    setRestoredReceipt(false);
+    setRetried(false);
     setPrinted(false);
     setError("");
     setDraft(next);
@@ -329,7 +380,9 @@ export default function GuestEditor({
         const files = [new File([blob], "guestpaper.png", { type: "image/png" })];
         if (!navigator.canShare({ files })) throw new Error();
         await navigator.share({ files, title });
+        track("guest_cover_share_result", { ...eventContext, outcome: "shared" });
       } catch (e) {
+        track("guest_cover_share_result", { ...eventContext, outcome: (e as Error).name === "AbortError" ? "cancelled" : "failed" });
         if ((e as Error).name !== "AbortError")
           setError("Save the PNG first, then share it from your photos or files.");
       }
@@ -352,16 +405,17 @@ export default function GuestEditor({
         accept="image/jpeg,image/png,image/webp"
         capture={capture}
         disabled={locked}
+        onClick={() => track("guest_photo_picker_opened", { ...eventContext, photo_source: capture ? "camera" : "library" })}
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = "";
-          if (file) void choosePhoto(file);
+          if (file) void choosePhoto(file, capture ? "camera" : "library");
         }}
       />
     </label>
   );
   const readLink = !example && availability !== "expired" && (
-    <Link className="link" href={readerPath(reader) + (storyId ? "#story-" + storyId : "")}>
+    <Link className="link" href={readerPath(reader) + (storyId ? "#story-" + storyId : "")} onClick={() => track("guest_reader_clicked", { ...eventContext, placement: draft?.sent ? "receipt" : "guest" })}>
       {storyId ? "See my published story" : labels.read}
     </Link>
   );
@@ -383,7 +437,11 @@ export default function GuestEditor({
           </section>
         </>
       )}
-      {!example && <label className="guest-language"><span className="sr-only">Guest language</span><select value={language} onChange={e=>setLanguage(e.target.value as Language)}>
+      {!example && <label className="guest-language"><span className="sr-only">Guest language</span><select value={language} onChange={e=>{
+        const next = e.target.value as Language;
+        track("guest_language_changed", { ...eventContext, previous_language: language, ui_language: next });
+        setLanguage(next);
+      }}>
         {Object.entries(languageLabels).map(([key,name])=><option key={key} value={key}>{name}</option>)}
       </select></label>}
       {closed && !draft?.sent && (
@@ -405,7 +463,10 @@ export default function GuestEditor({
                       className="btn red"
                       disabled={!ready}
                       onClick={() =>
-                        downloadCover(canvas.current!, "guestpaper.png", () => setError("Try saving again."))
+                        downloadCover(canvas.current!, "guestpaper.png", () => {
+                          track("guest_cover_download_failed", { ...eventContext, error_code: "export_failed" });
+                          setError("Try saving again.");
+                        }, () => track("guest_cover_download_started", { ...eventContext, ...(!past ? {} : { attempt_id: past.analyticsAttemptId }), before_submission: !selected?.sent, join_state: joinState }))
                       }
                     >
                       {labels.saved}
@@ -416,6 +477,7 @@ export default function GuestEditor({
                       </button>
                     )}
                   </div>
+                  <small className="cover-privacy">{labels.savePrivate}</small>
                 </>
               ) : (
                 image && (
@@ -523,7 +585,10 @@ export default function GuestEditor({
                       <img src={image?.src} alt="" />
                       <strong>{title}</strong>
                     </div>
-                    <button className="btn" onClick={() => setPublished(true)}>
+                    <button className="btn" onClick={() => {
+                      setPublished(true);
+                      track("demo_story_published", { ...eventContext, sample_id: wedding.sample ?? undefined, duration_ms: elapsed() }, { once: attempt ?? "published" });
+                    }}>
                       Approve and publish
                     </button>
                     <button className="link" onClick={() => change({ sent: false })}>
@@ -581,7 +646,10 @@ export default function GuestEditor({
                 {sample && (
                   <div className="guest-samples">
                     {sample.stories.map((story) => (
-                      <button key={story.photo} disabled={locked} onClick={() => choosePhoto(story)}>
+                      <button key={story.photo} disabled={locked} onClick={() => {
+                        track("guest_photo_picker_opened", { ...eventContext, photo_source: "sample" });
+                        void choosePhoto(story, "sample");
+                      }}>
                         <Image src={imagePath(story.photo)} alt="" height={53} width={65} unoptimized />
                         {story.headline}
                       </button>
@@ -643,6 +711,7 @@ export default function GuestEditor({
                   className="link"
                   disabled={!image}
                   onClick={() => {
+                    if (!printed) track("guest_writing_completed", { ...eventContext, has_byline: !!draft.byline.trim(), headline_source: draft.headline.trim() ? "edited" : "default" }, { once: attempt ?? "writing" });
                     setPrinted(!printed);
                     focusTop();
                   }}
@@ -656,7 +725,7 @@ export default function GuestEditor({
                         ? "Try both roles privately on this device. Nothing gets uploaded."
                         : draft.uncertain
                           ? "Your story is locked until we confirm delivery. Retrying won’t send a duplicate."
-                          : "The couple and their helper can edit your words and publish your story on the venue screen, in the PDF and to anyone with the newspaper link."}
+                          : labels.sendForReview}
                     </p>
                     <button className="btn red" disabled={!image || !!busy} onClick={send}>
                       {busy === "send"

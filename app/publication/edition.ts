@@ -3,6 +3,7 @@ import type { ScreenSettings, StoryText } from "../guest/shared";
 export type PublishedStory = StoryText & { id: string; photo: string | null; crop: number };
 
 export type PublishedEdition = ScreenSettings & {
+  analytics?: { room_id: string; wedding_id?: string };
   names: string;
   masthead: string;
   date: string;

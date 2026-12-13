@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { track, useAnalyticsView } from "../analytics/browser";
+import { trackModeration } from "../analytics/moderation";
 import { StoryInbox } from "../guest/inbox";
 import { isUUID, type Inbox, type Moderation } from "../guest/shared";
 import { useInbox } from "../guest/use-inbox";
@@ -20,6 +22,8 @@ export default function Review() {
     return response.json();
   }, [key]);
   const { data, error, refresh } = useInbox(key && !expired ? load : null);
+  const analytics = { mode: "unknown", ...data?.analytics, actor_role: "moderator", surface: "inbox" } as const;
+  useAnalyticsView("moderator_review_opened", analytics, data ? (data.analytics?.room_id ?? "review") : false);
   async function moderate(edit: Moderation) {
     const result = await fetch("/api/demo", {
       method: "PATCH",
@@ -27,7 +31,11 @@ export default function Review() {
       body: JSON.stringify(edit),
     });
     if (result.status === 404) setExpired(true);
-    if (!result.ok) throw new Error("Couldn’t update that story. Close it and refresh the inbox.");
+    if (!result.ok) {
+      track("story_moderation_failed", { ...analytics, story_key: edit.id, error_code: result.status === 409 ? "conflict" : "unavailable" });
+      throw new Error("Couldn’t update that story. Close it and refresh the inbox.");
+    }
+    trackModeration(analytics, edit, data?.stories.find(story => story.id === edit.id));
     await refresh();
   }
   return (

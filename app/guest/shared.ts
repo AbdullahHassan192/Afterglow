@@ -92,6 +92,7 @@ export type ScreenChange = { p_layout: ScreenLayout } | { p_paused: boolean };
 export type Inbox = {
   capacity?: number;
   readerToken: string;
+  analytics?: { room_id: string; wedding_id?: string; mode: "qr_demo" | "live" | "rehearsal" };
   screen: ScreenSettings;
   stories: (Omit<GuestStory, "photo_path"> & { photo?: string })[];
 };
@@ -112,4 +113,5 @@ export type GuestPage = {
   availability: GuestAvailability;
   sample: SampleName | null;
   readerToken: string;
+  analytics?: { room_id: string; wedding_id?: string };
 };

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
+import { track, useAnalyticsView } from "../analytics/browser";
+import { withGuestSource, type AnalyticsContext } from "../analytics/events";
 import { joinPath } from "./shared";
 
 export function InviteCard({
@@ -10,11 +12,13 @@ export function InviteCard({
   names,
   alias,
   weddingId,
+  analytics,
 }: {
   token: string;
   names?: string;
   alias?:string;
   weddingId?:string;
+  analytics?: AnalyticsContext;
   mode: "Demo" | "Rehearsal" | "Wedding Edition";
 }) {
   const [style,setStyle]=useState("press");
@@ -42,15 +46,18 @@ export function InviteCard({
   const [qr, setQr] = useState("");
   const [status, setStatus] = useState("");
   const [loopback, setLoopback] = useState(false);
+  useAnalyticsView("qr_demo_invite_ready", analytics ?? {}, mode === "Demo" && !!qr && (analytics?.room_id ?? false));
 
   useEffect(() => {
     let active = true;
-    const link = new URL(alias?"/w/"+alias:joinPath(token), location.origin);
+    const path = alias ? "/w/" + alias : joinPath(token);
+    const link = new URL(withGuestSource(path, mode === "Demo" ? "demo" : "copied_link"), location.origin);
+    const qrLink = new URL(withGuestSource(path, mode === "Demo" ? "demo" : "table_card"), location.origin);
     setUrl(link.href);
     setLoopback(["localhost", "127.0.0.1", "[::1]"].includes(link.hostname));
     setQr("");
     setStatus("");
-    QRCode.toDataURL(link.href, { width: 1024, margin: 4, errorCorrectionLevel: "M" })
+    QRCode.toDataURL(qrLink.href, { width: 1024, margin: 4, errorCorrectionLevel: "M" })
       .then((data) => {
         if (active) setQr(data);
       })
@@ -60,7 +67,7 @@ export function InviteCard({
     return () => {
       active = false;
     };
-  }, [token,alias]);
+  }, [token, alias, mode]);
 
   return (
     <div className="invite-card">
@@ -80,6 +87,7 @@ export function InviteCard({
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(url);
+                if (analytics) track("invite_action_completed", { ...analytics, action: "copy_guest_link" });
                 setStatus("Guest link copied.");
               } catch {
                 setStatus("Select and copy the guest link above.");
@@ -96,11 +104,16 @@ export function InviteCard({
         </div>
         {qr && (
           <div className="invite-actions">
-            <a download={"guestpaper-" + mode.toLowerCase() + "-qr.png"} className="link" href={qr}>
+            <a download={"guestpaper-" + mode.toLowerCase() + "-qr.png"} className="link" href={qr} onClick={() => {
+              if (analytics) track("invite_action_completed", { ...analytics, action: "download_qr" });
+            }}>
               Download QR image
             </a>
             {names && (
-              <button className="link" onClick={() => window.print()}>
+              <button className="link" onClick={() => {
+                if (analytics) track("invite_action_completed", { ...analytics, action: "open_table_card" });
+                window.print();
+              }}>
                 Print table card
               </button>
             )}

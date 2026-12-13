@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
+import { track } from "../analytics/browser";
+import { newId } from "../guest/shared";
 import { db } from "../studio/supabase";
 import "./preview.css";
 import "./designer.css";
@@ -12,7 +14,12 @@ type Source = { stories?: PrintableStory[] } & (
   | { live?: boolean; weddingId: string; editorToken?: never }
   | { live?: never; weddingId?: never; editorToken: string }
 );
-type Preview = { url: string; name: string; pdf?: PDFDocumentProxy };
+type Preview = { url: string; name: string; exportId: string; requestedAt: number; pdf?: PDFDocumentProxy };
+
+function printAnalytics(weddingId?: string, live?: boolean) {
+  return { actor_role: weddingId ? "host" : "visitor", surface: "print", mode: weddingId ? (live ? "live" : "rehearsal") : "qr_demo",
+    wedding_id: weddingId, edition_type: live ? "full" : "proof" } as const;
+}
 
 export default function Keepsake(source: Source) {
   const [open, setOpen] = useState(false);
@@ -75,10 +82,15 @@ function KeepsakeDialog({ live, weddingId, editorToken, stories = [], close }: S
     const controller = new AbortController();
     let objectUrl: string | undefined;
     let task: ReturnType<(typeof import("pdfjs-dist"))["getDocument"]> | undefined;
+    const exportId = newId();
+    const requestedAt = performance.now();
+    const analytics = { ...printAnalytics(weddingId, live), export_id: exportId };
 
     async function prepare() {
-      const token = editorToken ?? (await db?.auth.getSession())?.data.session?.access_token;
+      const token = await (editorToken ?? db?.auth.getSession().then(({ data }) => data.session?.access_token));
+      if (controller.signal.aborted) return;
       if (!token) throw new Error("Sign in to preview this paper.");
+      track("pdf_generation_requested", { ...analytics, design: options.design });
       const response = await fetch("/api/edition", {
         method: "POST",
         headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
@@ -93,7 +105,7 @@ function KeepsakeDialog({ live, weddingId, editorToken, stories = [], close }: S
       if (controller.signal.aborted) return;
       const filename = response.headers.get("content-disposition")?.match(/filename\*=UTF-8''(.+)$/)?.[1];
       objectUrl = URL.createObjectURL(blob);
-      const file = { url: objectUrl, name: filename ? decodeURIComponent(filename) : "Guestpaper.pdf" };
+      const file = { url: objectUrl, name: filename ? decodeURIComponent(filename) : "Guestpaper.pdf", exportId, requestedAt };
       try {
         const { GlobalWorkerOptions, getDocument } = await import("pdfjs-dist");
         const data = await blob.arrayBuffer();
@@ -103,19 +115,25 @@ function KeepsakeDialog({ live, weddingId, editorToken, stories = [], close }: S
         const pdf = await task.promise;
         if (!controller.signal.aborted) setPreview({ ...file, pdf });
       } catch {
-        if (!controller.signal.aborted) setPreview(file);
+        if (!controller.signal.aborted) {
+          track("pdf_export_failed", { ...analytics, stage: "preview", error_code: "decode_failed" });
+          setPreview(file);
+        }
       }
     }
 
     void prepare().catch((error) => {
-      if (!controller.signal.aborted) setError(error.message || "Couldn't prepare the PDF. Try again.");
+      if (!controller.signal.aborted) {
+        track("pdf_export_failed", { ...analytics, stage: "request", error_code: "export_failed" });
+        setError(error.message || "Couldn't prepare the PDF. Try again.");
+      }
     });
     return () => {
       controller.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       void task?.destroy().catch(() => {});
     };
-  }, [weddingId, editorToken, attempt, options]);
+  }, [weddingId, editorToken, live, attempt, options]);
 
   function goToPage(number: number) {
     setPage(number);
@@ -223,7 +241,9 @@ function KeepsakeDialog({ live, weddingId, editorToken, stories = [], close }: S
                 </button>
               </div>
             )}
-            <a className="btn red" href={preview.url} download={preview.name}>
+            <a className="btn red" href={preview.url} download={preview.name} onClick={() => track("pdf_download_started", {
+              ...printAnalytics(weddingId, live), export_id: preview.exportId, page_count: preview.pdf?.numPages,
+            })}>
               Download the edition
             </a>
             <button type="button" className="link" onClick={refresh}>
@@ -329,7 +349,12 @@ function KeepsakeDialog({ live, weddingId, editorToken, stories = [], close }: S
       {preview ? (
         <div className="keepsake-sheet">
           {preview.pdf ? (
-            <PreviewPage key={page} pdf={preview.pdf} page={page} url={preview.url} />
+            <PreviewPage key={`${preview.exportId}:${page}`} pdf={preview.pdf} page={page} url={preview.url} onResult={rendered => {
+              const analytics = { ...printAnalytics(weddingId, live), export_id: preview.exportId };
+              if (rendered) track("pdf_preview_ready", { ...analytics, page_count: preview.pdf!.numPages,
+                duration_ms: Math.round(performance.now() - preview.requestedAt) }, { once: preview.exportId });
+              else track("pdf_export_failed", { ...analytics, stage: "preview", error_code: "export_failed" }, { once: `${preview.exportId}:${page}` });
+            }} />
           ) : (
             <OpenPreview url={preview.url} />
           )}
@@ -361,10 +386,11 @@ function OpenPreview({ url }: { url: string }) {
   );
 }
 
-function PreviewPage({ pdf, page, url }: { pdf: PDFDocumentProxy; page: number; url: string }) {
+function PreviewPage({ pdf, page, url, onResult }: { pdf: PDFDocumentProxy; page: number; url: string; onResult: (rendered: boolean) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const report = useEffectEvent((rendered: boolean) => onResult(rendered));
 
   useEffect(() => {
     let active = true;
@@ -379,10 +405,16 @@ function PreviewPage({ pdf, page, url }: { pdf: PDFDocumentProxy; page: number; 
         element.height = Math.ceil(viewport.height);
         task = sheet.render({ canvas: element, viewport });
         await task.promise;
-        if (active) setLoaded(true);
+        if (active) {
+          setLoaded(true);
+          report(true);
+        }
       })
       .catch(() => {
-        if (active) setFailed(true);
+        if (active) {
+          setFailed(true);
+          report(false);
+        }
       });
     return () => {
       active = false;

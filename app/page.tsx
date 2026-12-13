@@ -2,7 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { track, useAnalyticsAllowed, useAnalyticsView } from "./analytics/browser";
+import { editionPrice, weddingEdition } from "./checkout/offer";
 import { editions, imagePath } from "./editions";
 import GuestEditor from "./guest/editor";
 import "./home.css";
@@ -92,7 +94,7 @@ const questions = [
   ],
   [
     "Can we collect stories the next day?",
-    "Yes. Keep the guest link open or reopen it later. Each submission counts, even if the same guest sends several stories. Rehearsals allow five test submissions.",
+    "Yes. Keep the guest link open or reopen it later. Each submission counts, even if the same guest sends several stories. Rehearsals allow up to five submissions.",
   ],
   [
     "How long are photos kept?",
@@ -188,7 +190,31 @@ function Walkthrough({ tryStory }: { tryStory: () => void }) {
 export default function Home() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [panel, setPanel] = useState<Panel>();
-  function open(edition = 0, story = 1, room = false) {
+  const home = { actor_role: "visitor", surface: "home", mode: "marketing" } as const;
+  const pricing = useRef<HTMLElement>(null);
+  const measurementAllowed = useAnalyticsAllowed();
+  useAnalyticsView("home_viewed", home, "home");
+  useEffect(() => {
+    if (!measurementAllowed || !pricing.current) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      clearTimeout(timer);
+      if (!entry.isIntersecting) return;
+      timer = setTimeout(() => {
+        if (document.hidden) return;
+        track("edition_offer_viewed", { actor_role: "visitor", surface: "home", mode: "marketing", placement: "pricing",
+          offer_code: weddingEdition.code, payment_mode: "test", amount_minor: weddingEdition.amount, currency: weddingEdition.currency }, { once: "pricing" });
+      }, 1000);
+    }, { threshold: 0.15 });
+    observer.observe(pricing.current);
+    return () => { observer.disconnect(); clearTimeout(timer); };
+  }, [measurementAllowed]);
+  function homeAction(cta: "solo_demo" | "qr_demo" | "create_wedding" | "sign_in" | "price", placement: "nav" | "hero" | "examples" | "walkthrough" | "pricing" | "footer" | "demo") {
+    track("home_cta_clicked", { ...home, cta, placement });
+  }
+  function open(edition = 0, story = 1, room = false, placement: Parameters<typeof homeAction>[1] = "hero") {
+    homeAction(room ? "qr_demo" : "solo_demo", placement);
+    if (placement === "examples") track("sample_issue_opened", { ...home, placement, sample_id: sampleNames[edition] });
     setPanel({ edition, story, room });
     dialog.current?.showModal();
     dialog.current?.scrollTo(0, 0);
@@ -205,8 +231,8 @@ export default function Home() {
           <a className="desktop-nav" href="#pricing">
             Pricing
           </a>
-          <Link href="/studio">My weddings</Link>
-          <Link className="btn" href="/studio/new">
+          <Link href="/studio" onClick={() => homeAction("sign_in", "nav")}>My weddings</Link>
+          <Link className="btn" href="/studio/new" onClick={() => homeAction("create_wedding", "nav")}>
             Create a wedding
           </Link>
         </nav>
@@ -232,7 +258,7 @@ export default function Home() {
             </a>
           </div>
           <p className="price-line">
-            Free to rehearse. <a href="#pricing">$39 once per wedding.</a>
+            Free to rehearse. <a href="#pricing" onClick={() => homeAction("price", "hero")}>{editionPrice} once per wedding.</a>
           </p>
         </div>
         <a
@@ -241,6 +267,7 @@ export default function Home() {
           target="_blank"
           rel="noreferrer"
           aria-label="Open Meher and Ali’s wedding newspaper PDF"
+          onClick={() => track("sample_pdf_opened", { ...home, placement: "hero", sample_id: "lahore" })}
         >
           <FrontPage />
         </a>
@@ -250,7 +277,7 @@ export default function Home() {
           const storyIndex = index === 0 ? 1 : 0;
           const story = edition.stories[storyIndex];
           return (
-            <button key={edition.city} onClick={() => open(index, storyIndex)}>
+            <button key={edition.city} onClick={() => open(index, storyIndex, false, "examples")}>
               <Image src={imagePath(story.photo)} alt="" width={116} height={96} unoptimized />
               <span>
                 <em>
@@ -262,7 +289,7 @@ export default function Home() {
           );
         })}
       </section>
-      <Walkthrough tryStory={() => open()} />
+      <Walkthrough tryStory={() => open(0, 1, false, "walkthrough")} />
       <section className="morning">
         <div className="morning-photo">
           <img
@@ -287,6 +314,7 @@ export default function Home() {
                 target="_blank"
                 rel="noreferrer"
                 href={"/examples/" + sampleNames[i]}
+                onClick={() => track("sample_issue_opened", { ...home, placement: "examples", sample_id: sampleNames[i] })}
               >
                 {e.city} ↗
               </a>
@@ -294,7 +322,7 @@ export default function Home() {
           </div>
         </div>
       </section>
-      <section id="pricing" className="plans">
+      <section ref={pricing} id="pricing" className="plans">
         <div>
           <h2>
             One wedding.
@@ -308,18 +336,18 @@ export default function Home() {
           <strong>Free</strong>
           <ul>
             <li>Custom wedding newspaper</li>
-            <li>5 test submissions</li>
+            <li>Up to 5 guest submissions</li>
             <li>Guest front pages to save</li>
-            <li>Test QR card, screen and PDF proof</li>
+            <li>Rehearsal QR card, venue screen and PDF proof</li>
           </ul>
-          <Link className="btn" href="/studio/new">
+          <Link className="btn" href="/studio/new" onClick={() => homeAction("create_wedding", "pricing")}>
             Start a rehearsal
           </Link>
         </div>
         <div>
           <h3>Wedding Edition</h3>
           <strong>
-            $39 <small>USD once</small>
+            {editionPrice} <small>USD once</small>
           </strong>
           <ul>
             <li>Up to 200 submissions</li>
@@ -327,10 +355,9 @@ export default function Home() {
             <li>Live venue display and online reader</li>
             <li>Full A4 PDF without rehearsal labels</li>
           </ul>
-          <Link className="link" href="/checkout">
+          <Link className="link" href="/checkout" onClick={() => homeAction("price", "pricing")}>
             Preview checkout
           </Link>
-          <p>Purchases aren’t open yet.</p>
         </div>
       </section>
       <section className="answers" id="questions">
@@ -346,10 +373,10 @@ export default function Home() {
       </section>
       <footer className="home-footer">
         <div className="logo">Guestpaper</div>
-        <button className="link" onClick={() => open(0, 1, true)}>
+        <button className="link" onClick={() => open(0, 1, true, "footer")}>
           Try on two devices
         </button>
-        <Link className="btn red" href="/studio/new">
+        <Link className="btn red" href="/studio/new" onClick={() => homeAction("create_wedding", "footer")}>
           Create a wedding
         </Link>
       </footer>
@@ -367,7 +394,7 @@ export default function Home() {
           <div className="panel">
             <div className="sample-bar">
               <strong>{event.couple}</strong>
-              <button className="link" onClick={() => open(panel.edition, panel.story, !panel.room)}>
+              <button className="link" onClick={() => open(panel.edition, panel.story, !panel.room, "demo")}>
                 {panel.room ? "Try a guest story" : "Try on two devices"}
               </button>
               <button className="close" aria-label="Close" onClick={() => dialog.current?.close()}>

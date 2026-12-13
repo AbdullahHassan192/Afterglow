@@ -1,4 +1,5 @@
 import "server-only";
+import { analyticsConfigured } from "../analytics/events";
 
 import { imagePath } from "../editions";
 import { guestDatabase, GuestError } from "../guest/server";
@@ -23,13 +24,21 @@ export async function editionRecord(db: ReturnType<typeof guestDatabase>, token:
   return data as EditionRecord | null;
 }
 
-export async function loadEdition(token: string): Promise<PublishedEdition | null> {
+export async function loadEdition(token: string, initial = false): Promise<PublishedEdition | null> {
   if (!isUUID(token)) return null;
-  const record = await editionRecord(guestDatabase(), token);
+  const db = guestDatabase();
+  const record = await editionRecord(db, token);
   if (!record) return null;
+  let analytics: PublishedEdition["analytics"];
+  if (initial && analyticsConfigured) {
+    try {
+      const { data: room } = await db.from("guest_rooms").select("id,wedding_id").eq("reader_token", token).eq("archived", false).maybeSingle();
+      if (room) analytics = { room_id: room.id, wedding_id: room.wedding_id ?? undefined };
+    } catch { /* A missing measurement context does not block the paper. */ }
+  }
   const { screen_layout, rotation_paused, screen_interval, screen_scene, screen_step, guest_language, join_token: joinToken } = record;
   return { ...describeEdition(record, (id, path) => "/api/paper/" + token + "/photo/" + id +
-    (id === "opening" ? "?v=" + path.split("/").at(-1) : "")), screen_layout, rotation_paused, screen_interval, screen_scene, screen_step, language:guest_language, joinToken, availability: record.availability };
+    (id === "opening" ? "?v=" + path.split("/").at(-1) : "")), screen_layout, rotation_paused, screen_interval, screen_scene, screen_step, language:guest_language, joinToken, availability: record.availability, analytics };
 }
 
 export function describeEdition(record: Pick<EditionRecord, "sample" | "wedding" | "stories" | "capacity">, photo: (id: string, path: string) => string) {
