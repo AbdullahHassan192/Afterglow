@@ -16,7 +16,7 @@ The app is ready for a PostHog Cloud project. Events are off until you enable th
    GUESTPAPER_ANALYTICS_TRAFFIC=internal
    ```
 
-4. Open the homepage and enable **Usage analytics** near the bottom. Try a guest story. Save the cover or send it to the sample inbox and approve it. Open **Activity → Live** in the staging project. Search for `home_viewed`, `solo_demo_started`, `demo_cover_ready` and `demo_story_published`. Repeat on a phone with a two-device sample to check room IDs. [PostHog Activity](https://posthog.com/docs/activity)
+4. Open the homepage and enable **Usage analytics** near the bottom. Open **Try the live demo**, send a photo for review and show it on screen. Open **Activity → Live** in the staging project. Search for `home_viewed`, `solo_demo_started`, `demo_story_sent` and `demo_story_published`. Repeat on a phone with a two-device sample to check room IDs. [PostHog Activity](https://posthog.com/docs/activity)
 5. Repeat in a separate production project when ready. Set `GUESTPAPER_ANALYTICS_ENVIRONMENT=production` and set `GUESTPAPER_ANALYTICS_TRAFFIC=public` on the public deployment. Keep Stripe's test transactions filtered as `payment_mode=test`, including transactions from the public deployment. [Next.js environment variables](https://nextjs.org/docs/app/guides/environment-variables)
 
 ## How it works
@@ -40,29 +40,30 @@ order by oldest;
 
 ## Build the first dashboard
 
-Create **Guestpaper launch** in PostHog. To learn the tools on a small example, create an ordered two-step funnel with `solo_demo_started` and `demo_cover_ready`. Filter both steps to `mode=solo_demo` and use a one-minute conversion window. Break it down by `device_class`. In production filter to `environment=production` and `traffic_type=public`. [PostHog funnels](https://posthog.com/docs/product-analytics/funnels)
+Create **Guestpaper launch** in PostHog. To learn the tools on a small example, create an ordered two-step funnel with `solo_demo_started` and `demo_story_published`. Filter both steps to `mode=solo_demo` and `onboarding_version=live_wall_v1` and use a one-minute conversion window. Break it down by `device_class`. In production filter to `environment=production` and `traffic_type=public`. [PostHog funnels](https://posthog.com/docs/product-analytics/funnels)
 
 Add the queries below as separate SQL Insights to count attempts, drafts and weddings directly. The queries start with real production traffic. Change the two filters to `environment='preview'` and `traffic_type='internal'` when testing in staging. [PostHog SQL](https://posthog.com/docs/sql)
 
-### First demo cover within one minute
+### First demo photo on screen within one minute
 
 ```sql
 WITH attempts AS (
     SELECT
         toString(properties.attempt_id) AS attempt_id,
         countIf(event = 'solo_demo_started') AS starts,
-        countIf(event = 'demo_cover_ready' AND toFloat(properties.duration_ms) <= 60000) AS covers_in_minute
+        countIf(event = 'demo_story_published' AND toFloat(properties.duration_ms) <= 60000) AS photos_in_minute
     FROM events
     WHERE timestamp >= now() - INTERVAL 30 DAY
       AND properties.environment = 'production' AND properties.traffic_type = 'public'
       AND properties.mode = 'solo_demo' AND properties.attempt_id IS NOT NULL
-      AND event IN ('solo_demo_started', 'demo_cover_ready')
+      AND properties.onboarding_version = 'live_wall_v1'
+      AND event IN ('solo_demo_started', 'demo_story_published')
     GROUP BY attempt_id
 )
 SELECT
     countIf(starts > 0) AS started_attempts,
-    countIf(starts > 0 AND covers_in_minute > 0) AS covers_within_one_minute,
-    round(100.0 * covers_within_one_minute / nullIf(started_attempts, 0), 1) AS conversion_pct
+    countIf(starts > 0 AND photos_in_minute > 0) AS photos_within_one_minute,
+    round(100.0 * photos_within_one_minute / nullIf(started_attempts, 0), 1) AS conversion_pct
 FROM attempts
 ```
 

@@ -8,8 +8,8 @@ import AnalyticsPreferences from "./analytics/preferences";
 import { analyticsConfigured } from "./analytics/events";
 
 export const metadata = {
-  title: "Guestpaper — Your wedding makes headlines",
-  description: "Turn photos and stories from your wedding into a newspaper you can keep.",
+  title: "Guestpaper — Your guests’ photos on the big screen",
+  description: "Collect guest photos by QR code, show your favorites on the venue screen and print a wedding newspaper.",
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {

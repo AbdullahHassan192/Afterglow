@@ -220,7 +220,8 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
 
 test("a sample story still opens without a host account", async ({ page }) => {
   await page.goto("/");
-  await page.getByText("Confetti stops traffic on the block").click();
+  await page.getByText("Try the front page editor").click();
+  await page.getByRole("button", { name: "Confetti stops traffic on the block" }).click();
   await page.getByLabel("Headline").waitFor();
   await expect(page.getByLabel("Headline")).toHaveValue("Confetti stops traffic on the block");
   await expect(page.getByRole("button", { name: /Save my front page/ })).toBeEnabled();

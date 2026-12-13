@@ -1,6 +1,6 @@
 # Guestpaper
 
-Collect guest photos and headlines, review them in the inbox, and publish a wedding newspaper for phones, venue screens and print.
+Collect guest photos by QR code, approve them for the venue screen and print a wedding newspaper.
 
 ## Run locally
 
@@ -11,12 +11,12 @@ npm ci
 npm run dev
 ```
 
-Open [Guestpaper](http://127.0.0.1:3000). The personal cover editor, host editor, local drafts and PNG downloads work without Supabase. Demo submissions, account sign-in and remote saves need the settings below.
+Open [Guestpaper](http://127.0.0.1:3000). The live homepage demo, personal cover editor, host editor, local drafts and PNG downloads work without Supabase. Two-device demo rooms, account sign-in and remote saves need the settings below.
 
 ## First visit
 
-- Choose **Try a guest story** or select a photograph from Lahore, Brooklyn or Tuscany. Change the headline and download a 1080 × 1350 front page. Choose **Send to sample inbox**, then **Approve and publish** to try both roles on one device. This walkthrough stays in memory. Closing it discards its changes.
-- Open the folded newspaper or any of the three sample edition links for a two-page A4 PDF. These are generated at build time from the fictional weddings and AI-generated sample photography.
+- Choose **Try the live demo**, pick a photo from Meher and Ali’s wedding, and keep or edit the caption. Choose **Send for review** and then **Show on screen** to see that photo join the wall. The walkthrough stays in the current tab and resets when closed.
+- Choose **See a sample newspaper** from the homepage or the demo to open the A4 PDF. Under **Try the front page editor**, pick a sample from Lahore, Brooklyn or Tuscany to make and download a 1080 × 1350 front page.
 - For a real network test choose **Try on two devices** and **Create sample QR code**. Leave the first tab open, open the guest link on another device and submit a story. Approve it in the original tab. The online newspaper and venue display refresh automatically. A separate editor credential stays in the initiating browser tab. Sample rooms expire after 24 hours. Creating another triggers a batch cleanup of expired rooms.
 
 ## Run a wedding

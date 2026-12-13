@@ -10,7 +10,8 @@ test("sample PDFs, order summary and the guest editor work at phone widths", asy
     expect(response.status()).toBe(200);
     expect((await response.body()).subarray(0, 5).toString()).toBe("%PDF-");
   }
-  await page.getByRole("button", { name: "Try a guest story", exact: true }).click();
+  await page.getByText("Try the front page editor").click();
+  await page.getByRole("button", { name: "Grandma steals the dance floor" }).click();
   await expect(page.getByLabel("Byline")).toHaveValue("Zara");
   await expect(page.getByLabel("Headline")).toHaveValue("Grandma steals the dance floor");
   const save = page.waitForEvent("download");
@@ -25,6 +26,49 @@ test("sample PDFs, order summary and the guest editor work at phone widths", asy
   await expect(page.getByText("Test checkout. You won’t be charged.", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Back to pricing" }).click();
   await expect(page).toHaveURL(/#pricing$/);
+});
+
+test("the live demo moves the selected photo from guest to host to venue screen", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Venue screen preview" }).getByRole("img")).toHaveCount(2);
+  await expect(page.getByRole("link", { name: "See a sample newspaper" })).toHaveAttribute("href", "/api/sample/lahore");
+  const launch = page.getByRole("button", { name: "Try the live demo" });
+  await launch.click();
+  const demo = page.getByRole("dialog");
+  const caption = demo.getByRole("textbox", { name: /Caption/ });
+  await expect(caption).toHaveValue("Grandma steals the dance floor");
+  await demo.getByRole("radio", { name: "The courtyard lights up" }).check();
+  await expect(caption).toHaveValue("The courtyard lights up");
+  await caption.fill("The last dance under the lights");
+  await demo.getByRole("button", { name: "Send for review" }).click();
+  await expect(demo.getByRole("heading", { name: "Sent for review" })).toBeFocused();
+  await expect(demo.getByRole("img", { name: /courtyard/ })).toBeVisible();
+  await expect(demo.getByText("The last dance under the lights")).toBeVisible();
+  await expect(demo.getByRole("region", { name: "Venue screen", exact: true })).toHaveCount(0);
+
+  await demo.getByRole("button", { name: "Show on screen" }).click();
+  const wall = demo.getByRole("region", { name: "Venue screen", exact: true });
+  await expect(demo.getByRole("heading", { name: "Your photo is on screen" })).toBeFocused();
+  await expect(wall.getByRole("img")).toHaveCount(3);
+  const approvedPhoto = wall.getByRole("img", { name: /courtyard/ });
+  await expect(approvedPhoto).toBeVisible();
+  await expect.poll(() => approvedPhoto.evaluate((photo: HTMLImageElement) => photo.naturalWidth)).toBeGreaterThan(0);
+  await expect(wall.getByText("The last dance under the lights")).toBeVisible();
+  await expect(demo.getByRole("link", { name: "See a sample newspaper" })).toHaveAttribute("href", "/api/sample/lahore");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+  await demo.getByRole("button", { name: "Try another photo" }).click();
+  await expect(demo.getByRole("heading", { name: "Share a photo" })).toBeFocused();
+  await caption.clear();
+  await demo.getByRole("button", { name: "Send for review" }).click();
+  await demo.getByRole("button", { name: "Show on screen" }).click();
+  await expect(wall.getByRole("img", { name: /dance floor/ })).toBeVisible();
+  await expect(wall.getByText("Grandma steals the dance floor")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(launch).toBeFocused();
+  await launch.click();
+  await expect(caption).toHaveValue("Grandma steals the dance floor");
 });
 
 test("a lost receipt retries once, preserves a cover and stops soliciting stories at capacity", async ({

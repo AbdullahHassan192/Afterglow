@@ -115,19 +115,22 @@ test.describe("manual PostHog delivery", () => {
     const browserRequests: string[] = [];
     page.on("request", request => { if (request.url().endsWith("/api/analytics")) browserRequests.push(request.url()); });
     await page.goto("/", { waitUntil: "networkidle" });
-    const demo = page.getByRole("button", { name: "Try a guest story", exact: true });
-    await demo.first().click();
-    await expect(page.getByRole("button", { name: "Save my front page" })).toBeEnabled();
+    const demo = page.getByRole("button", { name: "Try the live demo", exact: true });
+    await demo.click();
+    await expect(page.getByRole("button", { name: "Send for review" })).toBeEnabled();
     expect(browserRequests).toHaveLength(0);
     await page.keyboard.press("Escape");
     await optIn(page);
-    await demo.first().click();
-    await page.getByRole("button", { name: "Send to sample inbox" }).click();
-    await page.getByRole("button", { name: "Approve and publish" }).click();
+    await demo.click();
+    await page.getByRole("textbox", { name: /Caption/ }).fill("Private note from the dance floor");
+    await page.getByRole("button", { name: "Send for review" }).click();
+    await page.getByRole("button", { name: "Show on screen" }).click();
     await expect.poll(() => received.map(event => event.event)).toEqual(expect.arrayContaining([
-      "home_viewed", "home_cta_clicked", "solo_demo_started", "demo_cover_ready", "demo_story_sent", "demo_story_published",
+      "home_viewed", "home_cta_clicked", "solo_demo_started", "demo_story_sent", "demo_story_published",
     ]));
-    expect(new Set(received.filter(event => event.properties.mode === "solo_demo").map(event => event.properties.attempt_id)).size).toBe(1);
+    const soloEvents = received.filter(event => event.properties.mode === "solo_demo");
+    expect(new Set(soloEvents.map(event => event.properties.attempt_id)).size).toBe(1);
+    expect(soloEvents.every(event => event.properties.onboarding_version === "live_wall_v1")).toBe(true);
     const result = await page.evaluate(async () => fetch("/api/analytics", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
         event: "home_viewed", browser_id: crypto.randomUUID(), properties: { headline: "Private note", actor_role: "visitor",
@@ -139,8 +142,8 @@ test.describe("manual PostHog delivery", () => {
     await page.keyboard.press("Escape");
     await page.getByRole("checkbox", { name: "Share usage events with PostHog" }).uncheck();
     const before = browserRequests.length;
-    await demo.first().click();
-    await expect(page.getByRole("button", { name: "Save my front page" })).toBeEnabled();
+    await demo.click();
+    await expect(page.getByRole("button", { name: "Send for review" })).toBeEnabled();
     expect(browserRequests).toHaveLength(before);
   });
 
