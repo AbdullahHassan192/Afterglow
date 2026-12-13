@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Keepsake from "../keepsake/preview";
 import { InviteCard } from "./invite";
 import { ScreenControls, StoryInbox } from "./inbox";
@@ -14,6 +14,13 @@ export default function DemoInvite({ sample }: { sample: SampleName }) {
   const [room, setRoom] = useState<DemoLink>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(()=>{
+    try {
+      const cached=JSON.parse(sessionStorage.getItem(key) || "null") as DemoLink | null;
+      if(cached && Date.parse(cached.expiresAt)>Date.now())setRoom(cached);
+    } catch {}
+  },[key]);
 
   const load = useCallback(async (activeRoom: DemoLink): Promise<Inbox> => {
     const res = await fetch("/api/demo", { headers: { Authorization: "Bearer " + activeRoom.editorToken } });
@@ -55,9 +62,14 @@ export default function DemoInvite({ sample }: { sample: SampleName }) {
     {!room ? <>
       <p>Send a sample story, approve it in the inbox, and see it on the venue screen.</p>
       <button type="button" className="btn red demo-start" disabled={busy} onClick={() => void start()}>
-        {busy ? "Creating your demo link…" : "Start guest demo"}
+        {busy ? "Creating your demo link…" : "Create sample QR code"}
       </button>
     </> : <DemoDesk key={room.editorToken} room={room} load={load} />}
+    {room && <button className="link justify-self-start" onClick={()=>{
+      if(!confirm("Start a separate sample room? The old links will still work until they expire, but you’ll leave that inbox."))return;
+      try { sessionStorage.removeItem(key); } catch {}
+      setRoom(undefined);
+    }}>Start a fresh sample</button>}
     {error && <p role="alert">{error}</p>}
   </section>;
 }
@@ -82,7 +94,7 @@ function DemoDesk({ room, load }: { room: DemoLink; load: (room: DemoLink) => Pr
 
   return <div className="demo-desk">
     <div>
-      <p>Open the guest page here or scan the code with your phone. This demo lasts 24 hours.</p>
+      <p>Scan with a phone or open the guest page in a new tab. This sample room expires after 24 hours.</p>
       <InviteCard token={room.joinToken} mode="Demo" />
       {data && <ScreenControls inbox={data} update={settings => update("p_layout" in settings
         ? { action: "layout", layout: settings.p_layout }

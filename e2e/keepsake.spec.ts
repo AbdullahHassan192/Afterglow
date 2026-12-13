@@ -7,8 +7,8 @@ test("a demo editor can preview and download an A4 keepsake page by page", async
   test.setTimeout(75000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Try the demo" }).click();
-  await page.getByRole("button", { name: "Start guest demo" }).click();
+  await page.getByRole("button", { name: "Try on two devices" }).click();
+  await page.getByRole("button", { name: "Create sample QR code" }).click();
   const guest = page.getByLabel("Guest link", { exact: true });
   await expect(guest).toHaveValue(/^https?:.*\/join\//);
   const join = await guest.inputValue();

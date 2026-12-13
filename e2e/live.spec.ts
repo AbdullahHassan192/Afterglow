@@ -8,8 +8,8 @@ test("a phone submission reaches the reader and projector only after approval", 
   const projector = await browser.newContext({ viewport: { width: 1536, height: 864 } });
   try {
     await page.goto("/");
-    await page.getByRole("button", { name: "Try the demo" }).click();
-    await page.getByRole("button", { name: "Start guest demo" }).click();
+    await page.getByRole("button", { name: "Try on two devices" }).click();
+    await page.getByRole("button", { name: "Create sample QR code" }).click();
     const guestLink = page.getByLabel("Guest link", { exact: true });
     await expect(guestLink).toHaveValue(/^https?:.*\/join\//);
     const join = await guestLink.inputValue();

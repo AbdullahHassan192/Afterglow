@@ -4,9 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { editions, imagePath } from "./editions";
-import CoverStudio from "./cover-studio";
+import GuestEditor from "./guest/editor";
+import "./home.css";
+import "./guest/guest.css";
 import DemoInvite from "./guest/demo-invite";
-import { sampleNames } from "./guest/shared";
+import { sampleNames, samplePublication } from "./guest/shared";
 import "./guest/invite.css";
 
 function Seal() {
@@ -47,78 +49,140 @@ function FrontPage() {
   </div>;
 }
 
-type Panel = { kind: "pricing" | "how" | "demo"; edition: number; story: number };
+const questions = [
+  ["Do guests need an account?", "No. They scan a QR code or open your link in a browser. They can save a front page without sending their photo."],
+  ["Who can see the photos?", "Only the couple and their chosen reviewer see submissions before approval. Approved stories can appear on the venue screen, in the PDF and for anyone who has the newspaper link. Keep links in your wedding group."],
+  ["Can a friend run the screen?", "You can give a friend a private review link to edit and approve stories. You control the layout and can revoke access at any time. A projector is optional."],
+  ["What if the Wi-Fi drops?", "Guests with the editor open can keep working on their cover. If a send fails, reconnect and retry from the same browser. An open screen keeps its last edition while it reconnects."],
+  ["Can we collect stories the next day?", "Yes. Keep the guest link open or reopen it later. Each submission counts, even if the same guest sends several stories. Rehearsals allow five test submissions."],
+  ["How long are photos kept?", "Sample rooms expire after 24 hours. Saved rehearsals stay in your account until you reset or delete them. To remove a submitted photo, ask the couple to archive and delete the story. Copies already downloaded stay with their recipients."],
+  ["Do you send printed copies?", "You download an A4 PDF to print at home or take to a print shop. Printing and delivery are separate."],
+];
+type Panel={edition:number; story:number; room:boolean};
 
-export default function Home() {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [panel, setPanel] = useState<Panel | null>(null);
-  function open(kind: Panel["kind"], edition = 0, story = 0) {
-    setPanel({ kind, edition, story });
+function Walkthrough({tryStory}:{tryStory:()=>void}) {
+  const [stage,setStage]=useState(0);
+  const [single,setSingle]=useState(false);
+  const steps=[
+    ["A front page for every guest","A scan opens the camera or photo library. Guests can save their own cover straight away, even if they keep the photo private."],
+    ["You choose what goes public","Read the story, fix a typo or give a trusted friend the review link. Only approved stories reach your guests."],
+    ["The room sees the story","Show one photograph at a time or a whole front page. Guests can also read along on their phones."],
+  ];
+  const [lead,story]=editions[0].stories;
+  return <section className="tour" id="how">
+    <div className="tour-steps">
+      <h2>How it works</h2>
+      {steps.map(([heading,copy],i)=><button key={heading} aria-pressed={stage===i} onClick={()=>setStage(i)}>
+        <span>{i+1}</span><strong>{heading}</strong>{stage===i && <p>{copy}</p>}
+      </button>)}
+      <button className="link" onClick={tryStory}>Try this story yourself</button>
+    </div>
+    <div className="tour-scene">
+      {stage===0 ? <div className="field-print">
+        <img src={imagePath(story.photo)} alt="Grandma and the best man dancing"/>
+        <div className="small-page"><b>The Wedding Times</b><small>Lahore, 12 December 2026</small>
+          <img src={imagePath(story.photo)} alt=""/><strong>{story.headline}</strong><p>{story.caption}</p><i>By Zara</i>
+        </div>
+      </div> : stage===1 ? <div className="tour-review">
+        <small>Waiting for review</small>
+        <img src={imagePath(story.photo)} alt="Grandma teaching the best man to dance"/><h3>{story.headline}</h3>
+        <p>{story.caption}</p><i>By Zara</i>
+        <button className="btn red" onClick={()=>setStage(2)}>Approve this example</button>
+      </div> : <div className="tour-projection">
+        <div className="little-screen">
+          <b>The Wedding Times</b>
+          <div className={single?"one":"several"}>{(single?[story]:[story,lead]).map(s=><article key={s.photo}>
+            <img src={imagePath(s.photo)} alt=""/><strong>{s.headline}</strong></article>)}</div>
+        </div>
+        <button className="link" onClick={()=>setSingle(!single)}>{single?"Show multiple stories":"Show a single story"}</button>
+      </div>}
+    </div>
+  </section>;
+}
+
+export default function Home(){
+  const dialog=useRef<HTMLDialogElement>(null);
+  const [panel,setPanel]=useState<Panel>();
+  function open(edition=0,story=1,room=false){
+    setPanel({edition,story,room});
     dialog.current?.showModal();
+    dialog.current?.scrollTo(0,0);
   }
-  return <main className="shell">
+  const event=editions[panel?.edition??0];
+  return <main className="shell landing">
     <header className="nav flex items-center justify-between">
       <div className="logo">Guestpaper</div>
       <nav className="flex items-center">
-        <button onClick={() => open("how")}>How it works</button>
-        <button onClick={() => open("pricing")}>Pricing</button>
-        <Link className="account-link" href="/studio">My papers</Link>
-        <Link className="btn" href="/studio/new">Create your paper <span aria-hidden="true">↗</span></Link>
+        <a className="desktop-nav" href="#how">How it works</a>
+        <a className="desktop-nav" href="#pricing">Pricing</a>
+        <Link href="/studio">My weddings</Link>
+        <Link className="btn" href="/studio/new">Create a wedding</Link>
       </nav>
     </header>
     <section className="hero">
       <div className="intro">
-        <p className="kicker">The wedding newspaper</p>
-        <h1>Your wedding<br />makes headlines.</h1>
-        <p className="summary">Guests send photos and headlines for a live wedding newspaper and a printed edition you can keep.</p>
+        <p className="kicker">A newspaper written by your guests</p>
+        <h1>Your wedding<br/>makes headlines.</h1>
+        <p className="summary">Guests scan a QR code and turn a photo into their own front page. You choose which stories go on screen and into the newspaper you keep.</p>
         <div className="flex items-center gap-7 actions">
-          <button className="btn red" onClick={() => open("demo")}>Try the demo <span aria-hidden="true">→</span></button>
-          <button className="link" onClick={() => open("pricing")}>Pricing · $39</button>
+          <button className="btn red" onClick={()=>open()}>Try a guest story</button>
+          <a className="link" href="#how">How it works</a>
         </div>
+        <p className="price-line">Free to rehearse. <a href="#pricing">$39 once per wedding.</a></p>
       </div>
-      <button className="feature" onClick={() => open("demo")} aria-label="Preview Meher and Ali’s wedding cover">
-        <FrontPage />
-      </button>
+      <a className="feature" href="/api/sample/lahore" target="_blank" rel="noreferrer" aria-label="Open Meher and Ali’s wedding newspaper PDF">
+        <FrontPage/>
+      </a>
     </section>
-    <section className="examples" aria-label="Try a story from another wedding">
-      {editions.map((edition, index) => {
-        const storyIndex = index === 0 ? 1 : 0;
-        const story = edition.stories[storyIndex];
-        return <button key={edition.city} onClick={() => open("demo", index, storyIndex)}>
-          <Image src={imagePath(story.photo)} alt="" width={116} height={96} unoptimized />
+    <section className="examples" aria-label="Make a front page from a sample wedding">
+      {editions.map((edition,index)=>{
+        const storyIndex=index===0?1:0;
+        const story=edition.stories[storyIndex];
+        return <button key={edition.city} onClick={()=>open(index,storyIndex)}>
+          <Image src={imagePath(story.photo)} alt="" width={116} height={96} unoptimized/>
           <span><em>{edition.city} · {edition.couple}</em><strong>{story.headline}</strong></span>
         </button>;
       })}
     </section>
-    <button className="link mobile-how" onClick={() => open("how")}>How it works</button>
-    <dialog ref={dialog} aria-labelledby="panel-title" onClose={event => {
-      if (event.target === dialog.current) setPanel(null);
-    }}
-      onClick={e => { if (e.target === dialog.current) dialog.current.close(); }}>
-      <div className="panel">
-        <button className="close" aria-label="Close" onClick={() => dialog.current?.close()}>×</button>
-        {panel && (panel.kind === "pricing" || panel.kind === "how" ?
-          <div className="details">
-            <div className="logo">Guestpaper</div>
-            <h2 id="panel-title">{panel.kind === "pricing" ? "$39 per wedding" : "How it works"}</h2>
-            {panel.kind === "pricing" ?
-              <p>Making a personal front page is free. The planned $39 wedding edition will include a guest QR code, up to 200 stories, a live screen and a print-ready PDF. This preview takes no payment.</p> :
-              <p>Guests send a photo and headline to the couple. Approved stories appear on the venue screen and in the paper guests can read on their phones. Try the demo to send and publish a story.</p>}
-            <button className="btn red" onClick={() => open("demo")}>Try the demo →</button>
-          </div> :
-          <div className="demo-workspace">
-            <header className="demo-heading">
-              <h2 id="panel-title">{editions[panel.edition].couple}</h2>
-              <p>{editions[panel.edition].city} · {editions[panel.edition].date}</p>
-            </header>
-            <DemoInvite key={panel.edition} sample={sampleNames[panel.edition]} />
-            <details className="demo-cover">
-              <summary>Try a personal cover</summary>
-              <CoverStudio initial={panel} headingId="demo-cover-title" />
-            </details>
-          </div>
-        )}
+    <Walkthrough tryStory={()=>open()}/>
+    <section className="morning">
+      <div className="morning-photo">
+        <img loading="lazy" src={imagePath("toast")} alt="Three generations raising their glasses under the olive trees"/>
+        <p>A toast under the olive trees, photographed by Elena</p>
       </div>
+      <div>
+        <h2>The stories you missed, ready to print.</h2>
+        <p>Send the link around once more over breakfast. Pick a lead story, check each page and download your wedding newspaper as an A4 PDF.</p>
+        <h3>Read a sample edition</h3>
+        <div className="issue-links">{editions.map((e,i)=><a key={e.city} className="link" target="_blank" rel="noreferrer" href={"/api/sample/"+sampleNames[i]}>{e.city} ↗</a>)}</div>
+      </div>
+    </section>
+    <section id="pricing" className="plans">
+      <div><h2>One wedding.<br/>One price.</h2><p>Guests always take part for free.</p></div>
+      <div><h3>Rehearsal</h3><strong>Free</strong><ul><li>Custom wedding newspaper</li><li>5 test submissions</li><li>Guest front pages to save</li><li>Test QR card, screen and PDF proof</li></ul>
+        <Link className="btn" href="/studio/new">Start a rehearsal</Link></div>
+      <div><h3>Wedding Edition</h3><strong>$39 <small>USD once</small></strong><ul><li>Up to 200 submissions</li><li>Guest QR and printable table cards</li><li>Live venue display and online reader</li><li>Full A4 PDF without rehearsal labels</li></ul>
+        <Link className="link" href="/checkout">Preview checkout</Link>
+        <p>Purchases aren’t open yet.</p></div>
+    </section>
+    <section className="answers" id="questions"><h2>Good to know</h2><div>
+      {questions.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}
+    </div></section>
+    <footer className="home-footer"><div className="logo">Guestpaper</div>
+      <button className="link" onClick={()=>open(0,1,true)}>Try on two devices</button>
+      <Link className="btn red" href="/studio/new">Create a wedding</Link>
+    </footer>
+    <dialog ref={dialog} aria-label="Try a sample wedding" onClose={e=>{if(e.target===dialog.current)setPanel(undefined);}}
+      onClick={e=>{if(e.target===dialog.current)dialog.current.close();}}>
+      {panel && <div className="panel">
+        <div className="sample-bar"><strong>{event.couple}</strong>
+          <button className="link" onClick={()=>open(panel.edition,panel.story,!panel.room)}>{panel.room?"Try a guest story":"Try on two devices"}</button>
+          <button className="close" aria-label="Close" onClick={()=>dialog.current?.close()}>×</button>
+        </div>
+        {panel.room ? <DemoInvite key={event.city} sample={sampleNames[panel.edition]}/> :
+          <GuestEditor key={event.city} token="" example={event.stories[panel.story]} wedding={{names:event.couple,
+            publication:samplePublication(event.city),date:event.date,availability:"open",sample:sampleNames[panel.edition],readerToken:""}}/>}
+      </div>}
     </dialog>
   </main>;
 }

@@ -4,7 +4,8 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { editorRoom, guestDatabase, GuestError } from "../guest/server";
-import { guestPhotoBucket, isUUID } from "../guest/shared";
+import { imagePath } from "../editions";
+import { guestPhotoBucket, isUUID, sampleEdition, samplePublication, type SampleName } from "../guest/shared";
 import { describeEdition, editionRecord } from "../publication/server";
 import type { PublishedStory } from "../publication/edition";
 import { coverPhotoHeight, insidePhotoHeight, insidePhotoWidth, paginateEdition, printWidth } from "./pagination";
@@ -37,14 +38,15 @@ async function loadContent(db: Database, credential: string, input: unknown) {
   return describeEdition(record ?? { sample: null, wedding, stories: [] }, (_id, photo) => photo);
 }
 
-async function readPhoto(db: Database, id: string, photo: string) {
+async function readPhoto(db: Database | null, id: string, photo: string) {
   if (photo.startsWith("/weddings/")) return readFile(path.join(process.cwd(), "public", photo));
+  if (!db) throw new Error("Missing photo.");
   const { data, error } = await db.storage.from(id === "opening" ? "wedding-covers" : guestPhotoBucket).download(photo);
   if (error) throw error;
   return Buffer.from(await data.arrayBuffer());
 }
 
-async function printPhoto(db: Database, { photo, crop, id }: PublishedStory, width: number, height: number) {
+async function printPhoto(db: Database | null, { photo, crop, id }: PublishedStory, width: number, height: number) {
   if (!photo) return null;
   const bytes = await readPhoto(db, id, photo);
   const source = sharp(bytes, { limitInputPixels: 24_000_000 });
@@ -59,7 +61,19 @@ async function printPhoto(db: Database, { photo, crop, id }: PublishedStory, wid
 
 export async function loadPrintEdition(credential: string, input: unknown) {
   const db = guestDatabase();
-  const { opening, stories, ...issue } = await loadContent(db, credential, input);
+  return renderIssue(db,await loadContent(db, credential, input));
+}
+
+export function samplePrintEdition(sample: SampleName) {
+  const wedding = sampleEdition(sample);
+  const [opening,...stories] = wedding.stories.map(s=>({
+    id:s.photo,photo:imagePath(s.photo),crop:s.y,headline:s.headline,caption:s.caption,byline:s.by,
+  }));
+  return renderIssue(null,{names:wedding.couple,venue:wedding.city,masthead:samplePublication(wedding.city),
+    date:wedding.date,editorNote:"",mode:"Demo wedding",stories:[opening,...stories],opening:null});
+}
+
+async function renderIssue(db: Database | null, {opening,stories,...issue}: import("./pagination").EditionContent) {
   const layout = paginateEdition({ ...issue, opening, stories });
 
   async function withPhoto(story: PublishedStory, pointsWide: number, imageHeight: number): Promise<PrintStory> {

@@ -1,0 +1,8 @@
+.order {width:min(560px,92%); margin:5vh auto; container-type:inline-size}
+.order .logo {display:block; font-size:44px; text-align:center; margin-bottom:30px}
+.order-sheet {background:var(--paper); padding:7cqw; box-shadow:0 8px 33px #34281119; border-top:5px double}
+.order h1 {font-size:10.4cqw; margin:15px 0}
+.order-sheet p:first-child {color:var(--red);font-weight:600}
+.order-sheet ul {margin:22px 0; padding-left:20px; list-style:disc; line-height:1.8}
+.order-sheet div {display:flex; justify-content:space-between; border-block:1px solid; margin:25px 0; padding:18px 0; font:24px/1.2 var(--serif)}
+.order .btn {width:100%;margin-top:22px}
