@@ -61,8 +61,9 @@ export type GuestStory = {
 
 export const guestStoryColumns = "id,headline,caption,byline,created_at,status,photo_path,revision,featured,crop";
 
-export const screenLayouts = { single: "Single story", broadsheet: "Multi-story broadsheet" } as const;
+export const screenLayouts = { single: "Single story", broadsheet: "Multi-story broadsheet", cinema:"Cinema", album:"Wedding album",gallery:"Photo gallery" } as const;
 export type ScreenLayout = keyof typeof screenLayouts;
+export const rotatesOne=(layout:ScreenLayout)=>layout==="single"||layout==="cinema"||layout==="album";
 export type ScreenSettings = Pick<GuestRoom, "screen_layout" | "rotation_paused">;
 
 export type StoryText = Pick<GuestStory, "headline" | "caption" | "byline">;

@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import {
   readerPath,
   rehearsalLimit,
-  screenLayouts,
+  screenLayouts, rotatesOne,
   screenPath,
   storyTextLimits,
   type Inbox,
@@ -395,17 +395,18 @@ export function ScreenControls({
       <fieldset disabled={!!pending}>
         <legend className="sr-only">Venue screen layout</legend>
         {Object.entries(screenLayouts).map(([value, label]) => (
-          <label key={value}>
+          <label key={value} className={"layout-picker pick-"+value}>
             <input
               type="radio"
               name={layoutGroup}
               checked={layout === value}
               onChange={() => void change({ p_layout: value as keyof typeof screenLayouts })}
             />{" "}
-            {label}
+            <span className="layout-sketch" aria-hidden="true"><i/><i/><i/></span>
+            <span>{label}<small>{({single:"One photograph beside its story",broadsheet:"Lead story and rotating columns",cinema:"Dark screen with a headline overlay",album:"Framed print and an italic caption",gallery:"A rotating wall of guest photos"} as Record<string,string>)[value]}</small></span>
           </label>
         ))}
-        {layout === "single" && (
+        {rotatesOne(layout) && (
           <button type="button" className="link" onClick={() => void change({ p_paused: !paused })}>
             {paused ? "Resume rotation" : "Pause rotation"}
           </button>

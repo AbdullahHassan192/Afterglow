@@ -5,7 +5,7 @@ import sharp from "sharp";
 import { couple, dateLine, title } from "../studio/wedding";
 import {
   guestPhotoBucket, guestStoryColumns, isUUID, photoBytes, rehearsalLimit, sampleEdition,
-  moderationParams, samplePublication, storyTextLimits,
+  screenLayouts, moderationParams, samplePublication, storyTextLimits,
   type GuestAvailability, type GuestPage, type GuestRoom, type GuestStory, type Inbox, type Moderation, type SampleName,
 } from "./shared";
 
@@ -120,7 +120,7 @@ export async function updateDemo(editorToken: string, input: unknown) {
   const invalid = new GuestError("Check your changes and try again.", 400);
   if (!input || typeof input !== "object" || !("action" in input)) throw invalid;
   if (!room.sample && ["layout","rotation"].includes(String(input.action))) throw invalid;
-  if (input.action === "layout" && "layout" in input && (input.layout === "single" || input.layout === "broadsheet")) {
+  if (input.action === "layout" && "layout" in input && typeof input.layout==="string" && Object.hasOwn(screenLayouts,input.layout)) {
     const { error } = await db.rpc("set_guest_screen", { p_room: room.id, p_layout: input.layout, p_editor: editorToken });
     if (error) throw error;
     return;

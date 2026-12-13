@@ -3,7 +3,7 @@
 import Link from "next/link";
 import QRCode from "qrcode";
 import { useEffect, useRef, useState } from "react";
-import { joinPath, readerPath } from "../guest/shared";
+import { joinPath, readerPath, rotatesOne } from "../guest/shared";
 import type { PublishedEdition, PublishedStory } from "./edition";
 import { useEdition } from "./use-edition";
 
@@ -291,7 +291,8 @@ function VenueScreen({
   const [slide, setSlide] = useState(false);
   const [shown, setShown] = useState(lead?.id);
   const [group, setGroup] = useState(0);
-  const single = edition.screen_layout === "single";
+  const single = rotatesOne(edition.screen_layout);
+  const gallery=edition.screen_layout==="gallery";
   const paused = held || edition.rotation_paused || reconnecting || slide;
   const index = Math.max(
     0,
@@ -358,7 +359,7 @@ function VenueScreen({
   }, [edition, shown, group, slide]);
 
   return (
-    <main ref={screen} className={"live-edition venue-screen venue-" + edition.screen_layout}>
+    <main ref={screen} className={"live-edition venue-screen venue-" + edition.screen_layout+(single?" venue-single":" venue-broadsheet")}>
       <Masthead edition={edition} reconnecting={reconnecting} />
       <div className={"screen-body" + (slide ? " join-slide" : "")}>
         {slide ? (
@@ -372,6 +373,10 @@ function VenueScreen({
           </div>
         ) : !lead ? (
           <FirstEdition edition={edition} />
+        ) : gallery && support.length ? (
+          <div className="photo-wall">
+            {[lead,...support.slice(start,start+3)].map(s=><StoryArticle key={s.id} story={s}/>)}
+          </div>
         ) : single ? (
           <StoryArticle key={current.id} story={current} />
         ) : (

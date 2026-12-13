@@ -86,3 +86,18 @@
   .invite-card { grid-template-columns: 1fr; gap: 10px; }
   .invite-link { width: 100%; }
 }
+
+.screen-controls fieldset label.layout-picker {width:100%;padding:9px 5px;gap:10px;border-bottom:1px solid #25201626;cursor:pointer;font-weight:600}
+.layout-picker:has(:checked){background:#ac2c2709;color:var(--red)}
+.layout-picker small {display:block;color:#565b59;font-size:13px;font-weight:400;line-height:1.3}
+.layout-sketch {display:grid;flex:none;grid-template-columns:1.3fr 1fr;gap:3px;width:67px;height:43px;border:1px solid #45372940;padding:5px;color:#706755;background:#fffaf1}
+.layout-sketch i:first-child {background:#a29989;grid-row:span 2}
+.layout-sketch i+i {background:repeating-linear-gradient(currentColor 0 2px,transparent 2px 5px)}
+.pick-broadsheet i:first-child {grid-row:auto;grid-column:span 2}
+.pick-cinema .layout-sketch {background:#161922;color:white;grid-template-columns:1fr}
+.pick-cinema i:first-child {background:#454954}
+.pick-album .layout-sketch {background:#e5ebdf}
+.pick-album i:first-child {grid-column:2;transform:rotate(6deg);border:3px solid white}
+.pick-gallery .layout-sketch {grid-template-columns:1fr 1fr}
+.pick-gallery .layout-sketch i {background:#965d50}
+.pick-gallery i:first-child{background:#635049}

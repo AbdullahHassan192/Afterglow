@@ -23,7 +23,7 @@ test("venue text fits, paused stories hold and a full room points to the reader"
     await response;
   };
   await refresh();
-  for (const layout of ["broadsheet", "single"]) {
+  for (const layout of ["broadsheet", "gallery", "album", "cinema", "single"]) {
     edition.screen_layout = layout;
     await refresh();
     await expect(page.locator(".venue-" + layout + " #story-0")).toBeVisible();
