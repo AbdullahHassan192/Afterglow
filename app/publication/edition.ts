@@ -7,7 +7,7 @@ export type PublishedEdition = ScreenSettings & {
   masthead: string;
   date: string;
   venue: string;
-  mode: "Demo wedding" | "Rehearsal";
+  mode: "Demo wedding" | "Rehearsal" | "Wedding Edition";
   editorNote: string;
   availability: import("../guest/shared").GuestAvailability;
   joinToken: string;

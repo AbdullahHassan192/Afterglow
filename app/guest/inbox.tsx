@@ -9,7 +9,8 @@ const filters = ["Pending", "Published", "Archived"] as const;
 const statuses = { pending: "Pending", approved: "Published", declined: "Declined", removed: "Removed" };
 const messages = { pin: "Lead story pinned.", unpin: "Newest story leads again.", restore: "Story returned to pending.", save: "Changes saved.", approve: "Story published.", decline: "Story declined.", remove: "Story removed." };
 
-export function StoryInbox({ stories, refresh, moderate, erase }: {
+export function StoryInbox({ stories, refresh, moderate, erase, capacity=rehearsalLimit }: {
+  capacity?: number;
   stories: Story[];
   erase?: (id:string)=>Promise<void>;
   refresh: () => Promise<void>;
@@ -33,7 +34,7 @@ export function StoryInbox({ stories, refresh, moderate, erase }: {
       <h3 tabIndex={-1} ref={heading}>Inbox</h3>
       <button type="button" className="link" onClick={() => void refresh()}>Refresh</button>
     </div>
-    <p className="invite-count">{Math.max(0,rehearsalLimit-stories.length)} of {rehearsalLimit} test submissions remaining</p>
+    <p className="invite-count">{Math.max(0,capacity-stories.length)} of {capacity} {capacity===5?"test ":""}submissions remaining</p>
     {queue.length>1 && filter==="Pending" && <button className="btn red queue-start" onClick={()=>setSelected(queue[0])}>Review {queue.length} stories</button>}
     <div className="inbox-filters" role="group" aria-label="Filter stories">
       {filters.map(item => <button type="button" key={item} aria-pressed={filter === item} onClick={() => setFilter(item)}>

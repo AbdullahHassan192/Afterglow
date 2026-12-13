@@ -57,7 +57,7 @@ function Papers({ email,owner }: { email?: string; owner:string }) {
       return <article key={w.id} className="issue">
         {w.thumbnail?<img src={w.thumbnail} alt=""/>:<div className="issue-initial">{w.partner_one[0]} & {w.partner_two[0]}</div>}
         <div><strong>{couple(w)}</strong><p>{title(w)} · {dateLine(w.wedding_date)}</p>
-          <small>{!room?"Draft":!room.open?"Paused":room.guest_stories?.length>=5?"Rehearsal full":"Rehearsal open"}
+          <small>{!room?"Draft":!room.open?"Paused":room.guest_stories?.length>=(room.capacity??5)?"Submissions full":room.capacity===200?"Live":"Rehearsal open"}
             {w.updated_at && " · Saved "+new Date(w.updated_at).toLocaleDateString()}</small>
           <div className="issue-links-row">
             <Link className="link" href={path}>Open wedding</Link>

@@ -30,7 +30,7 @@ export function guestFailure(error: unknown) {
 
 async function findRoom(db: Database, token: string, role: "join_token" | "editor_token" | "helper_token") {
   if (!isUUID(token)) return null;
-  const { data, error } = await db.from("guest_rooms").select("*").eq(role, token).maybeSingle<GuestRoom>();
+  const { data, error } = await db.from("guest_rooms").select("*").eq("archived",false).eq(role, token).maybeSingle<GuestRoom>();
   if (error) throw error;
   if (data?.expires_at && Date.parse(data.expires_at) <= Date.now()) return null;
   return data;
@@ -40,7 +40,7 @@ async function availability(db: Database, room: GuestRoom): Promise<GuestAvailab
   if (!room.open) return "paused";
   const { count, error } = await db.from("guest_stories").select("id", { count: "exact", head: true }).eq("room_id", room.id);
   if (error) throw error;
-  return (count ?? 0) >= rehearsalLimit ? "full" : "open";
+  return (count ?? 0) >= (room.capacity ?? rehearsalLimit) ? "full" : "open";
 }
 
 export async function loadGuestPage(token: string): Promise<GuestPage | null> {
@@ -58,7 +58,7 @@ export async function loadGuestPage(token: string): Promise<GuestPage | null> {
     .select("partner_one,partner_two,publication,wedding_date,editor_note").eq("id", room.wedding_id!).single();
   if (error) throw error;
   return { names: couple(data), publication: title(data), date: dateLine(data.wedding_date),
-    availability: status, note: data.editor_note, sample: null, readerToken: room.reader_token };
+    availability: status, live:room.capacity===200, note: data.editor_note, sample: null, readerToken: room.reader_token };
 }
 
 export async function createDemo(sample: SampleName) {
@@ -108,7 +108,7 @@ export async function demoInbox(editorToken: string): Promise<Inbox> {
   const urls = data.length ? (await bucket.createSignedUrls(data.map(story => story.photo_path), 300)).data : [];
   const photos = new Map(urls?.map(photo => [photo.path, photo.signedUrl]));
   return {
-    readerToken: room.reader_token,
+    readerToken: room.reader_token, capacity: room.capacity,
     screen: { screen_layout: room.screen_layout, rotation_paused: room.rotation_paused },
     stories: data.map(({ photo_path, ...story }) => ({ ...story, photo: photos.get(photo_path) || undefined })),
   };
@@ -206,7 +206,7 @@ async function existingStory(db: Database, room: string, requestId: string) {
 export async function submitGuestStory(token: string, request: Request) {
   const missing = new GuestError("This guest link has expired or was replaced.", 404);
   const paused = new GuestError("The couple has paused submissions. You can still save your front page.", 409);
-  const full = new GuestError("This guest link has reached its five-story limit. You can still save your front page.", 409);
+  const full = new GuestError("This newspaper is full. You can still save your front page.", 409);
   if (!isUUID(token)) throw missing;
   const db = guestDatabase();
   const room = await findRoom(db, token, "join_token");

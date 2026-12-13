@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { joinPath } from "./shared";
 
-export function InviteCard({ token, mode,names }: { token: string; names?:string; mode: "Demo" | "Rehearsal" }) {
+export function InviteCard({ token, mode,names }: { token: string; names?:string; mode: "Demo" | "Rehearsal" | "Wedding Edition" }) {
   const [url, setUrl] = useState("");
   const [qr, setQr] = useState("");
   const [status, setStatus] = useState("");
@@ -42,11 +42,11 @@ export function InviteCard({ token, mode,names }: { token: string; names?:string
         {url && <a className="link" href={url} target="_blank" rel="noreferrer">Open guest page</a>}
       </div>
       {qr && <div className="invite-actions">
-        <a download="guestpaper-rehearsal-qr.png" className="link" href={qr}>Download QR image</a>
+        <a download={"guestpaper-"+mode.toLowerCase()+"-qr.png"} className="link" href={qr}>Download QR image</a>
         {names && <button className="link" onClick={()=>window.print()}>Print table card</button>}
       </div>}
       {names && qr && <div className="print-card">
-        <strong>Rehearsal</strong><h2>{names}</h2><p>Make the front page</p>
+        <strong>{mode}</strong><h2>{names}</h2><p>Make the front page</p>
         <img src={qr} alt=""/><p>Scan, choose a photo and tell us the story.</p>
         <small>{url}</small>
       </div>}

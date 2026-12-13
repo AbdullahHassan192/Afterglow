@@ -201,7 +201,7 @@ export default function GuestEditor({ wedding, token, example }: { wedding: Gues
   return <div ref={top} className={"guest-shell"+(example?" example-editor":"")}>
     {!example && <>
       <header className="guest-top"><Link href="/" className="guest-logo">Guestpaper</Link>
-        <span>{sample?"Sample wedding":"Rehearsal"}</span></header>
+        <span>{sample?"Sample wedding":wedding.live?"Wedding Edition":"Rehearsal"}</span></header>
       <section className="guest-heading"><p>{wedding.publication}</p><h1>{wedding.names}</h1><p>{wedding.date}</p></section>
     </>}
     {closed && <p className="closed-note" role="status">{closed} You can still make and save a private front page.</p>}

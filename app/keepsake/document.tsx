@@ -106,7 +106,7 @@ function StoryCopy({ story, large }: { story: PrintStory; large: boolean }) {
 }
 
 export function EditionDocument({ issue }: { issue: Issue }) {
-  const label = issue.mode === "Demo wedding" ? "Demo edition" : "Rehearsal edition";
+  const label = issue.mode === "Demo wedding" ? "Demo edition" : issue.mode==="Wedding Edition" ? "Wedding Edition" : "Rehearsal edition";
   const total = issue.pages.length + 1;
   const masthead = copy(issue.masthead);
   const mastheadLong = longestWord(masthead) >= 26;

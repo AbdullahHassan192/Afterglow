@@ -5,7 +5,7 @@ import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { db } from "../studio/supabase";
 import "./preview.css";
 
-type Source = { weddingId: string; editorToken?: never } | { weddingId?: never; editorToken: string };
+type Source = { live?:boolean; weddingId: string; editorToken?: never } | { live?:never; weddingId?: never; editorToken: string };
 type Preview = { url: string; name: string; pdf?: PDFDocumentProxy };
 
 export default function Keepsake(source: Source) {
@@ -16,7 +16,7 @@ export default function Keepsake(source: Source) {
   </>;
 }
 
-function KeepsakeDialog({ weddingId, editorToken, close }: Source & { close: () => void }) {
+function KeepsakeDialog({ live, weddingId, editorToken, close }: Source & { close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
   const [preview, setPreview] = useState<Preview>();
@@ -88,7 +88,7 @@ function KeepsakeDialog({ weddingId, editorToken, close }: Source & { close: () 
     onClose={event => { event.stopPropagation(); close(); }}>
     <div className="keepsake-top">
       <header className="keepsake-header">
-        <div><h2 id={heading}>Print preview</h2><p>A4 · {editorToken ? "Demo edition" : "Rehearsal edition"}</p></div>
+        <div><h2 id={heading}>Print preview</h2><p>A4 · {editorToken ? "Demo edition" : live?"Wedding Edition":"Rehearsal edition"}</p></div>
         <button type="button" className="close" aria-label="Close print preview" onClick={() => dialog.current?.close()}>×</button>
       </header>
       {preview && <div className="keepsake-controls">

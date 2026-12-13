@@ -82,13 +82,15 @@ export default function RehearsalInvite({ weddingId,names,tab,navigate,dirty }: 
   const list=data?.inbox.stories??[];
   const published=list.filter(s=>s.status==="approved");
   const pending=list.filter(s=>s.status==="pending").length;
-  const full=list.length>=5;
+  const capacity=room?.capacity??5;
+  const live=capacity===200;
+  const full=list.length>=capacity;
   const reader="/paper/"+room?.reader_token;
   const screen="/screen/"+room?.reader_token;
   const join="/join/"+room?.join_token;
   const collection=room && <div className="collection">
-    <p>{!room.open?"Submissions are paused.":full?"Rehearsal full.":"Submissions are open."}</p>
-    <span>{Math.max(0,5-list.length)} test submissions left</span>
+    <p>{!room.open?"Submissions are paused.":full?"Submissions full.":"Submissions are open."}</p>
+    <span>{Math.max(0,capacity-list.length)} {live?"":"test "}submissions left</span>
     <button className="link" disabled={busy} onClick={()=>update(room.open?"pause":"resume")}>{room.open?"Pause submissions":"Resume submissions"}</button>
   </div>;
 
@@ -106,7 +108,7 @@ export default function RehearsalInvite({ weddingId,names,tab,navigate,dirty }: 
     </div>}
     {room && data && <div className="reception-grid">
       {tab==="inbox" && <>
-        <StoryInbox key={room.id} stories={list} moderate={moderate} refresh={refresh} erase={id=>retire("story",id)}/>
+        <StoryInbox capacity={capacity} key={room.id} stories={list} moderate={moderate} refresh={refresh} erase={id=>retire("story",id)}/>
         <aside>{collection}
           <h3>Ask a friend to review</h3>
           <p>Anyone with this link can see all submissions and edit, publish or withdraw stories. Only you can change the wedding and manage access.</p>
@@ -117,24 +119,24 @@ export default function RehearsalInvite({ weddingId,names,tab,navigate,dirty }: 
         </aside>
       </>}
       {tab==="invite" && <>
-        <div><h2>Invite a test guest</h2>
-          <p>Scan to check the guest experience before printing. This code is for rehearsal only.</p>
-          <InviteCard key={room.join_token} token={room.join_token} mode="Rehearsal" names={names}/>
+        <div><h2>{live?"Invite your guests":"Invite a test guest"}</h2>
+          <p>Scan to check the guest experience before printing. {!live && "This code is for rehearsal only."}</p>
+          <InviteCard key={room.join_token} token={room.join_token} mode={live?"Wedding Edition":"Rehearsal"} names={names}/>
           {collection}
-          <details className="manage-links"><summary>Replace links or reset rehearsal</summary>
+          <details className="manage-links"><summary>Replace links{!live && " or reset rehearsal"}</summary>
             <p>Replacing the guest link keeps your stories. Existing reader and display links will show the new invitation.</p>
             <button className="link" disabled={busy} onClick={()=>update("replace")}>Replace guest link</button>
             <button className="link" disabled={busy} onClick={()=>update("rotate")}>Replace all links</button>
-            <button className="link" disabled={busy} onClick={()=>{
+            {!live && <button className="link" disabled={busy} onClick={()=>{
               if(confirm("Delete all test stories and photos and replace every link? Your wedding details stay saved."))void retire("reset");
-            }}>Reset rehearsal</button>
+            }}>Reset rehearsal</button>}
           </details>
         </div>
         <aside><h3>Share with family</h3>
           {room.open&&!full ? <>
-            <p>Send a test invitation or ask for one more memory the morning after.</p>
-            <CopyLink path={join} prefix={"Help us try the wedding newspaper for "+names+"! Add a test photo and a headline here. "} label="Copy invitation"/>
-            <CopyLink path={join} prefix="One more photo from yesterday? Add it to our rehearsal newspaper here. " label="Copy reminder"/>
+            <p>Send an invitation or ask for one more memory the morning after.</p>
+            <CopyLink path={join} prefix={live?"Help write the wedding newspaper for "+names+"! Share a photo and the story behind it. ":"Help us try the wedding newspaper for "+names+"! Add a test photo and a headline here. "} label="Copy invitation"/>
+            <CopyLink path={join} prefix="One more photo from yesterday? Add it to our wedding newspaper here. " label="Copy reminder"/>
           </>:<p>The guest link still makes personal covers. New stories can’t be submitted.</p>}
           <h3>Read together</h3>
           <p>Anyone with this link can see the opening and approved stories.</p>
@@ -169,12 +171,12 @@ export default function RehearsalInvite({ weddingId,names,tab,navigate,dirty }: 
         </div>)}
         <p className="sync">A pinned lead also leads the online newspaper and venue display. Otherwise the latest approval leads.</p>
       </div>
-      <aside><h3>A4 print proof</h3><p>This download has a rehearsal label. Editing later won’t change existing downloads.</p>
-        <Keepsake weddingId={weddingId}/>
+      <aside><h3>{live?"A4 wedding newspaper":"A4 print proof"}</h3><p>{!live && "This download has a rehearsal label. "} Editing later won’t change existing downloads.</p>
+        <Keepsake weddingId={weddingId} live={live}/>
         {room && <CopyLink path={reader} label="Copy newspaper link"/>}
-        <h3>Wedding Edition</h3>
+        {!live && <><h3>Wedding Edition</h3>
         <p>$39 once for 200 submissions, live links and an unmarked PDF. Purchases aren’t open yet.</p>
-        <Link className="btn" href={"/checkout?wedding="+weddingId}>Preview checkout</Link>
+        <Link className="btn" href={"/checkout?wedding="+weddingId}>Preview checkout</Link></>}
       </aside>
     </div>}
   </section>;

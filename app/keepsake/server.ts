@@ -32,7 +32,7 @@ async function loadContent(db: Database, credential: string, input: unknown) {
   if (error) throw error;
   if (!wedding) throw missing;
 
-  const room = await db.from("guest_rooms").select("reader_token").eq("wedding_id", input.weddingId).maybeSingle();
+  const room = await db.from("guest_rooms").select("reader_token").eq("archived",false).eq("wedding_id", input.weddingId).maybeSingle();
   if (room.error) throw room.error;
   const record = room.data && await editionRecord(db, room.data.reader_token);
   return describeEdition(record ?? { sample: null, wedding, stories: [] }, (_id, photo) => photo);

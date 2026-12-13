@@ -8,12 +8,12 @@ export const db = url && key ? createClient(url, key, {
   auth: { flowType: "pkce", detectSessionInUrl: false },
 }) : null;
 
-const columns = "id,partner_one,partner_two,wedding_date,publication,venue,opening_story,editor_note,cover_path,crop,revision";
+const columns = "id,partner_one,partner_two,wedding_date,publication,venue,opening_story,editor_note,cover_path,crop,revision,access_level";
 const bucket = db?.storage.from("wedding-covers");
 
 export async function listWeddings() {
   const { data, error } = await db!.from("weddings")
-    .select("id,partner_one,partner_two,wedding_date,publication,updated_at,cover_path,guest_rooms(open,guest_stories(status))")
+    .select("id,partner_one,partner_two,wedding_date,publication,updated_at,cover_path,guest_rooms(open,capacity,guest_stories(status))")
     .order("updated_at", { ascending: false });
   if (error) throw new Error("We couldn't load your weddings. Check your connection and try again.");
   const paths=data.flatMap(w=>w.cover_path?[w.cover_path]:[]);

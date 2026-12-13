@@ -9,6 +9,7 @@ import type { PublishedEdition, PublishedStory } from "./edition";
 type EditionWedding = Omit<Wedding, "id" | "revision">;
 
 type EditionRecord = Pick<GuestRoom, "join_token" | "sample" | "screen_layout" | "rotation_paused"> & {
+  capacity?: number;
   availability: PublishedEdition["availability"];
   wedding: EditionWedding | null;
   stories: (Omit<PublishedStory, "photo"> & { photo_path: string })[];
@@ -31,7 +32,7 @@ export async function loadEdition(token: string): Promise<PublishedEdition | nul
     (id === "opening" ? "?v=" + path.split("/").at(-1) : "")), screen_layout, rotation_paused, joinToken, availability: record.availability };
 }
 
-export function describeEdition(record: Pick<EditionRecord, "sample" | "wedding" | "stories">, photo: (id: string, path: string) => string) {
+export function describeEdition(record: Pick<EditionRecord, "sample" | "wedding" | "stories" | "capacity">, photo: (id: string, path: string) => string) {
   const stories = record.stories.map(({ photo_path, ...story }) => ({ ...story, photo: photo(story.id, photo_path) }));
   if (record.sample) {
     const sample = sampleEdition(record.sample);
@@ -47,7 +48,7 @@ export function describeEdition(record: Pick<EditionRecord, "sample" | "wedding"
   const names = couple(wedding);
   return {
     names, masthead: title(wedding), date: dateLine(wedding.wedding_date),
-    venue: wedding.venue, mode: "Rehearsal" as const, editorNote: wedding.editor_note, stories,
+    venue: wedding.venue, mode: record.capacity===200?"Wedding Edition" as const:"Rehearsal" as const, editorNote: wedding.editor_note, stories,
     opening: wedding.opening_story || wedding.cover_path ? {
       id: "opening", headline: "Celebrating " + names, caption: wedding.opening_story, byline: "",
       photo: wedding.cover_path ? photo("opening", wedding.cover_path) : null,

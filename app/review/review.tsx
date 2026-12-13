@@ -32,7 +32,7 @@ export default function Review() {
     {expired?<p>This link is no longer active. Ask the couple for a new review link.</p>:<>
       <p>Keep this link private. You can edit and publish stories for this wedding.</p>
       {error && <p role="alert">{error}</p>}
-      {data?<StoryInbox stories={data.stories} moderate={moderate} refresh={refresh}/>:!error&&<p>Opening inbox…</p>}
+      {data?<StoryInbox capacity={data.capacity} stories={data.stories} moderate={moderate} refresh={refresh}/>:!error&&<p>Opening inbox…</p>}
     </>}
   </main>;
 }

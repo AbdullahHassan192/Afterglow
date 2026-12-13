@@ -34,6 +34,7 @@ export function newId() {
 export type GuestRoom = {
   id: string;
   join_token: string;
+  capacity?: number;
   helper_token?: string | null;
   editor_token: string | null;
   expires_at: string | null;
@@ -81,6 +82,7 @@ export function moderationParams(room: string, edit: Moderation) {
 
 export type ScreenChange = { p_layout: ScreenLayout } | { p_paused: boolean };
 export type Inbox = {
+  capacity?: number;
   readerToken: string;
   screen: ScreenSettings;
   stories: (Omit<GuestStory, "photo_path"> & { photo?: string })[];
@@ -96,6 +98,7 @@ export type GuestPage = {
   publication: string;
   date: string;
   note?: string;
+  live?: boolean;
   availability: GuestAvailability;
   sample: SampleName | null;
   readerToken: string;

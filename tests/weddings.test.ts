@@ -271,3 +271,34 @@ test("helpers only moderate, revocation takes effect and a reset retires private
   expect((await pg.query("select path from retired_photos")).rows).toEqual([{path:photo}]);
   expect((await pg.query("select id from guest_rooms where wedding_id=$1 and id<>$2",[wedding,room.id])).rows).toHaveLength(1);
 });
+
+test("verified activation is isolated, idempotent and admits exactly 200 stories", async () => {
+  await asUser(alice);
+  const wedding=crypto.randomUUID();
+  await pg.query("insert into weddings(id,partner_one,partner_two,wedding_date) values ($1,'Jo','Ana','2027-06-11')",[wedding]);
+  type Room={id:string;join_token:string;reader_token:string};
+  const {rows:[{room}]}=await pg.query<{room:Room}>("select manage_rehearsal($1,'create') as room",[wedding]);
+  const activate=(owner:string,ref="verified-1")=>pg.query("select activate_wedding_edition($1,$2,$3) as id",[wedding,owner,ref]);
+  await expect(activate(alice)).rejects.toThrow(/permission denied/);
+  await pg.exec("set role service_role");
+  await expect(activate(bob)).rejects.toThrow(/unavailable/);
+  const add=(r:Room,n=1)=>pg.query<{result:string}>("select record_guest_story($1,gen_random_uuid(),$2||gen_random_uuid()::text||'.jpg','Dance','','',50) as result from generate_series(1,$3::integer)",[r.join_token,r.id+"/",n]);
+  await add(room);
+  const result=await activate(alice);
+  expect((await activate(alice)).rows).toEqual(result.rows);
+  await expect(activate(alice,"different")).rejects.toThrow(/Already activated/);
+  expect((await add(room)).rows).toEqual([{result:"missing"}]);
+  expect((await pg.query("select read_guest_edition($1) as edition",[room.reader_token])).rows).toEqual([{edition:null}]);
+  await asUser(alice);
+  const rows=(await pg.query<Room>("select * from guest_rooms where wedding_id=$1",[wedding])).rows;
+  expect(rows).toHaveLength(1);
+  const live=rows[0];
+  expect(live.id).not.toBe(room.id);
+  expect((await pg.query("select id from guest_stories where room_id=$1",[room.id])).rows).toEqual([]);
+  await pg.exec("set role service_role");
+  expect((await add(live,200)).rows.every(row=>row.result==="saved")).toBe(true);
+  expect((await add(live)).rows).toEqual([{result:"full"}]);
+  await expect(pg.query("select retire_wedding_data($1,$2,'reset')",[alice,wedding])).rejects.toThrow(/Invalid action/);
+  await pg.query("select retire_wedding_data($1,$2,'delete')",[alice,wedding]);
+  expect((await pg.query("select id from guest_rooms where wedding_id=$1",[wedding])).rows).toEqual([]);
+});

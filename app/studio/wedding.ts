@@ -12,6 +12,7 @@ export type Wedding = {
   cover_path: string | null;
   crop: number;
   revision: number;
+  access_level?: "rehearsal" | "paid";
 };
 
 export type Draft = Wedding & {

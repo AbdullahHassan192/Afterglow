@@ -199,8 +199,8 @@ function Workspace({ id, owner, saveAfterSignIn }: { id: string; owner?: string;
   const names = couple(draft);
   return <>
     {draft.revision>0 && <header className="workspace-head">
-      <div><h1>{names}</h1><p>Rehearsal · {dateLine(draft.wedding_date)}</p></div>
-      <Link className="link" href={"/checkout?wedding="+draft.id}>Wedding Edition · $39</Link>
+      <div><h1>{names}</h1><p>{draft.access_level==="paid"?"Wedding Edition":"Rehearsal"} · {dateLine(draft.wedding_date)}</p></div>
+      {draft.access_level!=="paid" && <Link className="link" href={"/checkout?wedding="+draft.id}>Wedding Edition · $39</Link>}
       <nav aria-label="Wedding tools">{Object.entries(tabs).map(([key,label])=><button key={key} aria-pressed={tab===key}
         onClick={()=>navigate(key)}>{label}</button>)}</nav>
     </header>}
