@@ -4,44 +4,77 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { db } from "../studio/supabase";
 import "./preview.css";
-import {designs,printOptions,type Design} from "./design";
+import "./designer.css";
+import { designs, printOptions, typefaces, type PrintType, type Design } from "./design";
 
-type Source = { live?:boolean; weddingId: string; editorToken?: never } | { live?:never; weddingId?: never; editorToken: string };
+type PrintableStory = { id: string; headline: string; photo?: string };
+type Source = { stories?: PrintableStory[] } & (
+  | { live?: boolean; weddingId: string; editorToken?: never }
+  | { live?: never; weddingId?: never; editorToken: string }
+);
 type Preview = { url: string; name: string; pdf?: PDFDocumentProxy };
 
 export default function Keepsake(source: Source) {
   const [open, setOpen] = useState(false);
-  return <>
-    <button type="button" className="link" onClick={() => setOpen(true)}>Preview PDF</button>
-    {open && <KeepsakeDialog {...source} close={() => setOpen(false)} />}
-  </>;
+  return (
+    <>
+      <button type="button" className="link" onClick={() => setOpen(true)}>
+        Preview PDF
+      </button>
+      {open && <KeepsakeDialog {...source} close={() => setOpen(false)} />}
+    </>
+  );
 }
 
-function KeepsakeDialog({ live, weddingId, editorToken, close }: Source & { close: () => void }) {
+function KeepsakeDialog({ live, weddingId, editorToken, stories = [], close }: Source & { close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
   const [preview, setPreview] = useState<Preview>();
   const [page, setPage] = useState(1);
   const [error, setError] = useState("");
-  const key="print-design:"+ (weddingId??"sample");
-  const [options,setOptions]=useState(()=>{
-    try{return printOptions(JSON.parse(localStorage.getItem(key)??"{}"))}catch{return printOptions(null)}
+  const key = "print-design:" + (weddingId ?? "sample");
+  const [options, setOptions] = useState(() => {
+    try {
+      return printOptions(JSON.parse(localStorage.getItem(key) ?? "{}"));
+    } catch {
+      return printOptions(null);
+    }
   });
-  function customize(change:Partial<typeof options>){
-    const next={...options,...change};
+  function customize(change: Partial<typeof options>) {
+    const next = { ...options, ...change };
     setOptions(next);
-    try{localStorage.setItem(key,JSON.stringify(next))}catch{}
-    setPreview(undefined);setError("");setPage(1);
-    dialog.current?.scrollTo({top:0});
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {}
+    setPreview(undefined);
+    setError("");
+    setPage(1);
+    dialog.current?.scrollTo({ top: 0 });
+  }
+  const [ink, setInk] = useState<string>();
+  const [dragged, setDragged] = useState<string>();
+  const ordered = [
+    ...options.order.flatMap((id) => stories.filter((story) => story.id === id)),
+    ...stories.filter((story) => !options.order.includes(story.id)),
+  ];
+  function move(id: string, target: string) {
+    const order = ordered.map((story) => story.id);
+    const position = order.indexOf(target);
+    if (id === target || position < 0 || !order.includes(id)) return;
+    order.splice(order.indexOf(id), 1);
+    order.splice(position, 0, id);
+    customize({ order });
   }
   const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => { dialog.current?.showModal(); }, []);
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
     let objectUrl: string | undefined;
-    let task: ReturnType<typeof import("pdfjs-dist")["getDocument"]> | undefined;
+    let task: ReturnType<(typeof import("pdfjs-dist"))["getDocument"]> | undefined;
 
     async function prepare() {
       const token = editorToken ?? (await db?.auth.getSession())?.data.session?.access_token;
@@ -49,7 +82,7 @@ function KeepsakeDialog({ live, weddingId, editorToken, close }: Source & { clos
       const response = await fetch("/api/edition", {
         method: "POST",
         headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-        body: JSON.stringify({...options,...(editorToken ? { demo: true } : { weddingId })}),
+        body: JSON.stringify({ ...options, ...(editorToken ? { demo: true } : { weddingId }) }),
         signal: controller.signal,
       });
       if (!response.ok) {
@@ -74,7 +107,7 @@ function KeepsakeDialog({ live, weddingId, editorToken, close }: Source & { clos
       }
     }
 
-    void prepare().catch(error => {
+    void prepare().catch((error) => {
       if (!controller.signal.aborted) setError(error.message || "Couldn't prepare the PDF. Try again.");
     });
     return () => {
@@ -82,7 +115,7 @@ function KeepsakeDialog({ live, weddingId, editorToken, close }: Source & { clos
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       void task?.destroy().catch(() => {});
     };
-  }, [weddingId, editorToken, attempt,options]);
+  }, [weddingId, editorToken, attempt, options]);
 
   function goToPage(number: number) {
     setPage(number);
@@ -96,52 +129,236 @@ function KeepsakeDialog({ live, weddingId, editorToken, close }: Source & { clos
     setAttempt(attempt + 1);
   }
 
-  return <dialog className="keepsake-dialog" ref={dialog} aria-labelledby={heading}
-    onClose={event => { event.stopPropagation(); close(); }}>
-    <div className="keepsake-top">
-      <header className="keepsake-header">
-        <div><h2 id={heading}>Print preview</h2><p>A4 · {editorToken ? "Demo edition" : live?"Wedding Edition":"Rehearsal edition"}</p></div>
-        <button type="button" className="close" aria-label="Close print preview" onClick={() => dialog.current?.close()}>×</button>
-      </header>
-      <div className="print-choices">
-        <div className="print-themes" role="group" aria-label="Newspaper design">
-        {(Object.keys(designs) as Design[]).map(id=>{
-          const theme=designs[id];
-          return <button key={id} type="button" aria-pressed={options.design===id} onClick={()=>customize({design:id})}>
-            <span style={{background:theme.paper,color:theme.ink,borderColor:theme.accent,fontFamily:id==="classic"?"var(--mast)":id==="modern"?"Arial":"var(--serif)"}}>Aa</span>
-            {theme.name}
+  return (
+    <dialog
+      className="keepsake-dialog"
+      ref={dialog}
+      aria-labelledby={heading}
+      onClose={(event) => {
+        event.stopPropagation();
+        close();
+      }}
+    >
+      <div className="keepsake-top">
+        <header className="keepsake-header">
+          <div>
+            <h2 id={heading}>Print preview</h2>
+            <p>A4 · {editorToken ? "Demo edition" : live ? "Wedding Edition" : "Rehearsal edition"}</p>
+          </div>
+          <button
+            type="button"
+            className="close"
+            aria-label="Close print preview"
+            onClick={() => dialog.current?.close()}
+          >
+            ×
           </button>
-        })}
+        </header>
+        <div className="print-choices">
+          <div className="print-themes" role="group" aria-label="Newspaper design">
+            {(Object.keys(designs) as Design[]).map((id) => {
+              const theme = designs[id];
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={options.design === id}
+                  onClick={() => {
+                    setInk(undefined);
+                    customize({ design: id });
+                  }}
+                >
+                  <span
+                    style={{
+                      background: theme.paper,
+                      color: theme.ink,
+                      borderColor: theme.accent,
+                      fontFamily: id === "classic" ? "var(--mast)" : id === "modern" ? "Arial" : "var(--serif)",
+                    }}
+                  >
+                    Aa
+                  </span>
+                  {theme.name}
+                </button>
+              );
+            })}
+          </div>
+          <div className="print-switches">
+            <p>{designs[options.design].description}</p>
+            <label>
+              <input
+                type="checkbox"
+                checked={options.mono}
+                onChange={(e) => customize({ mono: e.target.checked })}
+              />{" "}
+              Black & white photos
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={options.solo}
+                onChange={(e) => customize({ solo: e.target.checked })}
+              />{" "}
+              One story per page
+            </label>
+          </div>
         </div>
-        <div className="print-switches">
-          <p>{designs[options.design].description}</p>
-          <label><input type="checkbox" checked={options.mono} onChange={e=>customize({mono:e.target.checked})}/> Black & white photos</label>
-          <label><input type="checkbox" checked={options.solo} onChange={e=>customize({solo:e.target.checked})}/> One story per page</label>
+        {preview && (
+          <div className="keepsake-controls">
+            {preview.pdf && (
+              <div className="keepsake-pages" role="group" aria-label="Preview pages">
+                <button type="button" className="link" disabled={page === 1} onClick={() => goToPage(page - 1)}>
+                  Previous
+                </button>
+                <span aria-live="polite">
+                  Page {page} of {preview.pdf.numPages}
+                </span>
+                <button
+                  type="button"
+                  className="link"
+                  disabled={page === preview.pdf.numPages}
+                  onClick={() => goToPage(page + 1)}
+                >
+                  Next
+                </button>
+              </div>
+            )}
+            <a className="btn red" href={preview.url} download={preview.name}>
+              Download the edition
+            </a>
+            <button type="button" className="link" onClick={refresh}>
+              Refresh preview
+            </button>
+          </div>
+        )}
+        <details className="print-customize">
+          <summary>Typography and ink</summary>
+          <label>
+            Headline type{" "}
+            <select
+              value={options.typography}
+              onChange={(e) => customize({ typography: e.target.value as PrintType })}
+            >
+              {Object.entries(typefaces).map(([key, name]) => (
+                <option key={key} value={key}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Accent ink{" "}
+            <input
+              aria-label="Accent ink"
+              type="color"
+              value={ink ?? (options.accent || designs[options.design].accent)}
+              onChange={(e) => setInk(e.target.value)}
+            />
+          </label>
+          {!!ink && (
+            <button
+              className="link"
+              onClick={() => {
+                customize({ accent: ink });
+                setInk(undefined);
+              }}
+            >
+              Apply ink
+            </button>
+          )}
+          {options.accent && (
+            <button
+              className="link"
+              onClick={() => {
+                setInk(undefined);
+                customize({ accent: "" });
+              }}
+            >
+              Reset ink
+            </button>
+          )}
+        </details>
+        {ordered.length > 0 && (
+          <details className="print-customize">
+            <summary>Arrange stories for print</summary>
+            <p>The first story becomes the cover. Drag stories or use the arrow buttons.</p>
+            {!!options.order.length && (
+              <button className="link" onClick={() => customize({ order: [] })}>
+                Use publication order
+              </button>
+            )}
+            <ol>
+              {ordered.map((story, index) => (
+                <li
+                  key={story.id}
+                  draggable
+                  onDragStart={() => setDragged(story.id)}
+                  onDragEnd={() => setDragged(undefined)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (dragged) move(dragged, story.id);
+                    setDragged(undefined);
+                  }}
+                >
+                  {story.photo && <img src={story.photo} alt="" loading="lazy" />}
+                  <span>
+                    {index === 0 && <small>Cover</small>}
+                    {story.headline}
+                  </span>
+                  <button
+                    disabled={index === 0}
+                    aria-label={"Move up " + story.headline}
+                    onClick={() => move(story.id, ordered[index - 1].id)}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    disabled={index === ordered.length - 1}
+                    aria-label={"Move down " + story.headline}
+                    onClick={() => move(story.id, ordered[index + 1].id)}
+                  >
+                    ↓
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </details>
+        )}
+      </div>
+      {preview ? (
+        <div className="keepsake-sheet">
+          {preview.pdf ? (
+            <PreviewPage key={page} pdf={preview.pdf} page={page} url={preview.url} />
+          ) : (
+            <OpenPreview url={preview.url} />
+          )}
         </div>
-      </div>
-      {preview && <div className="keepsake-controls">
-        {preview.pdf && <div className="keepsake-pages" role="group" aria-label="Preview pages">
-          <button type="button" className="link" disabled={page === 1} onClick={() => goToPage(page - 1)}>Previous</button>
-          <span aria-live="polite">Page {page} of {preview.pdf.numPages}</span>
-          <button type="button" className="link" disabled={page === preview.pdf.numPages} onClick={() => goToPage(page + 1)}>Next</button>
-        </div>}
-        <a className="btn red" href={preview.url} download={preview.name}>Download the edition</a>
-        <button type="button" className="link" onClick={refresh}>Refresh preview</button>
-      </div>}
-    </div>
-    {preview ?
-      <div className="keepsake-sheet">
-        {preview.pdf ? <PreviewPage key={page} pdf={preview.pdf} page={page} url={preview.url} /> : <OpenPreview url={preview.url} />}
-      </div>
-    : error ? <div className="keepsake-message">
-      <p role="alert">{error}</p><button type="button" className="link" onClick={refresh}>Try again</button>
-    </div> : <p className="keepsake-message" role="status">Preparing your edition…</p>}
-  </dialog>;
+      ) : error ? (
+        <div className="keepsake-message">
+          <p role="alert">{error}</p>
+          <button type="button" className="link" onClick={refresh}>
+            Try again
+          </button>
+        </div>
+      ) : (
+        <p className="keepsake-message" role="status">
+          Preparing your edition…
+        </p>
+      )}
+    </dialog>
+  );
 }
 
 function OpenPreview({ url }: { url: string }) {
-  return <p className="keepsake-message">This browser couldn't show the preview. <a className="link" href={url}
-    target="_blank" rel="noreferrer">Open the PDF</a></p>;
+  return (
+    <p className="keepsake-message">
+      This browser couldn't show the preview.{" "}
+      <a className="link" href={url} target="_blank" rel="noreferrer">
+        Open the PDF
+      </a>
+    </p>
+  );
 }
 
 function PreviewPage({ pdf, page, url }: { pdf: PDFDocumentProxy; page: number; url: string }) {
@@ -152,22 +369,41 @@ function PreviewPage({ pdf, page, url }: { pdf: PDFDocumentProxy; page: number; 
   useEffect(() => {
     let active = true;
     let task: RenderTask | undefined;
-    pdf.getPage(page).then(async sheet => {
-      const element = canvas.current;
-      if (!element || !active) return;
-      const viewport = sheet.getViewport({ scale: 1.7 });
-      element.width = Math.ceil(viewport.width);
-      element.height = Math.ceil(viewport.height);
-      task = sheet.render({ canvas: element, viewport });
-      await task.promise;
-      if (active) setLoaded(true);
-    }).catch(() => { if (active) setFailed(true); });
-    return () => { active = false; task?.cancel(); };
+    pdf
+      .getPage(page)
+      .then(async (sheet) => {
+        const element = canvas.current;
+        if (!element || !active) return;
+        const viewport = sheet.getViewport({ scale: 1.7 });
+        element.width = Math.ceil(viewport.width);
+        element.height = Math.ceil(viewport.height);
+        task = sheet.render({ canvas: element, viewport });
+        await task.promise;
+        if (active) setLoaded(true);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
+      task?.cancel();
+    };
   }, [pdf, page]);
 
   if (failed) return <OpenPreview url={url} />;
-  return <>
-    {!loaded && <p className="keepsake-message" role="status">Drawing page {page}…</p>}
-    <canvas ref={canvas} className={loaded ? "" : "sr-only"} role="img" aria-label={"Print preview of page " + page} />
-  </>;
+  return (
+    <>
+      {!loaded && (
+        <p className="keepsake-message" role="status">
+          Drawing page {page}…
+        </p>
+      )}
+      <canvas
+        ref={canvas}
+        className={loaded ? "" : "sr-only"}
+        role="img"
+        aria-label={"Print preview of page " + page}
+      />
+    </>
+  );
 }

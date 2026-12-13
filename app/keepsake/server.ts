@@ -118,11 +118,15 @@ async function renderIssue(
   { opening, stories, ...issue }: import("./pagination").EditionContent,
   options=printOptions(null),
 ) {
-  const layout = paginateEdition({ ...issue, opening, stories });
+  const byId=new Map(stories.map(story=>[story.id,story]));
+  const selected=options.order.flatMap(id=>{const story=byId.get(id);return story?[story]:[]});
+  const ordered=[...selected,...stories.filter(story=>!options.order.includes(story.id))];
+  const layout = paginateEdition({ ...issue, opening, stories:ordered });
 
   if(options.solo)layout.pages=layout.pages.flat().map(story=>[story]);
   async function withPhoto(story: PublishedStory, pointsWide: number, imageHeight: number): Promise<PrintStory> {
     const { photo, ...text } = story;
+    if(pointsWide===printWidth && options.design==="postcard")imageHeight=Math.min(imageHeight,290);
     if(pointsWide===printWidth && options.design==="night" && story.caption.length<=155 && story.headline.split(/\s+/).every(word=>Array.from(word).length<25)){
       pointsWide=276;
       imageHeight=375;

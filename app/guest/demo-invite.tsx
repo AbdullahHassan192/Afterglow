@@ -99,7 +99,7 @@ function DemoDesk({ room, load }: { room: DemoLink; load: (room: DemoLink) => Pr
       {data && <ScreenControls inbox={data} update={settings => update("p_layout" in settings
         ? { action: "layout", layout: settings.p_layout }
         : { action: "rotation", paused: settings.p_paused })} />}
-      <div className="demo-keepsake"><Keepsake editorToken={room.editorToken} /></div>
+      <div className="demo-keepsake"><Keepsake editorToken={room.editorToken} stories={data?.stories.filter(story=>story.status==="approved").sort((a,b)=>Number(!!b.featured)-Number(!!a.featured)||Date.parse(b.published_at??b.created_at)-Date.parse(a.published_at??a.created_at))} /></div>
     </div>
     {data ? <StoryInbox stories={data.stories} refresh={refresh} moderate={update} />
       : !error && <p role="status">Loading the inbox…</p>}

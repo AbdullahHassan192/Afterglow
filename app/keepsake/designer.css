@@ -1,0 +1,60 @@
+.print-customize {
+  padding: 0 16px;
+  border-top: 1px solid #b6b1a6;
+  font-size: 14px;
+}
+.print-customize summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+  font-weight: 600;
+}
+.print-customize p {
+  margin-bottom: 12px;
+}
+.print-customize label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.print-customize select {
+  border: 1px solid #b6b1a6;
+  padding: 5px;
+  font: inherit;
+}
+.print-customize .link {
+  min-height: 44px;
+}
+.print-customize ol {
+  max-height: 22vh;
+  overflow: auto;
+}
+.print-customize li {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  border-top: 1px solid #b6b1a6;
+  cursor: grab;
+}
+.print-customize li span {
+  grid-column: 2;
+  overflow-wrap: anywhere;
+}
+.print-customize li img {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+}
+.print-customize li small {
+  display: block;
+  color: var(--red);
+}
+.print-customize li button {
+  min-width: 31px;
+  min-height: 44px;
+  cursor: pointer;
+}

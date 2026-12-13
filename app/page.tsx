@@ -286,7 +286,7 @@ export default function Home() {
                 className="link"
                 target="_blank"
                 rel="noreferrer"
-                href={"/api/sample/" + sampleNames[i]}
+                href={"/examples/" + sampleNames[i]}
               >
                 {e.city} ↗
               </a>
