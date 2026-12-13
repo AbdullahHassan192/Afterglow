@@ -31,7 +31,7 @@ test("a phone submission reaches the reader and projector only after approval", 
     await guest.getByLabel("Headline").fill("The best man joins the dance");
     await guest.getByRole("button", { name: "Send to the editors" }).click();
     await expect(guest.getByRole("heading", { name: "Story sent" })).toBeVisible();
-    await guest.getByRole("link", { name: "Read the paper" }).click();
+    await guest.getByRole("link", { name: "Read the newspaper" }).click();
     await expect(guest.getByRole("heading", { name: "Meher & Ali tie the knot" })).toBeVisible();
 
     const inbox = page.getByRole("region", { name: "Inbox" });

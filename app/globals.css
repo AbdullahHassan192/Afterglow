@@ -124,4 +124,7 @@ dialog::backdrop {background:#18120ab0;backdrop-filter:blur(4px)}
  .nav .logo {font-size:clamp(23px,7vw,31px)}
 }
 @media(max-width:355px){.nav .btn {padding:0 6px;font-size:12px}.nav nav{font-size:12px;gap:6px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible {outline:2px solid var(--red);outline-offset:2px}
+.close:focus-visible {outline-offset:-5px}
+dialog {overscroll-behavior:contain}
+@media(prefers-reduced-motion:reduce){*{transition:none!important; animation:none!important}}

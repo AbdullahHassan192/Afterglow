@@ -1,8 +1,15 @@
-import { loadGuestPage, guestFailure, submitGuestStory } from "../../../guest/server";
+import { isUUID } from "../../../guest/shared";
+import { guestDatabase, loadGuestPage, guestFailure, submitGuestStory } from "../../../guest/server";
 
-export async function GET(_: Request, { params }: { params: Promise<{ token: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ token: string }> }) {
   try {
     const page = await loadGuestPage((await params).token);
+    const receipt = request.headers.get("X-Receipt");
+    if (page && isUUID(receipt)) {
+      const { data } = await guestDatabase().from("guest_stories").select("id,guest_rooms!inner(join_token)")
+        .eq("guest_rooms.join_token",(await params).token).eq("request_id",receipt).eq("status","approved").maybeSingle();
+      if (data) Object.assign(page,{storyId:data.id});
+    }
     return Response.json(page, { status: page ? 200 : 404, headers: { "Cache-Control": "private, no-store" } });
   } catch (error) { return guestFailure(error); }
 }
