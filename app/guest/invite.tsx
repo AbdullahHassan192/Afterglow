@@ -9,15 +9,35 @@ export function InviteCard({
   mode,
   names,
   alias,
+  weddingId,
 }: {
   token: string;
   names?: string;
   alias?:string;
+  weddingId?:string;
   mode: "Demo" | "Rehearsal" | "Wedding Edition";
 }) {
   const [style,setStyle]=useState("press");
   const [message,setMessage]=useState("Make the front page");
   const [description,setDescription]=useState("Scan, choose a photo and tell us the story.");
+  const [stationeryReady,setStationeryReady]=useState(false);
+  const stationeryKey=weddingId?"guestpaper:stationery:"+weddingId:"";
+  useEffect(()=>{
+    if(!stationeryKey)return;
+    try{
+      const saved=JSON.parse(localStorage.getItem(stationeryKey)??"null");
+      if(saved){
+        if(["press","botanical","ribbon","modern"].includes(saved.style))setStyle(saved.style);
+        if(typeof saved.message==="string")setMessage(saved.message.slice(0,50));
+        if(typeof saved.description==="string")setDescription(saved.description.slice(0,110));
+      }
+    }catch{}
+    setStationeryReady(true);
+  },[stationeryKey]);
+  useEffect(()=>{
+    if(!stationeryKey||!stationeryReady)return;
+    try{localStorage.setItem(stationeryKey,JSON.stringify({style,message,description}));}catch{}
+  },[stationeryKey,stationeryReady,style,message,description]);
   const [url, setUrl] = useState("");
   const [qr, setQr] = useState("");
   const [status, setStatus] = useState("");

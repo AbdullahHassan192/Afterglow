@@ -1,7 +1,7 @@
 "use client";
 
 import {words,languageLabels,type Language} from "./languages";
-import {adjustPhoto} from "./photo-adjustment";
+import {adjustPhoto,fitCombinedUpload} from "./photo-adjustment";
 import Image from "next/image";
 import Link from "next/link";
 import { del, get, set, setMany } from "idb-keyval";
@@ -274,6 +274,10 @@ export default function GuestEditor({
     form.set("byline", draft.byline);
     form.set("crop", String(draft.crop));
     try {
+      if(draft.sourcePhoto && (draft.quarterTurns||draft.zoom!==1)){
+        const source=await fitCombinedUpload(draft.sourcePhoto,draft.photo.size);
+        form.set("sourcePhoto",source,"original-composition");
+      }
       const response = await fetch("/api/join/" + token, {
         method: "POST",
         body: form,
@@ -472,7 +476,7 @@ export default function GuestEditor({
                     </label>
                     <div className="crop-extras">
                       <button className="link" disabled={locked} onClick={()=>transformPhoto(((draft.quarterTurns??0)+1)%4,draft.zoom??1)}>Rotate 90°</button>
-                      <label>Zoom <select disabled={locked} value={draft.zoom??1} onChange={e=>transformPhoto(draft.quarterTurns??0,+e.target.value)}>
+                      <label>Zoom <select aria-label="Zoom" disabled={locked} value={draft.zoom??1} onChange={e=>transformPhoto(draft.quarterTurns??0,+e.target.value)}>
                         {[1,1.25,1.5,1.75,2].map(value=><option key={value} value={value}>{value}×</option>)}
                       </select></label>
                       <button className="link" disabled={locked||(!draft.quarterTurns&&(!draft.zoom||draft.zoom===1))}

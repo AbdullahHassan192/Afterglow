@@ -230,6 +230,7 @@ export default function RehearsalInvite({
                   key={room.join_token}
                   token={room.join_token}
                   alias={activeSlug}
+                  weddingId={weddingId}
                   mode={live ? "Wedding Edition" : "Rehearsal"}
                   names={names}
                 />
@@ -375,7 +376,7 @@ export default function RehearsalInvite({
             <Keepsake weddingId={weddingId} live={live} stories={published.sort((a,b)=>Number(!!b.featured)-Number(!!a.featured)||Date.parse(b.published_at??b.created_at)-Date.parse(a.published_at??a.created_at))} />
             {room && <CopyLink path={reader} label="Copy newspaper link" />}
             <DownloadPhotos weddingId={weddingId}/>
-            <p className="sync">Includes the stored wedding photos and private submissions. Photos are resized and stripped of location data when uploaded.</p>
+            <p className="sync">Includes stored photos from this wedding, including private submissions. Where available, the archive uses the uncropped photo.</p>
             {!live && (
               <>
                 <h3>Wedding Edition</h3>

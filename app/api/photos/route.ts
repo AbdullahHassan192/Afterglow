@@ -30,14 +30,14 @@ export async function POST(request: Request) {
     if (room.data) {
       const { data, error } = await db
         .from("guest_stories")
-        .select("photo_path")
+        .select("photo_path,source_path")
         .eq("room_id", room.data.id)
         .order("created_at");
       if (error) throw error;
       data.forEach((story, index) =>
         photos.push({
           bucket: guestPhotoBucket,
-          path: story.photo_path,
+          path: story.source_path ?? story.photo_path,
           name: `Guest photos/Photo-${String(index + 1).padStart(3, "0")}.jpg`,
         }),
       );

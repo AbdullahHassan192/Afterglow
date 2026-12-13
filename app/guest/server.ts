@@ -76,14 +76,16 @@ export async function cleanExpiredDemos() {
   if (error) throw error;
   if (!expired.length) return;
   const ids = expired.map(room => room.id);
-  const stories = await db.from("guest_stories").select("photo_path").in("room_id", ids);
+  const stories = await db.from("guest_stories").select("photo_path,source_path").in("room_id", ids);
   if (stories.error) throw stories.error;
   if (stories.data.length) {
-    const removal = await db.storage.from(guestPhotoBucket).remove(stories.data.map(story => story.photo_path));
+    const removal = await db.storage.from(guestPhotoBucket).remove(stories.data.flatMap(story => story.source_path?[story.photo_path,story.source_path]:[story.photo_path]));
     if (removal.error) throw removal.error;
   }
   const result = await db.rpc("discard_expired_guest_demos", { p_rooms: ids });
   if (result.error) throw result.error;
+  const removedSources=stories.data.flatMap(story=>story.source_path?[story.source_path]:[]);
+  if(removedSources.length)await db.from("retired_photos").delete().in("path",removedSources);
 }
 
 export async function editorRoom(db: Database, editorToken: string) {
@@ -143,7 +145,7 @@ export async function updateDemo(editorToken: string, input: unknown) {
 }
 
 export async function readGuestForm(request: Request) {
-  const limit = photoBytes + 16384;
+  const limit = 4 * 1024 * 1024 + 16384;
   const invalid = new GuestError("We couldn't read this submission. Choose your photo and try again.", 400);
   const oversized = new GuestError("Choose a smaller photo.", 413);
   const type = request.headers.get("content-type") ?? "";
@@ -231,25 +233,37 @@ export async function submitGuestStory(token: string, request: Request) {
     throw new GuestError("Choose a photo before you send.", 400);
   }
 
+  const original=form.get("sourcePhoto");
+  if(original!==null && (!(original instanceof File)||!original.size||original.size>photoBytes))
+    throw new GuestError("Choose a smaller source photo.",400);
   const jpeg = await cleanPhoto(file);
+  const source=original instanceof File?await cleanPhoto(original):null;
   const path = room.id + "/" + crypto.randomUUID() + ".jpg";
   const bucket = db.storage.from(guestPhotoBucket);
   const upload = await bucket.upload(path, jpeg, { contentType: "image/jpeg" });
   if (upload.error) throw upload.error;
 
-  const { data, error } = await db.rpc("record_guest_story", {
+  const sourcePath=source?path.replace(/\.jpg$/,"-source.jpg"):null;
+  const paths=sourcePath?[path,sourcePath]:[path];
+  if(sourcePath && source){
+    try{
+      const result=await bucket.upload(sourcePath,source,{contentType:"image/jpeg"});
+      if(result.error)throw result.error;
+    }catch(error){await bucket.remove(paths);throw error;}
+  }
+  const { data, error } = await db.rpc("record_guest_story_with_source", {
     p_token: token, p_request: requestId, p_photo: path, p_headline: headline,
-    p_caption: caption, p_byline: byline, p_crop: Number(crop),
+    p_caption: caption, p_byline: byline, p_crop: Number(crop), p_source:sourcePath,
   });
   if (data === "saved") return;
   if (error) {
     // A dropped response can follow a successful insert. Keep the referenced photo.
     const existing = await existingStory(db, room.id, requestId);
-    if (existing?.photo_path !== path) await bucket.remove([path]);
+    if (existing?.photo_path !== path) await bucket.remove(paths);
     if (existing) return;
     throw error;
   }
-  await bucket.remove([path]);
+  await bucket.remove(paths);
   if (data === "duplicate") return;
   if (data === "paused") throw paused;
   if (data === "full") throw full;

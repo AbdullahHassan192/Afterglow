@@ -38,7 +38,7 @@ Under **Venue screen**, select Single story, Multi-story broadsheet, Cinema, Wed
 
 **Arrange stories for print** sets the cover and running order in the PDF. Preferences are saved on this device. **Typography and ink** changes the heading style and accent color. **Customize table card** offers four print styles and editable wording. With a custom guest address, the QR points to that address. Rotating the invitation revokes the custom address.
 
-Guests can rotate and zoom photos before submitting. The owner can download a ZIP of the current wedding’s stored photos, including private submissions. The archive contains resized image copies with location metadata removed. Gallery mode includes published photographs. Guest and reader controls support English, Spanish, Italian and Urdu. Authors can write in their own language.
+Guests can rotate and zoom photos before submitting. The owner can download a ZIP of the current wedding’s stored photos, including private submissions. The archive prefers the uncropped copy for new submissions. Older submissions fall back to the stored version. Copies are re-encoded and resized as needed, with location metadata removed. Gallery mode includes published photographs. Guest and reader controls support English, Spanish, Italian and Urdu. Authors can write in their own language.
 
 Set the server-only `OPENAI_API_KEY` and optionally `OPENAI_HEADLINE_MODEL` to enable AI suggestions on active wedding invitations. Only a caption is sent when a guest requests a suggestion. Sample sessions and installations without a configured key use a caption-based suggestion.
 
