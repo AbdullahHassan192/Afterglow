@@ -1,0 +1,110 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useHost } from "../studio/auth";
+import { db } from "../studio/supabase";
+import { editionPrice, type CheckoutState } from "./offer";
+
+async function checkout(weddingId: string, action: "status" | "start", signal?: AbortSignal) {
+  const token = (await db?.auth.getSession())?.data.session?.access_token;
+  if (!token) throw new Error("Sign in to open checkout.");
+  const response = await fetch("/api/checkout", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify({ weddingId, action }),
+    signal,
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result) throw new Error(result?.error ?? "Couldn't check your payment. Try again.");
+  return result as { state: CheckoutState; url?: string };
+}
+
+export default function Purchase({ weddingId, result }: { weddingId: string; result: string | undefined }) {
+  const { host } = useHost();
+  const [state, setState] = useState<CheckoutState>();
+  const [attempt, setAttempt] = useState(0);
+  const [checking, setChecking] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [error, setError] = useState("");
+  const studio = "/studio/" + weddingId;
+  const returned = result === "returned";
+
+  useEffect(() => {
+    if (!host) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    let checks = 0;
+    async function check() {
+      setChecking(true);
+      setError("");
+      try {
+        const { state } = await checkout(weddingId, "status", controller.signal);
+        if (controller.signal.aborted) return;
+        setState(state);
+        if ((state === "pending" || (returned && state === "ready")) && ++checks < 8) {
+          timer = setTimeout(check, 3000);
+          return;
+        }
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        setError(err instanceof Error ? err.message : "Couldn't check your payment. Try again.");
+      }
+      if (!controller.signal.aborted) setChecking(false);
+    }
+    void check();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [host, weddingId, returned, attempt]);
+
+  async function start() {
+    setStarting(true);
+    setError("");
+    try {
+      const { state, url } = await checkout(weddingId, "start");
+      if (url) {
+        location.assign(url);
+        return;
+      }
+      setState(state);
+      if (state === "pending") setAttempt(attempt + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't open Stripe Checkout. Try again.");
+    }
+    setStarting(false);
+  }
+
+  if (host === undefined) return <p role="status">Checking your sign-in…</p>;
+  if (!host) return <>
+    <p>{db ? "Sign in as the wedding owner to continue." : "Test checkout needs a connected Guestpaper studio."}</p>
+    <Link className="btn" href={studio}>{db ? "Sign in to your wedding" : "Return to wedding"}</Link>
+  </>;
+  if (state === "paid") return <>
+    <p role="status">Wedding Edition is ready. Your live guest link, screen and full PDF are available in the studio.</p>
+    <Link className="btn red" href={studio + "#invite"}>Open live invitations</Link>
+    <Link className="btn" href={studio + "#print"}>Open print and share</Link>
+  </>;
+  if (state === "unavailable") return <>
+    <p>Stripe test checkout has not been configured for this installation.</p>
+    <Link className="btn" href={studio}>Return to wedding</Link>
+  </>;
+
+  const confirming = returned || state === "pending";
+  return <>
+    {confirming && <p role="status">{checking ? "Confirming payment…" : "Payment confirmation is still pending."}</p>}
+    {!confirming && result === "cancelled" && state === "ready" && <p role="status">Checkout cancelled. Your saved wedding and rehearsal are still available.</p>}
+    {!confirming && checking && <p role="status">Checking your wedding…</p>}
+    {error && <p role="alert">{error}</p>}
+    {state === "ready" && !checking && (
+      <button className="btn red" type="button" disabled={starting} onClick={start}>
+        {starting ? "Opening Stripe…" : "Continue to Stripe · " + editionPrice}
+      </button>
+    )}
+    {(error || confirming) && !checking && <button className="btn" type="button" disabled={starting} onClick={() => setAttempt(attempt + 1)}>
+      Check again
+    </button>}
+    <Link className="btn" href={studio}>Return to wedding</Link>
+  </>;
+}

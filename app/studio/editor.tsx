@@ -6,6 +6,7 @@ import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "rea
 import CoverStudio from "../cover-studio";
 import { downloadCover, loadType, paintCover } from "../cover";
 import { newId } from "../guest/shared";
+import { editionPrice } from "../checkout/offer";
 
 import { EmailLinkProblem, SignIn, useHost } from "./auth";
 import { Conflict, readPhoto, readWedding, saveWedding } from "./supabase";
@@ -96,7 +97,7 @@ function Workspace({
       }
       const cloud = id === "new" ? undefined : await readWedding(id);
       if (!active) return;
-      const w: Draft = stored ?? cloud ?? blankDraft();
+      const w: Draft = stored ? { ...stored, access_level: cloud?.access_level } : cloud ?? blankDraft();
       setDraft(w);
       if (stored) {
         setDirty(true);
@@ -275,7 +276,7 @@ function Workspace({
           </div>
           {draft.access_level !== "paid" && (
             <Link className="link" href={"/checkout?wedding=" + draft.id}>
-              Wedding Edition · $39
+              Go live for {editionPrice}
             </Link>
           )}
           <nav aria-label="Wedding tools">

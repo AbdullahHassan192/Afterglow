@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { editionPrice } from "./checkout/offer";
 import { editions, imagePath } from "./editions";
 import GuestEditor from "./guest/editor";
 import "./home.css";
@@ -232,7 +233,7 @@ export default function Home() {
             </a>
           </div>
           <p className="price-line">
-            Free to rehearse. <a href="#pricing">$39 once per wedding.</a>
+            Free to rehearse. <a href="#pricing">{editionPrice} once per wedding.</a>
           </p>
         </div>
         <a
@@ -319,7 +320,7 @@ export default function Home() {
         <div>
           <h3>Wedding Edition</h3>
           <strong>
-            $39 <small>USD once</small>
+            {editionPrice} <small>USD once</small>
           </strong>
           <ul>
             <li>Up to 200 submissions</li>
@@ -330,7 +331,7 @@ export default function Home() {
           <Link className="link" href="/checkout">
             Preview checkout
           </Link>
-          <p>Purchases aren’t open yet.</p>
+          <p>Test mode. Use a Stripe test card.</p>
         </div>
       </section>
       <section className="answers" id="questions">

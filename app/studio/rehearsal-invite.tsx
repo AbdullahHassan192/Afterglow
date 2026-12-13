@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
+import { editionPrice } from "../checkout/offer";
 import {DownloadPhotos} from "./download-photos";
 import {WeddingTools} from "./wedding-tools";
 import Keepsake from "../keepsake/preview";
@@ -371,7 +372,7 @@ export default function RehearsalInvite({
           <aside>
             <h3>{live ? "A4 wedding newspaper" : "A4 print proof"}</h3>
             <p>
-              {!live && "This download has a rehearsal label. "} Editing later won’t change existing downloads.
+              {!live && "This download has a rehearsal watermark. "} Editing later won’t change existing downloads.
             </p>
             <Keepsake weddingId={weddingId} live={live} stories={published.sort((a,b)=>Number(!!b.featured)-Number(!!a.featured)||Date.parse(b.published_at??b.created_at)-Date.parse(a.published_at??a.created_at))} />
             {room && <CopyLink path={reader} label="Copy newspaper link" />}
@@ -380,9 +381,9 @@ export default function RehearsalInvite({
             {!live && (
               <>
                 <h3>Wedding Edition</h3>
-                <p>$39 once for 200 submissions, live links and an unmarked PDF. Purchases aren’t open yet.</p>
+                <p>{editionPrice} once for 200 submissions, live links and the full PDF. Checkout is in test mode.</p>
                 <Link className="btn" href={"/checkout?wedding=" + weddingId}>
-                  Preview checkout
+                  Go live for {editionPrice}
                 </Link>
               </>
             )}

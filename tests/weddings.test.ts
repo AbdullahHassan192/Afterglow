@@ -279,17 +279,37 @@ test("verified activation is isolated, idempotent and admits exactly 200 stories
   type Room={id:string;join_token:string;reader_token:string};
   const {rows:[{room}]}=await pg.query<{room:Room}>("select manage_rehearsal($1,'create') as room",[wedding]);
   const activate=(owner:string,ref="verified-1")=>pg.query("select activate_wedding_edition($1,$2,$3) as id",[wedding,owner,ref]);
+  const reserve = (owner: string, expiredSession: string | null = null) =>
+    pg.query<{ checkout: { id: string; session_id: string | null } | null }>(
+      "select reserve_wedding_checkout($1,$2,'https://example.com',$3) as checkout",
+      [wedding, owner, expiredSession],
+    ).then(({ rows }) => rows[0].checkout);
   await expect(activate(alice)).rejects.toThrow(/permission denied/);
+  await expect(reserve(alice)).rejects.toThrow(/permission denied/);
+  await expect(pg.query("select * from wedding_checkout")).rejects.toThrow(/permission denied/);
   await pg.exec("set role service_role");
   await expect(activate(bob)).rejects.toThrow(/unavailable/);
+  expect(await reserve(bob)).toBeNull();
+  const reservation = await reserve(alice);
+  expect(reservation?.session_id).toBeNull();
+  expect(await reserve(alice)).toEqual(reservation);
+  const expiredSession = "cs_test_expired";
+  await pg.query("update wedding_checkout set session_id=$1 where id=$2", [expiredSession, reservation?.id]);
+  expect(await reserve(alice, "cs_test_other")).toEqual({ ...reservation, session_id: expiredSession });
+  const replacement = await reserve(alice, expiredSession);
+  expect(replacement?.id).not.toBe(reservation?.id);
+  expect(await reserve(alice, expiredSession)).toEqual(replacement);
   const add=(r:Room,n=1)=>pg.query<{result:string}>("select record_guest_story($1,gen_random_uuid(),$2||gen_random_uuid()::text||'.jpg','Dance','','',50) as result from generate_series(1,$3::integer)",[r.join_token,r.id+"/",n]);
   await add(room);
   const result=await activate(alice);
   expect((await activate(alice)).rows).toEqual(result.rows);
+  expect(await reserve(alice)).toBeNull();
   await expect(activate(alice,"different")).rejects.toThrow(/Already activated/);
   expect((await add(room)).rows).toEqual([{result:"missing"}]);
   expect((await pg.query("select read_guest_edition($1) as edition",[room.reader_token])).rows).toEqual([{edition:null}]);
   await asUser(alice);
+  expect((await pg.query("select revision,access_level from weddings where id=$1", [wedding])).rows)
+    .toEqual([{ revision: 1, access_level: "paid" }]);
   const rows=(await pg.query<Room>("select * from guest_rooms where wedding_id=$1",[wedding])).rows;
   expect(rows).toHaveLength(1);
   const live=rows[0];
@@ -301,4 +321,5 @@ test("verified activation is isolated, idempotent and admits exactly 200 stories
   await expect(pg.query("select retire_wedding_data($1,$2,'reset')",[alice,wedding])).rejects.toThrow(/Invalid action/);
   await pg.query("select retire_wedding_data($1,$2,'delete')",[alice,wedding]);
   expect((await pg.query("select id from guest_rooms where wedding_id=$1",[wedding])).rows).toEqual([]);
+  expect((await pg.query("select id from wedding_checkout where wedding_id=$1", [wedding])).rows).toEqual([]);
 });

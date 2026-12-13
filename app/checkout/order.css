@@ -29,7 +29,7 @@
   list-style: disc;
   line-height: 1.8;
 }
-.order-sheet div {
+.order-sheet > div {
   display: flex;
   justify-content: space-between;
   border-block: 1px solid;
@@ -40,4 +40,8 @@
 .order .btn {
   width: 100%;
   margin-top: 22px;
+}
+
+.order-sheet p[role] {
+  margin-top: 14px;
 }
