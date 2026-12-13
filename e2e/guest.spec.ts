@@ -19,8 +19,10 @@ test("sample PDFs, order summary and the guest editor work at phone widths", asy
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1350]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await page.keyboard.press("Escape");
+  await expect(page.locator("#pricing")).not.toContainText(/test mode|test card|test checkout/i);
   await page.getByText("Preview checkout").click();
   await expect(page.getByText("US $39")).toBeVisible();
+  await expect(page.getByText("Test checkout. You won’t be charged.", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Back to pricing" }).click();
   await expect(page).toHaveURL(/#pricing$/);
 });

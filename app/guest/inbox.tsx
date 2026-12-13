@@ -67,7 +67,7 @@ export function StoryInbox({
         </button>
       </div>
       <p className="invite-count">
-        {Math.max(0, capacity - stories.length)} of {capacity} {capacity === 5 ? "test " : ""}submissions remaining
+        {Math.max(0, capacity - stories.length)} of {capacity} submissions remaining
       </p>
       {queue.length > 1 && filter === "Pending" && (
         <button className="btn red queue-start" onClick={() => setSelected(queue[0])}>

@@ -94,7 +94,7 @@ const questions = [
   ],
   [
     "Can we collect stories the next day?",
-    "Yes. Keep the guest link open or reopen it later. Each submission counts, even if the same guest sends several stories. Rehearsals allow five test submissions.",
+    "Yes. Keep the guest link open or reopen it later. Each submission counts, even if the same guest sends several stories. Rehearsals allow up to five submissions.",
   ],
   [
     "How long are photos kept?",
@@ -336,9 +336,9 @@ export default function Home() {
           <strong>Free</strong>
           <ul>
             <li>Custom wedding newspaper</li>
-            <li>5 test submissions</li>
+            <li>Up to 5 guest submissions</li>
             <li>Guest front pages to save</li>
-            <li>Test QR card, screen and PDF proof</li>
+            <li>Rehearsal QR card, venue screen and PDF proof</li>
           </ul>
           <Link className="btn" href="/studio/new" onClick={() => homeAction("create_wedding", "pricing")}>
             Start a rehearsal
@@ -358,7 +358,6 @@ export default function Home() {
           <Link className="link" href="/checkout" onClick={() => homeAction("price", "pricing")}>
             Preview checkout
           </Link>
-          <p>Test mode. Use a Stripe test card.</p>
         </div>
       </section>
       <section className="answers" id="questions">

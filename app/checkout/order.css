@@ -19,10 +19,6 @@
   font-size: 10.4cqw;
   margin: 15px 0;
 }
-.order-sheet p:first-child {
-  color: var(--red);
-  font-weight: 600;
-}
 .order-sheet ul {
   margin: 22px 0;
   padding-left: 20px;

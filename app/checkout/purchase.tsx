@@ -91,7 +91,7 @@ export default function Purchase({ weddingId, result }: { weddingId: string; res
 
   if (host === undefined) return <p role="status">Checking your sign-in…</p>;
   if (!host) return <>
-    <p>{db ? "Sign in as the wedding owner to continue." : "Test checkout needs a connected Guestpaper studio."}</p>
+    <p>{db ? "Sign in as the wedding owner to continue." : "Checkout is unavailable until the studio is connected."}</p>
     <Link className="btn" href={studio}>{db ? "Sign in to your wedding" : "Return to wedding"}</Link>
   </>;
   if (state === "paid") return <>
@@ -100,7 +100,7 @@ export default function Purchase({ weddingId, result }: { weddingId: string; res
     <Link className="btn" href={studio + "#print"}>Open print and share</Link>
   </>;
   if (state === "unavailable") return <>
-    <p>Stripe test checkout has not been configured for this installation.</p>
+    <p>Checkout is currently unavailable.</p>
     <Link className="btn" href={studio}>Return to wedding</Link>
   </>;
 

@@ -14,7 +14,6 @@ export default async function Checkout({ searchParams }: { searchParams: Promise
         Guestpaper
       </Link>
       <div className="order-sheet">
-        <p>Stripe test checkout</p>
         <h1>Wedding Edition</h1>
         <p>One wedding, up to 200 guest submissions. Everyone can make a front page for free.</p>
         <ul>
@@ -22,11 +21,12 @@ export default async function Checkout({ searchParams }: { searchParams: Promise
           <li>A live venue screen and private newspaper link</li>
           <li>A downloadable A4 PDF without rehearsal labels</li>
         </ul>
+        <p>Your rehearsal stories stay in the rehearsal.</p>
         <div>
           <strong>One-time total</strong>
           <strong>US {editionPrice}</strong>
         </div>
-        <p>Use a Stripe test card. No money changes hands. Your rehearsal stories stay in the rehearsal.</p>
+        <p>Test checkout. You won’t be charged.</p>
         {isUUID(wedding) ? <Purchase key={wedding} weddingId={wedding} result={result} /> : <>
           <p>Open checkout from a wedding you saved in the studio.</p>
           <Link href="/studio/new" className="btn red">Create a wedding</Link>

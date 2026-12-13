@@ -324,7 +324,7 @@ function Workspace({
             {savedToAccount
               ? "Wedding saved to your account."
               : local ||
-                "Start with two names and a date. Your draft stays in this browser until you save it. Rehearse free with five test stories."}
+                "Start with two names and a date. Your draft stays in this browser until you save it. Try up to five stories in a free rehearsal."}
           </p>
           {draft.revision > 0 && (
             <button type="button" className="link self-start" onClick={() => navigate("invite")}>

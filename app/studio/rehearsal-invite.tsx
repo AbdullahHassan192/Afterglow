@@ -161,7 +161,7 @@ export default function RehearsalInvite({
     <div className="collection">
       <p>{!room.open ? "Submissions are paused." : full ? "Submissions full." : "Submissions are open."}</p>
       <span>
-        {Math.max(0, capacity - list.length)} {live ? "" : "test "}submissions left
+        {Math.max(0, capacity - list.length)} submissions left
       </span>
       <button className="link" disabled={busy} onClick={() => update(room.open ? "pause" : "resume")}>
         {room.open ? "Pause submissions" : "Resume submissions"}
@@ -189,13 +189,13 @@ export default function RehearsalInvite({
         <div className="start-rehearsal">
           <h2>Try a story with a friend</h2>
           <p>
-            Your wedding is saved. Create a rehearsal link and send it to yourself or a friend. Add one test photo
-            from a phone, then open Story inbox to approve it. You can collect up to five test stories.
+            Send a rehearsal link to yourself or a friend. Submit a story with a photo from a phone, then approve it
+            in Story inbox. You can collect up to five stories.
           </p>
           <button className="btn red" disabled={busy} onClick={() => update("create")}>
             Create rehearsal link
           </button>
-          <p className="sync">Use this link for testing only. A live wedding will have its own QR code.</p>
+          <p className="sync">Wedding Edition gives you a separate guest link and QR code.</p>
         </div>
       )}
       {room && data && (
@@ -235,7 +235,7 @@ export default function RehearsalInvite({
           {tab === "invite" && (
             <>
               <div>
-                <h2>{live ? "Invite your guests" : "Invite a test guest"}</h2>
+                <h2>{live ? "Invite your guests" : "Invite someone to rehearse"}</h2>
                 <p>
                   Scan to check the guest experience before printing. {!live && "This code is for rehearsal only."}
                 </p>
@@ -268,7 +268,7 @@ export default function RehearsalInvite({
                       onClick={() => {
                         if (
                           confirm(
-                            "Delete all test stories and photos and replace every link? Your wedding details stay saved.",
+                            "Delete all rehearsal stories and photos and replace every link? Your wedding details stay saved.",
                           )
                         )
                           void retire("reset");
@@ -293,7 +293,7 @@ export default function RehearsalInvite({
                             "! Share a photo and the story behind it. "
                           : "Help us try the wedding newspaper for " +
                             names +
-                            "! Add a test photo and a headline here. "
+                            "! Add a photo and a headline here. "
                       }
                       label="Copy invitation"
                       analytics={analytics} action="copy_invite"
@@ -396,7 +396,7 @@ export default function RehearsalInvite({
             {!live && (
               <>
                 <h3>Wedding Edition</h3>
-                <p>{editionPrice} once for 200 submissions, live links and the full PDF. Checkout is in test mode.</p>
+                <p>{editionPrice} once for 200 submissions, live links and the full PDF.</p>
                 <Link className="btn" href={"/checkout?wedding=" + weddingId} onClick={() => track("edition_upgrade_clicked", { ...analytics, surface: "print",
                   placement: "print", offer_code: weddingEdition.code, payment_mode: "test", amount_minor: weddingEdition.amount, currency: weddingEdition.currency })}>
                   Go live for {editionPrice}
