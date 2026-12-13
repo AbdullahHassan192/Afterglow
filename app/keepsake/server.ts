@@ -26,68 +26,115 @@ async function loadContent(db: Database, credential: string, input: unknown) {
   if (!("weddingId" in input) || !isUUID(input.weddingId)) throw missing;
   const { data: auth, error: authError } = await db.auth.getUser(credential);
   if (authError || !auth?.user) throw new GuestError("Sign in to preview this paper.", 401);
-  const { data: wedding, error } = await db.from("weddings")
+  const { data: wedding, error } = await db
+    .from("weddings")
     .select("partner_one,partner_two,wedding_date,publication,venue,opening_story,editor_note,cover_path,crop")
-    .eq("id", input.weddingId).eq("owner_id", auth.user.id).maybeSingle();
+    .eq("id", input.weddingId)
+    .eq("owner_id", auth.user.id)
+    .maybeSingle();
   if (error) throw error;
   if (!wedding) throw missing;
 
-  const room = await db.from("guest_rooms").select("reader_token").eq("archived",false).eq("wedding_id", input.weddingId).maybeSingle();
+  const room = await db
+    .from("guest_rooms")
+    .select("reader_token")
+    .eq("archived", false)
+    .eq("wedding_id", input.weddingId)
+    .maybeSingle();
   if (room.error) throw room.error;
-  const record = room.data && await editionRecord(db, room.data.reader_token);
+  const record = room.data && (await editionRecord(db, room.data.reader_token));
   return describeEdition(record ?? { sample: null, wedding, stories: [] }, (_id, photo) => photo);
 }
 
 async function readPhoto(db: Database | null, id: string, photo: string) {
   if (photo.startsWith("/weddings/")) return readFile(path.join(process.cwd(), "public", photo));
   if (!db) throw new Error("Missing photo.");
-  const { data, error } = await db.storage.from(id === "opening" ? "wedding-covers" : guestPhotoBucket).download(photo);
+  const { data, error } = await db.storage
+    .from(id === "opening" ? "wedding-covers" : guestPhotoBucket)
+    .download(photo);
   if (error) throw error;
   return Buffer.from(await data.arrayBuffer());
 }
 
-async function printPhoto(db: Database | null, { photo, crop, id }: PublishedStory, width: number, height: number) {
+async function printPhoto(
+  db: Database | null,
+  { photo, crop, id }: PublishedStory,
+  width: number,
+  height: number,
+) {
   if (!photo) return null;
   const bytes = await readPhoto(db, id, photo);
   const source = sharp(bytes, { limitInputPixels: 24_000_000 });
   const { width: originalWidth, height: originalHeight } = await source.metadata();
   if (!originalWidth || !originalHeight) throw new Error("Missing photo dimensions.");
-  const w = Math.min(originalWidth, Math.max(1, Math.round(originalHeight * width / height)));
-  const h = Math.min(originalHeight, Math.max(1, Math.round(originalWidth * height / width)));
-  return source.extract({
-    left: Math.round((originalWidth - w) * crop / 100), top: Math.round((originalHeight - h) * crop / 100), width: w, height: h,
-  }).resize(width, height, { fit: "fill", withoutEnlargement: true }).jpeg({ quality: 85, mozjpeg: true }).toBuffer();
+  const w = Math.min(originalWidth, Math.max(1, Math.round((originalHeight * width) / height)));
+  const h = Math.min(originalHeight, Math.max(1, Math.round((originalWidth * height) / width)));
+  return source
+    .extract({
+      left: Math.round(((originalWidth - w) * crop) / 100),
+      top: Math.round(((originalHeight - h) * crop) / 100),
+      width: w,
+      height: h,
+    })
+    .resize(width, height, { fit: "fill", withoutEnlargement: true })
+    .jpeg({ quality: 85, mozjpeg: true })
+    .toBuffer();
 }
 
 export async function loadPrintEdition(credential: string, input: unknown) {
   const db = guestDatabase();
-  return renderIssue(db,await loadContent(db, credential, input));
+  return renderIssue(db, await loadContent(db, credential, input));
 }
 
 export function samplePrintEdition(sample: SampleName) {
   const wedding = sampleEdition(sample);
-  const [opening,...stories] = wedding.stories.map(s=>({
-    id:s.photo,photo:imagePath(s.photo),crop:s.y,headline:s.headline,caption:s.caption,byline:s.by,
+  const [opening, ...stories] = wedding.stories.map((s) => ({
+    id: s.photo,
+    photo: imagePath(s.photo),
+    crop: s.y,
+    headline: s.headline,
+    caption: s.caption,
+    byline: s.by,
   }));
-  return renderIssue(null,{names:wedding.couple,venue:wedding.city,masthead:samplePublication(wedding.city),
-    date:wedding.date,editorNote:"",mode:"Demo wedding",stories:[opening,...stories],opening:null});
+  return renderIssue(null, {
+    names: wedding.couple,
+    venue: wedding.city,
+    masthead: samplePublication(wedding.city),
+    date: wedding.date,
+    editorNote: "",
+    mode: "Demo wedding",
+    stories: [opening, ...stories],
+    opening: null,
+  });
 }
 
-async function renderIssue(db: Database | null, {opening,stories,...issue}: import("./pagination").EditionContent) {
+async function renderIssue(
+  db: Database | null,
+  { opening, stories, ...issue }: import("./pagination").EditionContent,
+) {
   const layout = paginateEdition({ ...issue, opening, stories });
 
   async function withPhoto(story: PublishedStory, pointsWide: number, imageHeight: number): Promise<PrintStory> {
     const { photo, ...text } = story;
     const width = pointsWide === printWidth ? 1500 : 720;
-    const height = Math.round(width * imageHeight / pointsWide);
+    const height = Math.round((width * imageHeight) / pointsWide);
     return { ...text, image: await printPhoto(db, story, width, height), imageHeight };
   }
 
-  const cover = layout.cover && await withPhoto(layout.cover, printWidth, coverPhotoHeight(issue, layout.cover));
+  const cover = layout.cover && (await withPhoto(layout.cover, printWidth, coverPhotoHeight(issue, layout.cover)));
   const pages: PrintStory[][] = [];
-  for (const page of layout.pages) {
+  // Bound concurrent storage reads and decodes without serializing every spread.
+  async function preparePage(page: PublishedStory[]) {
     const single = page.length === 1;
-    pages.push(await Promise.all(page.map(story => withPhoto(story, single ? printWidth : insidePhotoWidth, insidePhotoHeight(story, single)))));
+    return Promise.all(
+      page.map((story) =>
+        withPhoto(story, single ? printWidth : insidePhotoWidth, insidePhotoHeight(story, single)),
+      ),
+    );
+  }
+  for (let start = 0; start < layout.pages.length; start += 3) {
+    const group = layout.pages.slice(start, start + 3);
+    pages.push(...(await Promise.all(group.map(preparePage))));
   }
   return { ...issue, cover, pages };
 }

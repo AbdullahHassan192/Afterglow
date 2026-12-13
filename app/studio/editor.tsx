@@ -16,14 +16,33 @@ export default function Editor({ id }: { id: string }) {
   const { host, emailLink } = useHost();
   if (host === undefined || emailLink === undefined) return <p className="notice">Opening your wedding…</p>;
   if (emailLink && "problem" in emailLink) return <EmailLinkProblem problem={emailLink.problem} />;
-  if (id !== "new" && !host) return <div className="library"><SignIn /></div>;
-  return <Workspace key={id === "new" ? id : host?.id} id={id} owner={host?.id}
-    saveAfterSignIn={id === "new" ? emailLink?.draftId : undefined} />;
+  if (id !== "new" && !host)
+    return (
+      <div className="library">
+        <SignIn />
+      </div>
+    );
+  return (
+    <Workspace
+      key={id === "new" ? id : host?.id}
+      id={id}
+      owner={host?.id}
+      saveAfterSignIn={id === "new" ? emailLink?.draftId : undefined}
+    />
+  );
 }
 
 const anonymousKey = "guestpaper:new";
 
-function Workspace({ id, owner, saveAfterSignIn }: { id: string; owner?: string; saveAfterSignIn?: string | null }) {
+function Workspace({
+  id,
+  owner,
+  saveAfterSignIn,
+}: {
+  id: string;
+  owner?: string;
+  saveAfterSignIn?: string | null;
+}) {
   const [draft, setDraft] = useState<Draft>();
   const [savedPhoto, setSavedPhoto] = useState<Blob>();
   const [error, setError] = useState("");
@@ -32,17 +51,23 @@ function Workspace({ id, owner, saveAfterSignIn }: { id: string; owner?: string;
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const [tab,setTab]=useState("details");
-  const tabs={details:"Wedding details",invite:"Invitations",inbox:"Story inbox",screen:"Venue screen",print:"Print & share"};
-  function navigate(next:string){
+  const [tab, setTab] = useState("details");
+  const tabs = {
+    details: "Wedding details",
+    invite: "Invitations",
+    inbox: "Story inbox",
+    screen: "Venue screen",
+    print: "Print & share",
+  };
+  function navigate(next: string) {
     setTab(next);
-    history.replaceState(null,"","#"+next);
-    window.scrollTo(0,0);
+    history.replaceState(null, "", "#" + next);
+    window.scrollTo(0, 0);
   }
-  useEffect(()=>{
-    const next=location.hash.slice(1);
-    if(id!=="new" && Object.hasOwn(tabs,next))setTab(next);
-  },[id]);
+  useEffect(() => {
+    const next = location.hash.slice(1);
+    if (id !== "new" && Object.hasOwn(tabs, next)) setTab(next);
+  }, [id]);
   const [preview, setPreview] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -83,8 +108,12 @@ function Workspace({ id, owner, saveAfterSignIn }: { id: string; owner?: string;
         if (active) setSavedPhoto(photo);
       }
     }
-    open().catch(e => { if (active) setError(e.message); });
-    return () => { active = false; };
+    open().catch((e) => {
+      if (active) setError(e.message);
+    });
+    return () => {
+      active = false;
+    };
   }, [cacheKey, id, initialOwner]);
 
   const photo = draft?.replacement === undefined ? savedPhoto : draft.replacement;
@@ -95,19 +124,35 @@ function Workspace({ id, owner, saveAfterSignIn }: { id: string; owner?: string;
     const img = url ? new Image() : undefined;
     if (img && url) img.src = url;
     setReady(false);
-    Promise.all([loadType(), img?.decode()]).then(() => {
-      if (active) { setImage(img); setReady(true); }
-    }).catch(() => { if (active) setError("We couldn't draw this cover. Try another photo or reload."); });
-    return () => { active = false; if (url) URL.revokeObjectURL(url); };
+    Promise.all([loadType(), img?.decode()])
+      .then(() => {
+        if (active) {
+          setImage(img);
+          setReady(true);
+        }
+      })
+      .catch(() => {
+        if (active) setError("We couldn't draw this cover. Try another photo or reload.");
+      });
+    return () => {
+      active = false;
+      if (url) URL.revokeObjectURL(url);
+    };
   }, [photo]);
 
   useEffect(() => {
     if (!draft || !canvas.current || !ready) return;
     paintCover(canvas.current, {
-      wedding: true, publication: title(draft), photo: image, crop: draft.crop,
-      names: draft.venue.trim() || "Vol. I, No. 1", place: dateLine(draft.wedding_date),
-      headline: couple(draft) || "Your names here", caption: draft.opening_story,
-      note: draft.editor_note, by: "",
+      wedding: true,
+      publication: title(draft),
+      photo: image,
+      crop: draft.crop,
+      names: draft.venue.trim() || "Vol. I, No. 1",
+      place: dateLine(draft.wedding_date),
+      headline: couple(draft) || "Your names here",
+      caption: draft.opening_story,
+      note: draft.editor_note,
+      by: "",
     });
   }, [draft, image, ready]);
 
@@ -121,16 +166,21 @@ function Workspace({ id, owner, saveAfterSignIn }: { id: string; owner?: string;
     setDraft(next);
     setDirty(true);
     setLocal("Saving in this browser…");
-    set(cacheKey, next).then(() => setLocal("Draft saved in this browser."))
+    set(cacheKey, next)
+      .then(() => setLocal("Draft saved in this browser."))
       .catch(() => setLocal("This browser can't keep edits after refresh."));
   }
 
   async function choosePhoto(file: File) {
     setBusy(true);
     setError("");
-    try { change({ replacement: await preparePhoto(file), crop: 50 }); }
-    catch (e) { setError((e as Error).message); }
-    finally { setBusy(false); }
+    try {
+      change({ replacement: await preparePhoto(file), crop: 50 });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function save(user: string, copy = false) {
@@ -185,117 +235,333 @@ function Workspace({ id, owner, saveAfterSignIn }: { id: string; owner?: string;
       await set(cacheKey, draft!);
       auth.current?.showModal();
     } catch {
-      setError("This browser couldn't keep your draft for the sign-in link. Open My weddings in another tab and sign in there, then come back to save.");
+      setError(
+        "This browser couldn't keep your draft for the sign-in link. Open My weddings in another tab and sign in there, then come back to save.",
+      );
     }
   }
 
-  if (!draft) return <div className="notice">{error ? <>
-    <p role="alert">{error}</p><Link href="/studio" className="link">Back to my weddings</Link>
-    <button className="link" onClick={() => location.reload()}>Try again</button>
-  </> : "Loading your draft…"}</div>;
+  if (!draft)
+    return (
+      <div className="notice">
+        {error ? (
+          <>
+            <p role="alert">{error}</p>
+            <Link href="/studio" className="link">
+              Back to my weddings
+            </Link>
+            <button className="link" onClick={() => location.reload()}>
+              Try again
+            </button>
+          </>
+        ) : (
+          "Loading your draft…"
+        )}
+      </div>
+    );
 
   const missingPhoto = !!draft.cover_path && draft.replacement === undefined && !savedPhoto;
   const savedToAccount = draft.revision > 0 && !dirty;
   const names = couple(draft);
-  return <>
-    {draft.revision>0 && <header className="workspace-head">
-      <div><h1>{names}</h1><p>{draft.access_level==="paid"?"Wedding Edition":"Rehearsal"} · {dateLine(draft.wedding_date)}</p></div>
-      {draft.access_level!=="paid" && <Link className="link" href={"/checkout?wedding="+draft.id}>Wedding Edition · $39</Link>}
-      <nav aria-label="Wedding tools">{Object.entries(tabs).map(([key,label])=><button key={key} aria-pressed={tab===key}
-        onClick={()=>navigate(key)}>{label}</button>)}</nav>
-    </header>}
-    <div className={"workbench"+(tab==="details"?"":" tucked") + (preview ? " previewing" : "")}>
-    <div className="view-toggle">
-      <button aria-pressed={!preview} onClick={() => setPreview(false)}>Edit details</button>
-      <button aria-pressed={preview} onClick={() => setPreview(true)}>Preview</button>
-    </div>
-    <form className="settings" ref={form} onSubmit={submit}>
-      {draft.revision?<h2>Wedding details</h2>:<h1>Create your wedding</h1>}
-      <p className="sync" role="status">{savedToAccount ? "Wedding saved to your account." :
-        local || "Start with two names and a date. Your draft stays in this browser until you save it. Rehearse free with five test stories."}</p>
-      {draft.revision > 0 && <button type="button" className="link self-start" onClick={()=>navigate("invite")}>Set up guest invitations</button>}
-      <fieldset disabled={busy}>
-        <div className="pair">
-          <label>First partner<input required maxLength={36} pattern=".*\S.*" value={draft.partner_one} placeholder="First name"
-            onChange={e => change({ partner_one: e.target.value })} /></label>
-          <label>Second partner<input required maxLength={36} pattern=".*\S.*" value={draft.partner_two} placeholder="First name"
-            onChange={e => change({ partner_two: e.target.value })} /></label>
+  return (
+    <>
+      {draft.revision > 0 && (
+        <header className="workspace-head">
+          <div>
+            <h1>{names}</h1>
+            <p>
+              {draft.access_level === "paid" ? "Wedding Edition" : "Rehearsal"} · {dateLine(draft.wedding_date)}
+            </p>
+          </div>
+          {draft.access_level !== "paid" && (
+            <Link className="link" href={"/checkout?wedding=" + draft.id}>
+              Wedding Edition · $39
+            </Link>
+          )}
+          <nav aria-label="Wedding tools">
+            {Object.entries(tabs).map(([key, label]) => (
+              <button key={key} aria-pressed={tab === key} onClick={() => navigate(key)}>
+                {label}
+              </button>
+            ))}
+          </nav>
+        </header>
+      )}
+      <div className={"workbench" + (tab === "details" ? "" : " tucked") + (preview ? " previewing" : "")}>
+        <div className="view-toggle">
+          <button aria-pressed={!preview} onClick={() => setPreview(false)}>
+            Edit details
+          </button>
+          <button aria-pressed={preview} onClick={() => setPreview(true)}>
+            Preview
+          </button>
         </div>
-        <label>Wedding date<input required type="date" min="1900-01-01" max="2200-12-31" value={draft.wedding_date}
-          onChange={e => change({ wedding_date: e.target.value })} /></label>
-        <label>Newspaper title<input maxLength={60} value={draft.publication ?? suggestedTitle(draft)}
-          onFocus={e => { if (draft.publication === null) e.target.select(); }}
-          onChange={e => change({ publication: e.target.value })} /></label>
-        {draft.publication !== null && <button type="button" className="link reset-title"
-          onClick={() => change({ publication: null })}>Use suggested name</button>}
-        <label>Venue <small>Optional</small><input maxLength={64} placeholder="Venue or city" value={draft.venue}
-          onChange={e => change({ venue: e.target.value })} /></label>
-        <div className="photo-row">
-          <label className="upload">
-            {photo && <img src={image?.src} alt="" />}
-            <span className="link">{photo || missingPhoto ? "Change cover photo" : "Add a cover photo"}</span>
-            <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" onChange={e => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              if (file) void choosePhoto(file);
-            }} />
-          </label>
-          {photo || missingPhoto ? <button type="button" className="link" onClick={() => {
-            setError(""); change({ replacement: null, crop: 50 });
-          }}>Remove</button> : <small>Optional, up to 15 MB</small>}
+        <form className="settings" ref={form} onSubmit={submit}>
+          {draft.revision ? <h2>Wedding details</h2> : <h1>Create your wedding</h1>}
+          <p className="sync" role="status">
+            {savedToAccount
+              ? "Wedding saved to your account."
+              : local ||
+                "Start with two names and a date. Your draft stays in this browser until you save it. Rehearse free with five test stories."}
+          </p>
+          {draft.revision > 0 && (
+            <button type="button" className="link self-start" onClick={() => navigate("invite")}>
+              Set up guest invitations
+            </button>
+          )}
+          <fieldset disabled={busy}>
+            <div className="pair">
+              <label>
+                First partner
+                <input
+                  required
+                  maxLength={36}
+                  pattern=".*\S.*"
+                  value={draft.partner_one}
+                  placeholder="First name"
+                  onChange={(e) => change({ partner_one: e.target.value })}
+                />
+              </label>
+              <label>
+                Second partner
+                <input
+                  required
+                  maxLength={36}
+                  pattern=".*\S.*"
+                  value={draft.partner_two}
+                  placeholder="First name"
+                  onChange={(e) => change({ partner_two: e.target.value })}
+                />
+              </label>
+            </div>
+            <label>
+              Wedding date
+              <input
+                required
+                type="date"
+                min="1900-01-01"
+                max="2200-12-31"
+                value={draft.wedding_date}
+                onChange={(e) => change({ wedding_date: e.target.value })}
+              />
+            </label>
+            <label>
+              Newspaper title
+              <input
+                maxLength={60}
+                value={draft.publication ?? suggestedTitle(draft)}
+                onFocus={(e) => {
+                  if (draft.publication === null) e.target.select();
+                }}
+                onChange={(e) => change({ publication: e.target.value })}
+              />
+            </label>
+            {draft.publication !== null && (
+              <button type="button" className="link reset-title" onClick={() => change({ publication: null })}>
+                Use suggested name
+              </button>
+            )}
+            <label>
+              Venue <small>Optional</small>
+              <input
+                maxLength={64}
+                placeholder="Venue or city"
+                value={draft.venue}
+                onChange={(e) => change({ venue: e.target.value })}
+              />
+            </label>
+            <div className="photo-row">
+              <label className="upload">
+                {photo && <img src={image?.src} alt="" />}
+                <span className="link">{photo || missingPhoto ? "Change cover photo" : "Add a cover photo"}</span>
+                <input
+                  type="file"
+                  className="sr-only"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (file) void choosePhoto(file);
+                  }}
+                />
+              </label>
+              {photo || missingPhoto ? (
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => {
+                    setError("");
+                    change({ replacement: null, crop: 50 });
+                  }}
+                >
+                  Remove
+                </button>
+              ) : (
+                <small>Optional, up to 15 MB</small>
+              )}
+            </div>
+            {photo && (
+              <label className="crop">
+                Crop position
+                <input
+                  type="range"
+                  value={draft.crop}
+                  min={0}
+                  max={100}
+                  onChange={(e) => change({ crop: Number(e.target.value) })}
+                />
+              </label>
+            )}
+            <label>
+              Opening story <small>Optional</small>
+              <textarea
+                rows={3}
+                maxLength={280}
+                value={draft.opening_story}
+                placeholder="How did you meet?"
+                onChange={(e) => change({ opening_story: e.target.value })}
+              />
+            </label>
+            <label>
+              Guest welcome <small>Optional</small>
+              <textarea
+                rows={2}
+                maxLength={155}
+                value={draft.editor_note}
+                placeholder="What would you love your guests to share?"
+                onChange={(e) => change({ editor_note: e.target.value })}
+              />
+            </label>
+          </fieldset>
+          {error && <p role="alert">{error}</p>}
+          {conflict && (
+            <div role="alert">
+              Another copy of this wedding has been saved. Keep your edits in a new wedding or{" "}
+              <button
+                type="button"
+                className="link"
+                onClick={async () => {
+                  await clearLocal();
+                  location.assign("/studio/" + draft.id);
+                }}
+              >
+                discard these edits and open the saved wedding
+              </button>
+              .
+            </div>
+          )}
+          {savedToAccount ? (
+            <button
+              type="button"
+              className="link self-start"
+              disabled={missingPhoto}
+              onClick={() => rehearsal.current?.showModal()}
+            >
+              Try making a guest cover
+            </button>
+          ) : (
+            <button type="submit" className="btn red" disabled={busy || missingPhoto}>
+              {busy
+                ? "Saving…"
+                : conflict
+                  ? "Save as a new wedding"
+                  : draft.revision
+                    ? "Save changes"
+                    : "Save wedding"}
+            </button>
+          )}
+          {dirty && !conflict && (
+            <button
+              type="button"
+              className="link self-start"
+              disabled={busy}
+              onClick={async () => {
+                if (!confirm("Discard the edits on this device? This cannot be undone.")) return;
+                try {
+                  await clearLocal();
+                  location.reload();
+                } catch {
+                  setError("We couldn't clear the local copy. Try again.");
+                }
+              }}
+            >
+              Discard local edits
+            </button>
+          )}
+        </form>
+        <div className="print-column">
+          <div className="print-desk">
+            <h2 className="cover-preview-title">Wedding cover preview</h2>
+            <canvas
+              width={1080}
+              height={1350}
+              ref={canvas}
+              aria-label={title(draft) + ". " + names + ". " + draft.opening_story}
+            />
+            <div className="cover-downloads">
+              <button
+                className="link"
+                disabled={!ready || missingPhoto}
+                onClick={() =>
+                  downloadCover(canvas.current!, "wedding-front-page.png", () =>
+                    setError("We couldn't save the image. Try again."),
+                  )
+                }
+              >
+                Download cover PNG
+              </button>
+              {draft.revision > 0 && (
+                <button className="link" onClick={() => navigate("print")}>
+                  Print & share
+                </button>
+              )}
+            </div>
+            {preview && dirty && (
+              <button
+                className="btn red"
+                onClick={() => {
+                  setPreview(false);
+                  requestAnimationFrame(() => form.current?.requestSubmit());
+                }}
+              >
+                Save wedding
+              </button>
+            )}
+            {draft.revision > 0 && dirty && (
+              <p className="keepsake-note">Save your changes to include them in the PDF.</p>
+            )}
+          </div>
         </div>
-        {photo && <label className="crop">Crop position<input type="range" value={draft.crop} min={0} max={100}
-          onChange={e => change({ crop: Number(e.target.value) })} /></label>}
-        <label>Opening story <small>Optional</small><textarea rows={3} maxLength={280} value={draft.opening_story}
-          placeholder="How did you meet?" onChange={e => change({ opening_story: e.target.value })} /></label>
-        <label>Guest welcome <small>Optional</small><textarea rows={2} maxLength={155} value={draft.editor_note}
-          placeholder="What would you love your guests to share?" onChange={e => change({ editor_note: e.target.value })} /></label>
-      </fieldset>
-      {error && <p role="alert">{error}</p>}
-      {conflict && <div role="alert">Another copy of this wedding has been saved. Keep your edits in a new wedding or{" "}
-        <button type="button" className="link" onClick={async () => {
-          await clearLocal();
-          location.assign("/studio/" + draft.id);
-        }}>discard these edits and open the saved wedding</button>.</div>}
-      {savedToAccount ? <button type="button" className="link self-start" disabled={missingPhoto}
-        onClick={() => rehearsal.current?.showModal()}>Try making a guest cover</button> :
-        <button type="submit" className="btn red" disabled={busy || missingPhoto}>
-          {busy ? "Saving…" : conflict ? "Save as a new wedding" : draft.revision ? "Save changes" : "Save wedding"}
-        </button>}
-      {dirty && !conflict && <button type="button" className="link self-start" disabled={busy} onClick={async () => {
-        if (!confirm("Discard the edits on this device? This cannot be undone.")) return;
-        try { await clearLocal(); location.reload(); }
-        catch { setError("We couldn't clear the local copy. Try again."); }
-      }}>Discard local edits</button>}
-    </form>
-    <div className="print-column">
-      <div className="print-desk">
-        <h2 className="cover-preview-title">Wedding cover preview</h2>
-        <canvas width={1080} height={1350} ref={canvas} aria-label={title(draft) + ". " + names + ". " + draft.opening_story} />
-        <div className="cover-downloads">
-          <button className="link" disabled={!ready || missingPhoto} onClick={() =>
-            downloadCover(canvas.current!, "wedding-front-page.png", () => setError("We couldn't save the image. Try again."))
-          }>Download cover PNG</button>
-          {draft.revision > 0 && <button className="link" onClick={()=>navigate("print")}>Print & share</button>}
-        </div>
-        {preview && dirty && <button className="btn red" onClick={()=>{setPreview(false);requestAnimationFrame(()=>form.current?.requestSubmit());}}>Save wedding</button>}
-        {draft.revision > 0 && dirty && <p className="keepsake-note">Save your changes to include them in the PDF.</p>}
-      </div>
-    </div>
 
-    <dialog className="auth-dialog" ref={auth} aria-labelledby="sign-title">
-      <button type="button" className="close" aria-label="Close" onClick={() => auth.current?.close()}>×</button>
-      <SignIn draftId={draft.id} onVerified={user => void save(user)} />
-    </dialog>
-    <dialog ref={rehearsal} aria-labelledby="panel-title">
-      <div className="panel">
-        <button className="close" aria-label="Close" onClick={() => rehearsal.current?.close()}>×</button>
-        {savedToAccount && !missingPhoto && <CoverStudio initial={{ edition: 0, story: 0 }} rehearsal={{
-          names, publication: title(draft), place: dateLine(draft.wedding_date), photo: photo || undefined, crop: draft.crop,
-        }} />}
+        <dialog className="auth-dialog" ref={auth} aria-labelledby="sign-title">
+          <button type="button" className="close" aria-label="Close" onClick={() => auth.current?.close()}>
+            ×
+          </button>
+          <SignIn draftId={draft.id} onVerified={(user) => void save(user)} />
+        </dialog>
+        <dialog ref={rehearsal} aria-labelledby="panel-title">
+          <div className="panel">
+            <button className="close" aria-label="Close" onClick={() => rehearsal.current?.close()}>
+              ×
+            </button>
+            {savedToAccount && !missingPhoto && (
+              <CoverStudio
+                initial={{ edition: 0, story: 0 }}
+                rehearsal={{
+                  names,
+                  publication: title(draft),
+                  place: dateLine(draft.wedding_date),
+                  photo: photo || undefined,
+                  crop: draft.crop,
+                }}
+              />
+            )}
+          </div>
+        </dialog>
       </div>
-    </dialog>
-  </div>
-    {draft.revision>0 && tab!=="details" && <RehearsalInvite weddingId={draft.id} names={names} tab={tab} navigate={navigate} dirty={dirty}/>}
-  </>;
+      {draft.revision > 0 && tab !== "details" && (
+        <RehearsalInvite weddingId={draft.id} names={names} tab={tab} navigate={navigate} dirty={dirty} />
+      )}
+    </>
+  );
 }

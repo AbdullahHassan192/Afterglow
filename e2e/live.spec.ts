@@ -76,7 +76,7 @@ test("a phone submission reaches the reader and projector only after approval", 
     await page.getByRole("button", { name: "Published 1" }).click();
     await page.getByRole("button", { name: "View story The best man learns a new step" }).click();
     page.once("dialog", native => native.accept());
-    await page.getByRole("button", { name: "Remove from paper" }).click();
+    await page.getByRole("button", { name: "Remove from newspaper" }).click();
     await expect(inbox.getByText("Story removed.")).toBeVisible();
     expect((await request.get(photo)).status()).toBe(404);
     await expect(guest.getByRole("heading", { name: "The best man learns a new step" })).toHaveCount(0);

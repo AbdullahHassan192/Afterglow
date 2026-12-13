@@ -97,6 +97,7 @@ export type GuestPage = {
   names: string;
   publication: string;
   date: string;
+  hasCover?: boolean;
   note?: string;
   live?: boolean;
   availability: GuestAvailability;

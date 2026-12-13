@@ -55,10 +55,10 @@ export async function loadGuestPage(token: string): Promise<GuestPage | null> {
       availability: status, sample: room.sample, readerToken: room.reader_token };
   }
   const { data, error } = await db.from("weddings")
-    .select("partner_one,partner_two,publication,wedding_date,editor_note").eq("id", room.wedding_id!).single();
+    .select("partner_one,partner_two,publication,wedding_date,editor_note,cover_path").eq("id", room.wedding_id!).single();
   if (error) throw error;
   return { names: couple(data), publication: title(data), date: dateLine(data.wedding_date),
-    availability: status, live:room.capacity===200, note: data.editor_note, sample: null, readerToken: room.reader_token };
+    availability: status, live:room.capacity===200, hasCover:!!data.cover_path, note: data.editor_note, sample: null, readerToken: room.reader_token };
 }
 
 export async function createDemo(sample: SampleName) {

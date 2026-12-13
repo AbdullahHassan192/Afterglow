@@ -6,48 +6,92 @@ import Keepsake from "../keepsake/preview";
 import { InviteCard } from "../guest/invite";
 import { ScreenControls, StoryInbox } from "../guest/inbox";
 import { cacheInboxPhotos, useInbox } from "../guest/use-inbox";
-import { guestPhotoBucket, guestStoryColumns, moderationParams,
-  type GuestRoom, type GuestStory, type Inbox, type Moderation, type ScreenChange } from "../guest/shared";
+import {
+  guestPhotoBucket,
+  guestStoryColumns,
+  moderationParams,
+  type GuestRoom,
+  type GuestStory,
+  type Inbox,
+  type Moderation,
+  type ScreenChange,
+} from "../guest/shared";
 import { db, retireData } from "./supabase";
 
 type Action = "create" | "pause" | "resume" | "replace" | "rotate" | "helper" | "revoke";
 
-export default function RehearsalInvite({ weddingId,names,tab,navigate,dirty }: {weddingId:string; names:string; tab:string; navigate:(tab:string)=>void; dirty:boolean}) {
-  const [message,setMessage]=useState("");
+export default function RehearsalInvite({
+  weddingId,
+  names,
+  tab,
+  navigate,
+  dirty,
+}: {
+  weddingId: string;
+  names: string;
+  tab: string;
+  navigate: (tab: string) => void;
+  dirty: boolean;
+}) {
+  const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const signedPhotos = useMemo(cacheInboxPhotos, [weddingId]);
 
   const load = useCallback(async (): Promise<{ room: GuestRoom; inbox: Inbox } | null> => {
-    const { data: room, error } = await db!.from("guest_rooms").select("*").eq("wedding_id", weddingId).maybeSingle<GuestRoom>();
+    const { data: room, error } = await db!
+      .from("guest_rooms")
+      .select("*")
+      .eq("wedding_id", weddingId)
+      .maybeSingle<GuestRoom>();
     if (error) throw error;
     if (!room) return null;
-    const rows = await db!.from("guest_stories").select(guestStoryColumns).eq("room_id", room.id)
-      .order("created_at", { ascending: false }).returns<GuestStory[]>();
+    const rows = await db!
+      .from("guest_stories")
+      .select(guestStoryColumns)
+      .eq("room_id", room.id)
+      .order("created_at", { ascending: false })
+      .returns<GuestStory[]>();
     if (rows.error) throw rows.error;
     const photos = db!.storage.from(guestPhotoBucket);
-    const urls = await signedPhotos(rows.data.map(story => story.photo_path), async paths => (await photos.createSignedUrls(paths, 300)).data);
-    return { room, inbox: {
-      readerToken: room.reader_token,
-      screen: { screen_layout: room.screen_layout, rotation_paused: room.rotation_paused },
-      stories: rows.data.map(({ photo_path, ...story }) => ({ ...story, photo: urls.get(photo_path) })),
-    } };
+    const urls = await signedPhotos(
+      rows.data.map((story) => story.photo_path),
+      async (paths) => (await photos.createSignedUrls(paths, 300)).data,
+    );
+    return {
+      room,
+      inbox: {
+        readerToken: room.reader_token,
+        screen: { screen_layout: room.screen_layout, rotation_paused: room.rotation_paused },
+        stories: rows.data.map(({ photo_path, ...story }) => ({ ...story, photo: urls.get(photo_path) })),
+      },
+    };
   }, [weddingId, signedPhotos]);
 
   const { data, error: loadError, refresh } = useInbox(load);
   const room = data?.room;
 
   async function update(action: Action) {
-    if (action === "rotate" && !confirm("Replace every link? Previous guest cards, review links, reader and display links will stop working."))return;
-    if (action === "revoke" && !confirm("Stop sharing the review inbox with your helper?"))return;
-    if (action === "replace" && !confirm("Replace this guest link? The previous link and QR code will stop working.")) return;
+    if (
+      action === "rotate" &&
+      !confirm(
+        "Replace every link? Previous guest cards, review links, reader and display links will stop working.",
+      )
+    )
+      return;
+    if (action === "revoke" && !confirm("Stop sharing the review inbox with your helper?")) return;
+    if (
+      action === "replace" &&
+      !confirm("Replace this guest link? The previous link and QR code will stop working.")
+    )
+      return;
     setBusy(true);
     setError("");
     try {
       const { data, error } = await db!.rpc("manage_rehearsal", { p_wedding: weddingId, p_action: action });
       if (error || !data) throw error ?? new Error();
       await refresh();
-      if(action==="create")navigate("invite");
+      if (action === "create") navigate("invite");
     } catch {
       setError("Couldn't update the guest link. Try again.");
     } finally {
@@ -68,127 +112,298 @@ export default function RehearsalInvite({ weddingId,names,tab,navigate,dirty }: 
     await refresh();
   }
 
-  async function retire(action:"story"|"reset",story?:string){
-    setBusy(true);setError("");
+  async function retire(action: "story" | "reset", story?: string) {
+    setBusy(true);
+    setError("");
     try {
-      const result=await retireData(weddingId,action,story);
+      const result = await retireData(weddingId, action, story);
       await refresh();
-      setMessage(result.pending?"Access removed. Photo cleanup is pending.":action==="story"?"Story deleted.":"Your new rehearsal is ready.");
-    }catch(e){
+      setMessage(
+        result.pending
+          ? "Access removed. Photo cleanup is pending."
+          : action === "story"
+            ? "Story deleted."
+            : "Your new rehearsal is ready.",
+      );
+    } catch (e) {
       setError("Couldn't complete that change. Refresh and try again.");
-      if(action==="story")throw e;
-    }finally{setBusy(false);}
+      if (action === "story") throw e;
+    } finally {
+      setBusy(false);
+    }
   }
-  const list=data?.inbox.stories??[];
-  const published=list.filter(s=>s.status==="approved");
-  const pending=list.filter(s=>s.status==="pending").length;
-  const capacity=room?.capacity??5;
-  const live=capacity===200;
-  const full=list.length>=capacity;
-  const reader="/paper/"+room?.reader_token;
-  const screen="/screen/"+room?.reader_token;
-  const join="/join/"+room?.join_token;
-  const collection=room && <div className="collection">
-    <p>{!room.open?"Submissions are paused.":full?"Submissions full.":"Submissions are open."}</p>
-    <span>{Math.max(0,capacity-list.length)} {live?"":"test "}submissions left</span>
-    <button className="link" disabled={busy} onClick={()=>update(room.open?"pause":"resume")}>{room.open?"Pause submissions":"Resume submissions"}</button>
-  </div>;
+  const list = data?.inbox.stories ?? [];
+  const published = list.filter((s) => s.status === "approved");
+  const pending = list.filter((s) => s.status === "pending").length;
+  const capacity = room?.capacity ?? 5;
+  const live = capacity === 200;
+  const full = list.length >= capacity;
+  const reader = "/paper/" + room?.reader_token;
+  const screen = "/screen/" + room?.reader_token;
+  const join = "/join/" + room?.join_token;
+  const collection = room && (
+    <div className="collection">
+      <p>{!room.open ? "Submissions are paused." : full ? "Submissions full." : "Submissions are open."}</p>
+      <span>
+        {Math.max(0, capacity - list.length)} {live ? "" : "test "}submissions left
+      </span>
+      <button className="link" disabled={busy} onClick={() => update(room.open ? "pause" : "resume")}>
+        {room.open ? "Pause submissions" : "Resume submissions"}
+      </button>
+    </div>
+  );
 
-  return <section className="reception" aria-label="Guest submissions">
-    {dirty && <p className="sync">Guests see the saved version. Save your changes in Wedding details to update it.</p>}
-    {loadError && <p role="alert">{loadError} <button className="link" onClick={refresh}>Refresh</button></p>}
-    {error && <p role="alert">{error}</p>}
-    {message && <p role="status">{message}</p>}
-    {data===undefined && !loadError && <p role="status">Checking your rehearsal…</p>}
-    {data===null && tab!=="print" && <div className="start-rehearsal">
-      <h2>Try a story with a friend</h2>
-      <p>Make a private QR code for up to five test submissions. Only stories you approve appear on the venue display, online and in your PDF.</p>
-      <button className="btn red" disabled={busy} onClick={()=>update("create")}>Create rehearsal link</button>
-      <p className="sync">Use this link for testing only. A live wedding will have its own QR code.</p>
-    </div>}
-    {room && data && <div className="reception-grid">
-      {tab==="inbox" && <>
-        <StoryInbox capacity={capacity} key={room.id} stories={list} moderate={moderate} refresh={refresh} erase={id=>retire("story",id)}/>
-        <aside>{collection}
-          <h3>Ask a friend to review</h3>
-          <p>Anyone with this link can see all submissions and edit, publish or withdraw stories. Only you can change the wedding and manage access.</p>
-          {room.helper_token ? <>
-            <CopyLink path={"/review#"+room.helper_token} label="Copy private review link"/>
-            <button className="link" disabled={busy} onClick={()=>update("revoke")}>Revoke access</button>
-          </>:<button className="link" disabled={busy} onClick={()=>update("helper")}>Create private review link</button>}
-        </aside>
-      </>}
-      {tab==="invite" && <>
-        <div><h2>{live?"Invite your guests":"Invite a test guest"}</h2>
-          <p>Scan to check the guest experience before printing. {!live && "This code is for rehearsal only."}</p>
-          <InviteCard key={room.join_token} token={room.join_token} mode={live?"Wedding Edition":"Rehearsal"} names={names}/>
-          {collection}
-          <details className="manage-links"><summary>Replace links{!live && " or reset rehearsal"}</summary>
-            <p>Replacing the guest link keeps your stories. Existing reader and display links will show the new invitation.</p>
-            <button className="link" disabled={busy} onClick={()=>update("replace")}>Replace guest link</button>
-            <button className="link" disabled={busy} onClick={()=>update("rotate")}>Replace all links</button>
-            {!live && <button className="link" disabled={busy} onClick={()=>{
-              if(confirm("Delete all test stories and photos and replace every link? Your wedding details stay saved."))void retire("reset");
-            }}>Reset rehearsal</button>}
-          </details>
+  return (
+    <section className="reception" aria-label="Guest submissions">
+      {dirty && (
+        <p className="sync">Guests see the saved version. Save your changes in Wedding details to update it.</p>
+      )}
+      {loadError && (
+        <p role="alert">
+          {loadError}{" "}
+          <button className="link" onClick={refresh}>
+            Refresh
+          </button>
+        </p>
+      )}
+      {error && <p role="alert">{error}</p>}
+      {message && <p role="status">{message}</p>}
+      {data === undefined && !loadError && <p role="status">Checking your rehearsal…</p>}
+      {data === null && tab !== "print" && (
+        <div className="start-rehearsal">
+          <h2>Try a story with a friend</h2>
+          <p>
+            Make a private QR code for up to five test submissions. Only stories you approve appear on the venue
+            display, online and in your PDF.
+          </p>
+          <button className="btn red" disabled={busy} onClick={() => update("create")}>
+            Create rehearsal link
+          </button>
+          <p className="sync">Use this link for testing only. A live wedding will have its own QR code.</p>
         </div>
-        <aside><h3>Share with family</h3>
-          {room.open&&!full ? <>
-            <p>Send an invitation or ask for one more memory the morning after.</p>
-            <CopyLink path={join} prefix={live?"Help write the wedding newspaper for "+names+"! Share a photo and the story behind it. ":"Help us try the wedding newspaper for "+names+"! Add a test photo and a headline here. "} label="Copy invitation"/>
-            <CopyLink path={join} prefix="One more photo from yesterday? Add it to our wedding newspaper here. " label="Copy reminder"/>
-          </>:<p>The guest link still makes personal covers. New stories can’t be submitted.</p>}
-          <h3>Read together</h3>
-          <p>Anyone with this link can see the opening and approved stories.</p>
-          <CopyLink path={reader} label="Copy newspaper link"/>
-          <a className="link" href={reader} target="_blank" rel="noreferrer">Read the newspaper</a>
-        </aside>
-      </>}
-      {tab==="screen" && <>
-        <div><h2>Check the venue screen</h2>
-          <p>Open the screen on the venue computer, then choose full screen. Layout changes here update it automatically.</p>
-          <div className="venue-monitor"><iframe title="Live venue preview" src={screen}/></div>
+      )}
+      {room && data && (
+        <div className="reception-grid">
+          {tab === "inbox" && (
+            <>
+              <StoryInbox
+                capacity={capacity}
+                key={room.id}
+                stories={list}
+                moderate={moderate}
+                refresh={refresh}
+                erase={(id) => retire("story", id)}
+              />
+              <aside>
+                {collection}
+                <h3>Ask a friend to review</h3>
+                <p>
+                  Anyone with this link can see all submissions and edit, publish or withdraw stories. Only you can
+                  change the wedding and manage access.
+                </p>
+                {room.helper_token ? (
+                  <>
+                    <CopyLink path={"/review#" + room.helper_token} label="Copy private review link" />
+                    <button className="link" disabled={busy} onClick={() => update("revoke")}>
+                      Revoke access
+                    </button>
+                  </>
+                ) : (
+                  <button className="link" disabled={busy} onClick={() => update("helper")}>
+                    Create private review link
+                  </button>
+                )}
+              </aside>
+            </>
+          )}
+          {tab === "invite" && (
+            <>
+              <div>
+                <h2>{live ? "Invite your guests" : "Invite a test guest"}</h2>
+                <p>
+                  Scan to check the guest experience before printing. {!live && "This code is for rehearsal only."}
+                </p>
+                <InviteCard
+                  key={room.join_token}
+                  token={room.join_token}
+                  mode={live ? "Wedding Edition" : "Rehearsal"}
+                  names={names}
+                />
+                {collection}
+                <details className="manage-links">
+                  <summary>Replace links{!live && " or reset rehearsal"}</summary>
+                  <p>
+                    Replacing the guest link keeps your stories. Existing reader and display links will show the
+                    new invitation.
+                  </p>
+                  <button className="link" disabled={busy} onClick={() => update("replace")}>
+                    Replace guest link
+                  </button>
+                  <button className="link" disabled={busy} onClick={() => update("rotate")}>
+                    Replace all links
+                  </button>
+                  {!live && (
+                    <button
+                      className="link"
+                      disabled={busy}
+                      onClick={() => {
+                        if (
+                          confirm(
+                            "Delete all test stories and photos and replace every link? Your wedding details stay saved.",
+                          )
+                        )
+                          void retire("reset");
+                      }}
+                    >
+                      Reset rehearsal
+                    </button>
+                  )}
+                </details>
+              </div>
+              <aside>
+                <h3>Share with family</h3>
+                {room.open && !full ? (
+                  <>
+                    <p>Send an invitation or ask for one more memory the morning after.</p>
+                    <CopyLink
+                      path={join}
+                      prefix={
+                        live
+                          ? "Help write the wedding newspaper for " +
+                            names +
+                            "! Share a photo and the story behind it. "
+                          : "Help us try the wedding newspaper for " +
+                            names +
+                            "! Add a test photo and a headline here. "
+                      }
+                      label="Copy invitation"
+                    />
+                    <CopyLink
+                      path={join}
+                      prefix="One more photo from yesterday? Add it to our wedding newspaper here. "
+                      label="Copy reminder"
+                    />
+                  </>
+                ) : (
+                  <p>The guest link still makes personal covers. New stories can’t be submitted.</p>
+                )}
+                <h3>Read together</h3>
+                <p>Anyone with this link can see the opening and approved stories.</p>
+                <CopyLink path={reader} label="Copy newspaper link" />
+                <a className="link" href={reader} target="_blank" rel="noreferrer">
+                  Read the newspaper
+                </a>
+              </aside>
+            </>
+          )}
+          {tab === "screen" && (
+            <>
+              <div>
+                <h2>Check the venue screen</h2>
+                <p>
+                  Open the screen on the venue computer, then choose full screen. Layout changes here update it
+                  automatically.
+                </p>
+                <div className="venue-monitor">
+                  <iframe title="Live venue preview" src={screen} />
+                </div>
+              </div>
+              <aside>
+                <ScreenControls inbox={data.inbox} update={updateScreen} />
+                <CopyLink path={screen} label="Copy screen link" />
+                <p>
+                  Use the QR control on the display to show a large invitation. When submissions stop, the code
+                  opens the newspaper.
+                </p>
+                {collection}
+              </aside>
+            </>
+          )}
         </div>
-        <aside><ScreenControls inbox={data.inbox} update={updateScreen}/>
-          <CopyLink path={screen} label="Copy screen link"/>
-          <p>Use the QR control on the display to show a large invitation. When submissions stop, the code opens the newspaper.</p>
-          {collection}
-        </aside>
-      </>}
-    </div>}
-    {tab==="print" && data!==undefined && <div className="reception-grid">
-      <div><h2>Finish your newspaper</h2>
-        <p>Check the stories below, then preview the A4 pages. Each new download includes your latest saved edits.</p>
-        {collection}
-        {pending>0 && <button className="link" onClick={()=>navigate("inbox")}>Review {pending} pending {pending===1?"story":"stories"}</button>}
-        <h3>{published.length} published {published.length===1?"story":"stories"}</h3>
-        {published.length===0 && <p>Your opening fills the cover until you approve a guest story.</p>}
-        {published.map(s=><div key={s.id} className="print-row">
-          {s.photo&&<img src={s.photo} alt=""/>}<strong>{s.headline}</strong>
-          <button className="link" onClick={async()=>{
-            try{await moderate({...s, action:s.featured?"unpin":"pin"});}catch{setError("Refresh the inbox before changing the lead.");}
-          }}>{s.featured?"Unpin lead":"Pin as lead"}</button>
-        </div>)}
-        <p className="sync">A pinned lead also leads the online newspaper and venue display. Otherwise the latest approval leads.</p>
-      </div>
-      <aside><h3>{live?"A4 wedding newspaper":"A4 print proof"}</h3><p>{!live && "This download has a rehearsal label. "} Editing later won’t change existing downloads.</p>
-        <Keepsake weddingId={weddingId} live={live}/>
-        {room && <CopyLink path={reader} label="Copy newspaper link"/>}
-        {!live && <><h3>Wedding Edition</h3>
-        <p>$39 once for 200 submissions, live links and an unmarked PDF. Purchases aren’t open yet.</p>
-        <Link className="btn" href={"/checkout?wedding="+weddingId}>Preview checkout</Link></>}
-      </aside>
-    </div>}
-  </section>;
+      )}
+      {tab === "print" && data !== undefined && (
+        <div className="reception-grid">
+          <div>
+            <h2>Finish your newspaper</h2>
+            <p>
+              Check the stories below, then preview the A4 pages. Each new download includes your latest saved
+              edits.
+            </p>
+            {collection}
+            {pending > 0 && (
+              <button className="link" onClick={() => navigate("inbox")}>
+                Review {pending} pending {pending === 1 ? "story" : "stories"}
+              </button>
+            )}
+            <h3>
+              {published.length} published {published.length === 1 ? "story" : "stories"}
+            </h3>
+            {published.length === 0 && <p>Your opening fills the cover until you approve a guest story.</p>}
+            {published.map((s) => (
+              <div key={s.id} className="print-row">
+                {s.photo && <img src={s.photo} alt="" />}
+                <strong>{s.headline}</strong>
+                <button
+                  className="link"
+                  onClick={async () => {
+                    try {
+                      await moderate({ ...s, action: s.featured ? "unpin" : "pin" });
+                    } catch {
+                      setError("Refresh the inbox before changing the lead.");
+                    }
+                  }}
+                >
+                  {s.featured ? "Unpin lead" : "Pin as lead"}
+                </button>
+              </div>
+            ))}
+            <p className="sync">
+              A pinned lead also leads the online newspaper and venue display. Otherwise the latest approval leads.
+            </p>
+          </div>
+          <aside>
+            <h3>{live ? "A4 wedding newspaper" : "A4 print proof"}</h3>
+            <p>
+              {!live && "This download has a rehearsal label. "} Editing later won’t change existing downloads.
+            </p>
+            <Keepsake weddingId={weddingId} live={live} />
+            {room && <CopyLink path={reader} label="Copy newspaper link" />}
+            {!live && (
+              <>
+                <h3>Wedding Edition</h3>
+                <p>$39 once for 200 submissions, live links and an unmarked PDF. Purchases aren’t open yet.</p>
+                <Link className="btn" href={"/checkout?wedding=" + weddingId}>
+                  Preview checkout
+                </Link>
+              </>
+            )}
+          </aside>
+        </div>
+      )}
+    </section>
+  );
 }
 
-function CopyLink({path,label,prefix=""}:{path:string; label:string; prefix?:string}){
-  const [status,setStatus]=useState("");
-  return <div className="copy-link" key={path}>
-    <button className="link" onClick={async()=>{
-      const value=prefix+new URL(path,location.origin).href;
-      try{await navigator.clipboard.writeText(value);setStatus("Copied");setTimeout(()=>setStatus(""),3000);}
-      catch {window.prompt("Select and copy",value);}
-    }}>{label}</button> <small role="status">{status}</small>
-  </div>;
+function CopyLink({ path, label, prefix = "" }: { path: string; label: string; prefix?: string }) {
+  const [status, setStatus] = useState("");
+  return (
+    <div className="copy-link" key={path}>
+      <button
+        className="link"
+        onClick={async () => {
+          const value = prefix + new URL(path, location.origin).href;
+          try {
+            await navigator.clipboard.writeText(value);
+            setStatus("Copied");
+            setTimeout(() => setStatus(""), 3000);
+          } catch {
+            window.prompt("Select and copy", value);
+          }
+        }}
+      >
+        {label}
+      </button>{" "}
+      <small role="status">{status}</small>
+    </div>
+  );
 }

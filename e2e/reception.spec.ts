@@ -1,0 +1,112 @@
+import { expect, test } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import { readFile } from "node:fs/promises";
+
+// Explicit opt-in only. Creates a temporary confirmed account without sending mail.
+test("a real host can invite a reviewer, withdraw access and reset a rehearsal", async ({
+  page,
+  browser,
+  request,
+  baseURL,
+}) => {
+  test.skip(process.env.TEST_RECEPTION !== "1", "Requires a configured local Supabase integration run");
+  test.setTimeout(120000);
+  if (!baseURL || !["127.0.0.1", "localhost"].includes(new URL(baseURL).hostname))
+    throw new Error("Use the local app");
+  process.loadEnvFile(".env.local");
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+  const auth = { autoRefreshToken: false, persistSession: false };
+  const admin = createClient(url, process.env.SUPABASE_SECRET_KEY!, { auth });
+  const owner = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth });
+  const credentials = {
+    email: "guestpaper-" + crypto.randomUUID() + "@example.com",
+    password: crypto.randomUUID() + "a8!",
+  };
+  const result = await admin.auth.admin.createUser({ ...credentials, email_confirm: true });
+  if (!result.data.user) throw new Error("Unable to provision the temporary rehearsal host.");
+  const user = result.data.user;
+  const id = crypto.randomUUID();
+  let access = "";
+  try {
+    const login = await owner.auth.signInWithPassword(credentials);
+    if (!login.data.session) throw new Error("Unable to sign in as the temporary host.");
+    access = login.data.session.access_token;
+    const headers = { Authorization: "Bearer " + access };
+    const saved = await owner
+      .from("weddings")
+      .insert({ id, partner_one: "Ivy", partner_two: "Noah", wedding_date: "2027-08-01" });
+    expect(saved.error).toBeNull();
+    await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
+      key: "sb-" + new URL(url).hostname.split(".")[0] + "-auth-token",
+      value: JSON.stringify(login.data.session),
+    });
+    await page.goto("/studio/" + id + "#invite");
+    await page.getByText("Create rehearsal link").click();
+    await expect(page.getByAltText("Rehearsal guest QR code")).toBeVisible({ timeout: 15000 });
+    const join = new URL(await page.getByLabel("Guest link", { exact: true }).inputValue()).pathname;
+    const endpoint = "/api" + join;
+    const posted = await request.post(endpoint, {
+      multipart: {
+        requestId: crypto.randomUUID(),
+        headline: "Three generations on the dance floor",
+        caption: "",
+        byline: "Eve",
+        crop: "50",
+        photo: {
+          name: "dance.webp",
+          mimeType: "image/webp",
+          buffer: await readFile("public/weddings/dance.webp"),
+        },
+      },
+    });
+    expect(posted.status()).toBe(200);
+    await page.getByRole("button", { name: "Story inbox" }).click();
+    await page.getByText("Create private review link").click();
+    await expect(page.getByText("Revoke access")).toBeVisible({ timeout: 15000 });
+    const { data: room } = await owner
+      .from("guest_rooms")
+      .select("helper_token,reader_token")
+      .eq("wedding_id", id)
+      .single();
+    if (!room?.helper_token) throw new Error("Missing review token");
+    const helperHeaders = { Authorization: "Bearer " + room.helper_token };
+    expect((await request.post("/api/edition", { headers: helperHeaders, data: { demo: true } })).status()).toBe(
+      404,
+    );
+    expect(
+      (
+        await request.patch("/api/demo", { headers: helperHeaders, data: { action: "layout", layout: "single" } })
+      ).status(),
+    ).toBe(400);
+    const helper = await browser.newPage({ viewport: { width: 360, height: 740 } });
+    await helper.goto(baseURL + "/review#" + room.helper_token);
+    await helper.getByRole("button", { name: /View story/ }).click();
+    await helper.getByText("Approve and publish").click();
+    await expect(helper.getByText("Story published.")).toBeVisible({ timeout: 15000 });
+    page.once("dialog", (d) => d.accept());
+    await page.getByText("Revoke access").click();
+    await expect(helper.getByText(/link is no longer active/)).toBeVisible({ timeout: 15000 });
+    await helper.close();
+    await page.goto("/studio");
+    await expect(page.getByText("Open wedding")).toBeVisible({ timeout: 10000 });
+    await page.getByText("Invitations", { exact: true }).click();
+    await page.getByText("Replace links or reset rehearsal").click();
+    page.once("dialog", (d) => d.accept());
+    await page.getByRole("button", { name: "Reset rehearsal" }).click();
+    await expect(page.getByText("Your new rehearsal is ready.")).toBeVisible({ timeout: 15000 });
+    expect((await request.get(endpoint)).status()).toBe(404);
+    expect((await request.get("/api/paper/" + room.reader_token)).status()).toBe(404);
+    const deleted = await request.post("/api/wedding", { headers, data: { weddingId: id, action: "delete" } });
+    expect(deleted.status()).toBe(200);
+    expect((await deleted.json()).pending).toBe(false);
+  } finally {
+    const wedding = await owner.from("weddings").select("id").eq("id", id).maybeSingle();
+    if (wedding.data && access)
+      await request.post("/api/wedding", {
+        headers: { Authorization: "Bearer " + access },
+        data: { weddingId: id, action: "delete" },
+      });
+    const removal = await admin.auth.admin.deleteUser(user.id);
+    expect(removal.error).toBeNull();
+  }
+});

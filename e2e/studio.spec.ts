@@ -183,7 +183,7 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
   await page.getByRole("button", { name: "Published 1" }).click();
   await page.getByRole("button", { name: "View story Everyone joined the first dance" }).click();
   page.once("dialog", dialog => dialog.accept());
-  await page.getByRole("button", { name: "Remove from paper" }).click();
+  await page.getByRole("button", { name: "Remove from newspaper" }).click();
   await expect(page.getByText("Story removed.")).toBeVisible();
   await page.getByRole("button",{name:"Venue screen"}).click();
   await expect(page.getByRole("link", { name: "Open venue screen" })).toHaveAttribute("href", "/screen/" + readerToken);
