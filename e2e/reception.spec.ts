@@ -90,7 +90,7 @@ test("a real host can invite a reviewer, withdraw access and reset a rehearsal",
     const shortLink = await request.get("/w/" + slug, { maxRedirects: 0 });
     expect(shortLink.headers().location).toBe(join);
     await expect.poll(async () => (await (await request.get(endpoint)).json()).language).toBe("it");
-    await page.getByRole("button", { name: "Story inbox" }).click();
+    await page.getByRole("button", { name: "Review submissions" }).click();
     await page.getByText("Create private review link").click();
     await expect(page.getByText("Revoke access")).toBeVisible({ timeout: 15000 });
     const { data: room } = await owner
@@ -111,8 +111,8 @@ test("a real host can invite a reviewer, withdraw access and reset a rehearsal",
     const helper = await browser.newPage({ viewport: { width: 360, height: 740 } });
     await helper.goto(baseURL + "/review#" + room.helper_token);
     await helper.getByRole("button", { name: /View story/ }).click();
-    await helper.getByText("Approve and publish").click();
-    await expect(helper.getByText("Story published.")).toBeVisible({ timeout: 15000 });
+    await helper.getByText("Show on screen").click();
+    await expect(helper.getByText("Photo is on screen.")).toBeVisible({ timeout: 15000 });
     page.once("dialog", (d) => d.accept());
     await page.getByText("Revoke access").click();
     await expect(helper.getByText(/link is no longer active/)).toBeVisible({ timeout: 15000 });

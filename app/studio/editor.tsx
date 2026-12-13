@@ -62,7 +62,7 @@ function Workspace({
   const tabs = {
     details: "Wedding details",
     invite: "Invitations",
-    inbox: "Story inbox",
+    inbox: "Review submissions",
     screen: "Venue screen",
     print: "Print & share",
   };
@@ -105,6 +105,7 @@ function Workspace({
       }
       const cloud = id === "new" ? undefined : await readWedding(id);
       if (!active) return;
+      if (cloud?.access_level === "paid" && !location.hash && !stored) setTab("inbox");
       const w: Draft = stored ? { ...stored, access_level: cloud?.access_level } : cloud ?? blankDraft();
       setDraft(w);
       if (stored) {

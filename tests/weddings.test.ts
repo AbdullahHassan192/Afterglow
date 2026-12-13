@@ -136,9 +136,11 @@ test("only a wedding owner can manage and read its rehearsal stories", async () 
 
 test("demo links are distinct and expire without exposing the other demo's stories", async () => {
   await pg.exec("set role service_role");
-  type Room = { id: string; join_token: string; editor_token: string };
+  type Room = { id: string; join_token: string; editor_token: string; screen_layout: string };
   const { rows } = await pg.query<{ room: Room }>("select start_guest_demo('lahore') as room from generate_series(1,2)");
   const [first, second] = rows.map(row => row.room);
+  expect(first.screen_layout).toBe("gallery");
+  expect(second.screen_layout).toBe("gallery");
   expect(first.join_token).not.toBe(second.join_token);
   expect(first.editor_token).not.toBe(first.join_token);
   const photo = first.id + "/" + crypto.randomUUID() + ".jpg";

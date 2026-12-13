@@ -22,13 +22,16 @@
   grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
   align-items: center;
   gap: clamp(26px, 4.7cqw, 68px);
-  padding-block: clamp(38px, 6cqw, 84px);
+  padding-block: clamp(34px, 4.5cqw, 64px);
   border-bottom: 1px solid #1e1c1833;
 }
 .live-intro h1 {
-  font: 570 clamp(40px, 5.2cqw, 72px)/0.99 var(--serif);
+  font: 570 clamp(38px, 4.5cqw, 64px)/1 var(--serif);
   letter-spacing: -0.055em;
   text-wrap: balance;
+}
+.live-intro h1 span {
+  display: block;
 }
 .live-summary {
   max-width: 38ch;
@@ -280,45 +283,120 @@
 .plans h3 {
   font: 560 clamp(22px, 2.15cqw, 32px)/1.1 var(--serif);
 }
-.morning p,
+.morning > div:not(.sample-newspaper) p,
 .answers p {
   font-size: clamp(16px, 1.45cqw, 19px);
   line-height: 1.55;
   color: #504e48;
 }
-.issue-links a,
-.plans .link,
-.cover-examples button {
+.plans .link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
 }
-.cover-examples summary {
-  display: list-item;
-  width: fit-content;
-  padding-block: 10px;
-  cursor: pointer;
+.sample-newspaper {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  padding: clamp(14px, 3.2cqw, 36px);
+  background: #e7eadf;
+  border-radius: 10px;
 }
-.cover-examples button {
+.sample-print {
+  width: min(100%, 395px);
+  min-width: 0;
+  background: var(--paper);
+  border: 1px solid;
+  padding: clamp(10px, 2cqw, 22px);
+  box-shadow: 0 8px 18px #1e301e20;
+  overflow-wrap: anywhere;
+  font: 15px/1.24 var(--serif);
+}
+.sample-print-mast {
+  font: clamp(24px, 4.5cqw, 42px)/1.04 var(--mast);
+  text-align: center;
+  margin-bottom: 8px;
+}
+.sample-print.garden .sample-print-mast {
+  font-family: var(--serif);
+  font-style: italic;
+}
+.sample-print-date {
   display: flex;
-  text-align: left;
+  gap: 4px 8px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border-block: 1px solid;
+  padding-block: 4px;
+  font-size: 12px;
 }
-
-.morning-photo img {
+.sample-print > img {
   width: 100%;
   height: auto;
-  aspect-ratio: 1.8;
+  aspect-ratio: 1.63;
   object-fit: cover;
-  object-position: center 35%;
-  border-radius: 5px;
+  margin-block: 8px;
 }
-.morning h2 + p {
-  margin: 20px 0 26px;
+.sample-print-lead {
+  font: 650 clamp(21px, 3.7cqw, 32px)/1.03 var(--serif);
+  letter-spacing: -.035em;
+  margin-bottom: 4px;
+}
+.sample-print-brief {
+  border-top: 1px solid;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-top: 7px;
+  margin-top: 9px;
+}
+.sample-print-brief img {
+  width: 27%;
+  height: auto;
+  object-fit: cover;
+}
+.sample-print-options {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.sample-print-options button {
+  padding: 6px 14px;
+  min-height: 44px;
+  border: 1px solid #21493c48;
+  border-radius: 4px;
+  background: #f9faf5;
+  color: #21493c;
+}
+.sample-print-options button[aria-pressed="true"] {
+  background: #21493c;
+  color: #fff;
+}
+.morning > div > p:not(.sample-print-lead) {
+  margin-block: 12px 14px;
 }
 .morning h3 {
-  font-weight: 600;
+  margin-top: 22px;
+  font-weight: 650;
 }
-.issue-links,
+.morning > div .future-keepsakes {
+  font-size: 14px;
+}
+.sample-album {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  width: min(100%, 360px);
+}
+.sample-album img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.4;
+  object-fit: cover;
+  border-radius: 3px;
+}
 .home-footer {
   display: flex;
   gap: 22px;
@@ -427,13 +505,12 @@
     gap: 22px;
   }
   .live-intro h1 {
-    max-width: 18ch;
-    font-size: clamp(38px, 8.5cqw, 59px);
+    font-size: clamp(32px, 8.5cqw, 59px);
   }
   .live-summary {
     margin-block: 12px 16px;
   }
-  .morning-photo {
+  .morning > .sample-newspaper {
     grid-row: 2;
   }
   .sample-bar {

@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { track, useAnalyticsView } from "./analytics/browser";
 import { imagePath, type Story } from "./editions";
 import { newId, sampleEdition } from "./guest/shared";
+import { SampleNewspaper, type SampleSubmission } from "./home-newspaper";
 
 export const liveDemoSample = "lahore";
 export const liveDemoWedding = sampleEdition(liveDemoSample);
@@ -19,8 +20,6 @@ const photoDescriptions: Record<string, string> = {
   chai: "Guests sharing tea and sweets",
 };
 
-type Submission = { story: Story; caption: string };
-
 function SamplePhoto({ story, decorative = false }: { story: Story; decorative?: boolean }) {
   return (
     <Image
@@ -34,7 +33,7 @@ function SamplePhoto({ story, decorative = false }: { story: Story; decorative?:
   );
 }
 
-export function SampleWall({ submission }: { submission?: Submission }) {
+export function SampleWall({ submission }: { submission?: SampleSubmission }) {
   const photos = [
     ...(submission ? [submission] : []),
     { story: opening, caption: opening.headline },
@@ -76,7 +75,7 @@ export function LiveDemo({ attempt: firstAttempt, onOpenPaper }: {
   const [attempt, setAttempt] = useState(firstAttempt);
   const [story, setStory] = useState(dance);
   const [caption, setCaption] = useState(dance.headline);
-  const [stage, setStage] = useState<"share" | "review" | "screen">("share");
+  const [stage, setStage] = useState<"share" | "review" | "screen" | "paper">("share");
 
   const heading = useRef<HTMLHeadingElement>(null);
   const step = useRef({ stage, attempt });
@@ -171,10 +170,19 @@ export function LiveDemo({ attempt: firstAttempt, onOpenPaper }: {
           <h2 ref={heading} tabIndex={-1}>Your photo is on screen</h2>
           <SampleWall submission={{ story, caption }} />
           <div className="demo-actions">
+            <button className="btn live-primary" onClick={() => setStage("paper")}>See it in the newspaper</button>
             <button className="link" onClick={restart}>Try another photo</button>
-            <a className="link" href={liveDemoPaper} target="_blank" rel="noreferrer" onClick={onOpenPaper}>
-              See a sample newspaper
-            </a>
+          </div>
+        </>
+      )}
+      {stage === "paper" && (
+        <>
+          <h2 ref={heading} tabIndex={-1}>Your photo in the newspaper</h2>
+          <p>Try a different design. The couple can also download every photo saved from their wedding.</p>
+          <SampleNewspaper wedding={liveDemoWedding} submission={{ story, caption }} />
+          <div className="demo-actions">
+            <a className="link" href={liveDemoPaper} target="_blank" rel="noreferrer" onClick={onOpenPaper}>Open the sample PDF</a>
+            <button className="link" onClick={restart}>Try another photo</button>
           </div>
         </>
       )}

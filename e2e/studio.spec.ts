@@ -79,7 +79,8 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
     }
     if (path.endsWith("/weddings")) {
       if (req.method() !== "GET") saved = { ...saved, ...req.postDataJSON(), revision: saved ? 2 : 1 };
-      return json(saved ? [saved] : []);
+      const withRooms = new URL(req.url()).searchParams.get("select")?.includes("guest_rooms");
+      return json(saved ? [withRooms && rehearsalCreated ? { ...saved, guest_rooms: [rehearsal] } : saved] : []);
     }
     if (path.endsWith("/guest_rooms")) return json(rehearsalCreated ? [rehearsal] : []);
     if (path.endsWith("/guest_stories")) return json([submitted]);
@@ -166,14 +167,15 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
   await page.getByRole("button",{name:"Invitations",exact:true}).click();
   await page.getByRole("button", { name: "Create rehearsal link" }).click();
   await expect(page.getByAltText("Rehearsal guest QR code")).toBeVisible();
-  await expect(page.getByLabel("Guest link", { exact: true }))
-    .toHaveValue(new URL("/join/" + rehearsalToken + "?via=copied_link", page.url()).href);
+  const guestLink = new URL("/join/" + rehearsalToken, page.url());
+  if (await page.getByText("Usage analytics", { exact: true }).count()) guestLink.searchParams.set("via", "copied_link");
+  await expect(page.getByLabel("Guest link", { exact: true })).toHaveValue(guestLink.href);
   await page.setViewportSize({ width: 1536, height: 776 });
   if(process.env.TEST_SCREENSHOT){
     await page.screenshot({path:"../invites.jpg"});
     await page.pdf({format:"A4",path:"../card-test.pdf"});
   }
-  await page.getByRole("button",{name:"Story inbox"}).click();
+  await page.getByRole("button",{name:"Review submissions"}).click();
   await expect(page.locator(".print-desk")).toBeHidden();
   await page.getByRole("button", { name: "Refresh", exact: true }).click();
   await page.getByRole("button", { name: "View story The first dance" }).click();
@@ -182,13 +184,13 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
   if(process.env.TEST_SCREENSHOT)await page.screenshot({path:"../review.jpg"});
   await expect(story.getByLabel("Caption")).toHaveValue("Everyone joined in.");
   await story.getByLabel("Headline").fill("Everyone joined the first dance");
-  await story.getByRole("button", { name: "Approve and publish" }).click();
-  await expect(page.getByText("Story published.")).toBeVisible();
+  await story.getByRole("button", { name: "Show on screen" }).click();
+  await expect(page.getByText("Photo is on screen.")).toBeVisible();
   await page.getByRole("button", { name: "Published 1" }).click();
   await page.getByRole("button", { name: "View story Everyone joined the first dance" }).click();
   page.once("dialog", dialog => dialog.accept());
-  await page.getByRole("button", { name: "Remove from newspaper" }).click();
-  await expect(page.getByText("Story removed.")).toBeVisible();
+  await page.getByRole("button", { name: "Take off screen" }).click();
+  await expect(page.getByText("Photo taken off screen.")).toBeVisible();
   await page.getByRole("button",{name:"Venue screen"}).click();
   await expect(page.getByRole("link", { name: "Open venue screen" })).toHaveAttribute("href", "/screen/" + readerToken);
   await page.getByRole("radio", { name: "Single story" }).check();
@@ -202,6 +204,8 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
   await expect(page.getByText("Wedding saved to your account.", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "My weddings" }).click();
   await page.getByText("Open wedding").click();
+  await expect(page.getByRole("button", { name: "Review submissions" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Wedding details" }).click();
   await expect(page.getByLabel("Venue")).toHaveValue("Little Italy");
   await page.getByRole("button", { name: "Remove" }).click();
   await page.getByText("Save changes").click();
@@ -216,17 +220,4 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
   await expect(page.getByLabel("Email address")).toBeVisible();
   await page.getByRole("link", { name: /Create a wedding/ }).click();
   await expect(page.getByLabel("First partner")).toHaveValue("");
-});
-
-test("a sample story still opens without a host account", async ({ page }) => {
-  await page.goto("/");
-  await page.getByText("Try the front page editor").click();
-  await page.getByRole("button", { name: "Confetti stops traffic on the block" }).click();
-  await page.getByLabel("Headline").waitFor();
-  await expect(page.getByLabel("Headline")).toHaveValue("Confetti stops traffic on the block");
-  await expect(page.getByRole("button", { name: /Save my front page/ })).toBeEnabled();
-  await page.getByLabel("Headline").fill("The neighbours cheer from the windows");
-  await page.getByText("Send to sample inbox").click();
-  await page.getByRole("button",{name:"Approve and publish"}).click();
-  await expect(page.getByRole("heading",{name:"The neighbours cheer from the windows"})).toBeVisible();
 });

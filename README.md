@@ -1,6 +1,6 @@
 # Guestpaper
 
-Collect guest photos by QR code, approve them for the venue screen and print a wedding newspaper.
+Collect guest photos by QR code, show approved photos on a live wall, customize a wedding newspaper and download the full photo archive.
 
 ## Run locally
 
@@ -11,12 +11,12 @@ npm ci
 npm run dev
 ```
 
-Open [Guestpaper](http://127.0.0.1:3000). The live homepage demo, personal cover editor, host editor, local drafts and PNG downloads work without Supabase. Two-device demo rooms, account sign-in and remote saves need the settings below.
+Open [Guestpaper](http://127.0.0.1:3000). The homepage demo, sample newspaper and local wedding drafts work without Supabase. Two-device demo rooms, account sign-in and remote saves need the settings below.
 
 ## First visit
 
-- Choose **Try the live demo**, pick a photo from Meher and Ali’s wedding, and keep or edit the caption. Choose **Send for review** and then **Show on screen** to see that photo join the wall. The walkthrough stays in the current tab and resets when closed.
-- Choose **See a sample newspaper** from the homepage or the demo to open the A4 PDF. Under **Try the front page editor**, pick a sample from Lahore, Brooklyn or Tuscany to make and download a 1080 × 1350 front page.
+- Choose **Try the live demo**, pick a photo from Meher and Ali’s wedding, and keep or edit the caption. Choose **Send for review** and **Show on screen** to add the photo to the wall. Choose **See it in the newspaper** to try two designs with the same photo and caption. The walkthrough stays in the current tab and resets when closed.
+- Choose **See a sample newspaper** on the homepage to open the full sample A4 PDF.
 - For a real network test choose **Try on two devices** and **Create sample QR code**. Leave the first tab open, open the guest link on another device and submit a story. Approve it in the original tab. The online newspaper and venue display refresh automatically. A separate editor credential stays in the initiating browser tab. Sample rooms expire after 24 hours. Creating another triggers a batch cleanup of expired rooms.
 
 ## Run a wedding
@@ -24,9 +24,9 @@ Open [Guestpaper](http://127.0.0.1:3000). The live homepage demo, personal cover
 1. Choose **Create a wedding**, add two names and a date, then optionally customize the newspaper title, venue, cover, opening and welcome. **Preview** shows the cover on a phone. **Save wedding** asks for a host email. Open the link in the browser profile you started in. The code option is available with the mail configuration below.
 2. **My weddings** lists weddings, active rehearsal status, pending counts and the unfinished local draft. Each browser profile and account has one new draft per origin. Clearing site data removes local changes. Only explicit saves upload the wedding. If somebody else saved a newer revision, open the saved version or save a copy.
 3. Under **Invitations**, create a rehearsal link. Test it with a friend, print an A6 table card on A4, or download the QR image. A rehearsal accepts five submissions. Pausing stops collection. Replacing the guest link leaves the reader and display in place. Replacing all links also revokes reviewer access. A reset permanently removes all rehearsal stories and replaces the links.
-4. **Story inbox** is the approval queue. Edit the text, approve, skip or decline. Published stories can be pinned as the lead or withdrawn. Archived stories can return to pending. Owners can permanently delete an archived story. Declining and withdrawing alone retain the photo. Permanent deletion frees its storage slot. The private helper link grants review access, including pending photos. It cannot change billing, settings or the venue layout, generate an account PDF or permanently delete photos.
-5. **Venue screen** previews the live page and controls the layout. The projector can enlarge the QR or manually step through a single-story rotation. Pausing holds the displayed story until it is removed or rotation resumes. Closed and full rooms show a reader QR. Private Realtime notices trigger a refresh. Polling covers missed notices. The last edition remains visible during a connection loss.
-6. **Print & share** shows approvals, unresolved stories and the lead selection. Preview the PDF and check every page before downloading. The most recent approval leads unless a story is pinned. Rehearsals carry a label. Changes do not alter previous downloads.
+4. **Review submissions** shows the pending count and the next photo. Choose **Show on screen** to approve it for the wall and newspaper, or **Decline**. Published photos can be pinned as the lead or taken off screen and out of the newspaper. Archived stories can return to pending. Owners can permanently delete an archived story. Declining and withdrawing alone retain the photo. Permanent deletion frees its storage slot. The private helper link grants review access, including pending photos. It cannot change billing, settings or the venue layout, generate an account PDF or permanently delete photos.
+5. **Venue screen** previews the live page and controls the layout. New guest rooms start in Photo gallery. The projector can enlarge the QR or manually step through a single-story rotation. Pausing holds the displayed story until it is removed or rotation resumes. Closed and full rooms show a reader QR. Private Realtime notices trigger a refresh. Polling covers missed notices. The last edition remains visible during a connection loss.
+6. **Print & share** shows approvals, unresolved stories and the lead selection. Preview the PDF and check every page before downloading. The most recent approval leads unless a story is pinned. Rehearsals carry a label. Changes do not alter previous downloads. Choose **Download photos (.zip)** for the full stored photo archive.
 
 The QR uses the browser origin. A phone cannot reach another machine’s localhost. For phone testing, use a deployed HTTPS address or run `npm run dev -- --hostname 0.0.0.0` and open a reachable local address on the same Wi-Fi. Set the Auth allowlist before signing in on a new origin.
 
@@ -34,7 +34,7 @@ The QR uses the browser origin. A phone cannot reach another machine’s localho
 
 In **Print & share**, open **Preview PDF** to compare Broadsheet, Garden, City press, Rose album, Postcard, Gazette and Evening. The design, photo treatment and story spacing are saved in this browser per wedding. The first story occupies the cover. Select **One story per page** to give each remaining story its own page. Black & white affects photographs, leaving accent inks in place. Evening uses a dark background and a portrait crop for short features. Check the proof before printing.
 
-Under **Venue screen**, select Single story, Multi-story broadsheet, Cinema, Wedding album or Photo gallery. Changes apply to the existing display URL. Cinema and Wedding album follow single-story playback controls. Photo gallery rotates groups around the lead when there are more than four items. Changes to the display leave the PDF design alone. The owner can adjust playback timing, advance or step back, and show the guest QR or an intermission beside a live preview.
+Under **Venue screen**, select Single story, Multi-story broadsheet, Cinema, Wedding album or Photo gallery. Changes apply to the existing display URL. Cinema and Wedding album follow single-story playback controls. Photo gallery rotates groups around the lead when there are more than three photos. Changes to the display leave the PDF design alone. The owner can adjust playback timing, advance or step back, and show the guest QR or an intermission beside a live preview.
 
 **Arrange stories for print** sets the cover and running order in the PDF. Preferences are saved on this device. **Typography and ink** changes the heading style and accent color. **Customize table card** offers four print styles and editable wording. With a custom guest address, the QR points to that address. Rotating the invitation revokes the custom address.
 
@@ -44,7 +44,7 @@ Set the server-only `OPENAI_API_KEY` and optionally `OPENAI_HEADLINE_MODEL` to e
 
 ## Guest privacy and storage
 
-Guests need no account. The current draft and up to five previous sent covers are kept in IndexedDB on the guest device. Use **Photos on this device** to clear them on shared devices. Reopening a guest link in the same browser restores the draft. A lost send response locks that version for an idempotent retry. The original guest cover stays local even after editorial changes.
+Guests need no account. After sending a photo, guests can choose **Save a keepsake** to download a private image. The current draft and up to five sent photos are kept in IndexedDB on the guest device. Use **Photos on this device** to clear them on shared devices. Reopening a guest link in the same browser restores the draft. A lost send response locks that version for an idempotent retry. The original guest cover stays local even after editorial changes.
 
 The browser re-encodes photos to discard metadata. The upload handler validates size and format and re-encodes again. The server checks publication status for each reader photo. Approved content is visible to anyone with the link. Signed inbox image URLs can last five minutes after access changes. Saved events remain until the owner deletes them. Event deletion invalidates access and queues stored photos for removal. Failed storage removals retry on subsequent cleanup requests. Monitor `retired_photos` and schedule retries before public launch. Previously downloaded files cannot be revoked.
 

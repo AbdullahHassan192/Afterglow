@@ -76,7 +76,7 @@
 .review-actions .link { min-height: 44px; }
 @media (max-width: 760px) {
   .review-content {grid-template-columns:minmax(0,1fr); gap:8px}
-  .pending-story-dialog img {max-height:27dvh}
+  .pending-story-dialog img {max-height:38dvh}
   .review-actions .btn {font-size:15px; min-height:44px; padding:10px 14px}
   .review-actions {gap:0 12px}
   .inbox-filters {gap:0 12px; font-size:14px}

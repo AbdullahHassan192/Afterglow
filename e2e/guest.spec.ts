@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
-test("sample PDFs, order summary and the guest editor work at phone widths", async ({ page, request }) => {
+test("the homepage shows the wall, newspaper, and photo archive at phone widths", async ({ page, request }) => {
   test.setTimeout(75000);
   await page.setViewportSize({ width: 320, height: 680 });
   await page.goto("/");
@@ -10,16 +10,15 @@ test("sample PDFs, order summary and the guest editor work at phone widths", asy
     expect(response.status()).toBe(200);
     expect((await response.body()).subarray(0, 5).toString()).toBe("%PDF-");
   }
-  await page.getByText("Try the front page editor").click();
-  await page.getByRole("button", { name: "Grandma steals the dance floor" }).click();
-  await expect(page.getByLabel("Byline")).toHaveValue("Zara");
-  await expect(page.getByLabel("Headline")).toHaveValue("Grandma steals the dance floor");
-  const save = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save my front page" }).click();
-  const png = await readFile(await (await save).path());
-  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1350]);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("A newspaper to keep");
+  await page.getByRole("link", { name: "See a sample newspaper" }).click();
+  await expect(page).toHaveURL(/#samples$/);
+  await expect(page.getByRole("heading", { name: "The full photo album too" })).toBeVisible();
+  const cover = page.getByRole("article", { name: "Sample newspaper cover" });
+  await expect(cover).toHaveClass(/classic/);
+  await page.getByRole("button", { name: "Garden", exact: true }).click();
+  await expect(cover).toHaveClass(/garden/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-  await page.keyboard.press("Escape");
   await expect(page.locator("#pricing")).not.toContainText(/test mode|test card|test checkout/i);
   await page.getByText("Preview checkout").click();
   await expect(page.getByText("US $39")).toBeVisible();
@@ -28,11 +27,11 @@ test("sample PDFs, order summary and the guest editor work at phone widths", asy
   await expect(page).toHaveURL(/#pricing$/);
 });
 
-test("the live demo moves the selected photo from guest to host to venue screen", async ({ page }) => {
+test("the live demo follows one photo from guest to venue screen to newspaper", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 680 });
   await page.goto("/");
   await expect(page.getByRole("region", { name: "Venue screen preview" }).getByRole("img")).toHaveCount(2);
-  await expect(page.getByRole("link", { name: "See a sample newspaper" })).toHaveAttribute("href", "/api/sample/lahore");
+  await expect(page.getByRole("link", { name: "See a sample newspaper" })).toHaveAttribute("href", "#samples");
   const launch = page.getByRole("button", { name: "Try the live demo" });
   await launch.click();
   const demo = page.getByRole("dialog");
@@ -55,7 +54,14 @@ test("the live demo moves the selected photo from guest to host to venue screen"
   await expect(approvedPhoto).toBeVisible();
   await expect.poll(() => approvedPhoto.evaluate((photo: HTMLImageElement) => photo.naturalWidth)).toBeGreaterThan(0);
   await expect(wall.getByText("The last dance under the lights")).toBeVisible();
-  await expect(demo.getByRole("link", { name: "See a sample newspaper" })).toHaveAttribute("href", "/api/sample/lahore");
+  await demo.getByRole("button", { name: "See it in the newspaper" }).click();
+  await expect(demo.getByRole("heading", { name: "Your photo in the newspaper" })).toBeFocused();
+  const paper = demo.getByRole("article", { name: "Sample newspaper cover" });
+  await expect(paper.getByRole("img", { name: "The courtyard lights up" })).toBeVisible();
+  await expect(paper.getByText("The last dance under the lights")).toBeVisible();
+  await demo.getByRole("button", { name: "Garden", exact: true }).click();
+  await expect(paper).toHaveClass(/garden/);
+  await expect(demo.getByRole("link", { name: "Open the sample PDF" })).toHaveAttribute("href", "/api/sample/lahore");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
   await demo.getByRole("button", { name: "Try another photo" }).click();
@@ -92,14 +98,20 @@ test("a lost receipt retries once, preserves a cover and stops soliciting storie
   });
   await page.goto("/join/" + room.joinToken);
   await page.getByText("One last song turns into five").click();
-  await page.getByText("Send to the editors").click();
-  await expect(page.getByLabel("Headline")).toBeDisabled();
+  await page.getByText("Send for review").click();
+  await expect(page.getByRole("textbox", { name: /Caption/ })).toBeDisabled();
   await page.getByRole("button", { name: "Retry delivery" }).click();
-  await expect(page.getByText("Story sent")).toBeVisible();
+  await expect(page.getByText("Sent for review")).toBeVisible();
   const auth = { Authorization: "Bearer " + room.editorToken };
   const inbox = await (await request.get("/api/demo", { headers: auth })).json();
   expect(inbox.stories).toHaveLength(1);
-  await page.getByText("Add another story").click();
+  await expect(page.locator("canvas")).toHaveCount(0);
+  await page.getByRole("button", { name: "Save a keepsake" }).click();
+  const save = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download keepsake" }).click();
+  const png = await readFile(await (await save).path());
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1350]);
+  await page.getByText("Share another photo").click();
   await page.getByText(/Photos on this device/).click();
   await page.getByRole("button", { name: "One last song turns into five" }).last().click();
   await expect(page.getByText("Back to current story")).toBeVisible();
@@ -121,7 +133,7 @@ test("a lost receipt retries once, preserves a cover and stops soliciting storie
   await page.reload();
   await expect(page.getByText(/This newspaper is full/)).toBeVisible();
   await page.locator(".guest-samples button").first().click();
-  await expect(page.getByText("Send to the editors")).toHaveCount(0);
-  await page.getByText("Preview and save my front page").click();
-  await expect(page.getByRole("button", { name: "Save my front page" })).toBeEnabled();
+  await expect(page.getByText("Send for review")).toHaveCount(0);
+  await page.getByRole("button", { name: "Save a keepsake" }).click();
+  await expect(page.getByRole("button", { name: "Download keepsake" })).toBeEnabled();
 });

@@ -174,13 +174,14 @@ test.describe("manual PostHog delivery", () => {
         return route.continue();
       });
       await guest.locator('input[type="file"]').last().setInputFiles("public/weddings/brooklyn.webp");
+      await guest.getByText("Newspaper details").click();
       await guest.getByLabel("Headline").fill("Private headline marker");
       await guest.getByLabel(/Caption/).fill("Private caption marker");
-      await guest.getByRole("button", { name: "Send to the editors" }).click();
+      await guest.getByRole("button", { name: "Send for review" }).click();
       await guest.getByRole("button", { name: "Retry delivery" }).click();
-      await expect(guest.getByRole("heading", { name: "Story sent" })).toBeVisible();
+      await expect(guest.getByRole("heading", { name: "Sent for review" })).toBeVisible();
       await page.getByRole("button", { name: /Private headline marker/ }).first().click();
-      await page.getByRole("button", { name: /Approve/ }).click();
+      await page.getByRole("button", { name: "Show on screen" }).click();
       await expect.poll(() => received.map(event => event.event), { timeout: 15000 }).toEqual(expect.arrayContaining([
         "guest_join_viewed", "guest_story_submitted", "guest_receipt_viewed", "story_moderation_applied", "screen_first_story_rendered",
       ]));

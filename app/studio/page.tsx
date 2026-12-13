@@ -119,12 +119,12 @@ function Papers({ email, owner }: { email?: string; owner: string }) {
                 {w.updated_at && " · Saved " + new Date(w.updated_at).toLocaleDateString()}
               </small>
               <div className="issue-links-row">
-                <Link className="link" href={path}>
+                <Link className="link" href={room ? path + "#inbox" : path}>
                   Open wedding
                 </Link>
                 {room && (
                   <Link className="link" href={path + "#inbox"}>
-                    Inbox ({pending})
+                    Review submissions ({pending})
                   </Link>
                 )}
                 <Link className="link" href={path + "#invite"}>

@@ -41,7 +41,7 @@ export default function Review() {
   return (
     <main className="helper-review">
       <div className="logo">Guestpaper</div>
-      <h1>Review guest stories</h1>
+      <h1>Review guest photos</h1>
       {expired ? (
         <p>This link is no longer active. Ask the couple for a new review link.</p>
       ) : (

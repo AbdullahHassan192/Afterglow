@@ -190,7 +190,7 @@ export default function RehearsalInvite({
           <h2>Try a story with a friend</h2>
           <p>
             Send a rehearsal link to yourself or a friend. Submit a story with a photo from a phone, then approve it
-            in Story inbox. You can collect up to five stories.
+            in Review submissions. You can collect up to five photos.
           </p>
           <button className="btn red" disabled={busy} onClick={() => update("create")}>
             Create rehearsal link

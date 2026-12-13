@@ -13,6 +13,7 @@ test("a phone submission reaches the reader and projector only after approval", 
     const guestLink = page.getByLabel("Guest link", { exact: true });
     await expect(guestLink).toHaveValue(/^https?:.*\/join\//);
     const join = await guestLink.inputValue();
+    await page.getByRole("radio", { name: "Photo gallery" }).check();
     const screen = await projector.newPage();
     const broadcasts: string[] = [];
     screen.on("websocket", socket => socket.on("framereceived", frame => {
@@ -20,6 +21,7 @@ test("a phone submission reaches the reader and projector only after approval", 
     }));
     await screen.goto(new URL((await page.getByRole("link", { name: "Open venue screen" }).getAttribute("href"))!, page.url()).href);
     await expect(screen.getByRole("heading", { name: "Meher & Ali tie the knot" })).toBeVisible();
+    await expect(screen.locator(".venue-gallery .photo-wall")).toBeVisible();
     const qr = screen.getByAltText("Guest join QR code");
     await expect(qr).toBeVisible();
     const qrSource = await qr.getAttribute("src");
@@ -29,13 +31,13 @@ test("a phone submission reaches the reader and projector only after approval", 
     const guest = await phone.newPage();
     await guest.goto(join);
     await guest.getByRole("button", { name: "Grandma steals the dance floor" }).click();
-    await guest.getByLabel("Headline").fill("The best man joins the dance");
-    await guest.getByRole("button", { name: "Send to the editors" }).click();
-    await expect(guest.getByRole("heading", { name: "Story sent" })).toBeVisible();
+    await guest.getByRole("textbox", { name: /Caption/ }).fill("The best man joins the dance");
+    await guest.getByRole("button", { name: "Send for review" }).click();
+    await expect(guest.getByRole("heading", { name: "Sent for review" })).toBeVisible();
     await guest.getByRole("link", { name: "Read the newspaper" }).click();
     await expect(guest.getByRole("heading", { name: "Meher & Ali tie the knot" })).toBeVisible();
 
-    const inbox = page.getByRole("region", { name: "Inbox" });
+    const inbox = page.getByRole("region", { name: "Review submissions" });
     const review = inbox.getByRole("button", { name: "View story The best man joins the dance" });
     await expect(review).toBeVisible({ timeout: 10000 });
     const readerToken = new URL(guest.url()).pathname.split("/").at(-1);
@@ -51,8 +53,9 @@ test("a phone submission reaches the reader and projector only after approval", 
 
     await review.click();
     await page.getByRole("dialog", { name: "The best man joins the dance" }).getByLabel("Headline").fill("The best man learns a new step");
-    await page.getByRole("button", { name: "Approve and publish" }).click();
-    await expect(inbox.getByText("Story published.")).toBeVisible();
+    await page.getByRole("button", { name: "Show on screen" }).click();
+    await expect(inbox.getByText("Photo is on screen.")).toBeVisible();
+    await expect(qr).toHaveAttribute("src", qrSource!);
     await expect(screen.getByRole("heading", { level: 2, name: "The best man learns a new step" })).toBeVisible();
     await expect(guest.getByRole("heading", { level: 2, name: "The best man learns a new step" })).toBeVisible();
     await guest.getByRole("button",{name:"Photo gallery",exact:true}).click();
@@ -80,8 +83,8 @@ test("a phone submission reaches the reader and projector only after approval", 
     await page.getByRole("button", { name: "Published 1" }).click();
     await page.getByRole("button", { name: "View story The best man learns a new step" }).click();
     page.once("dialog", native => native.accept());
-    await page.getByRole("button", { name: "Remove from newspaper" }).click();
-    await expect(inbox.getByText("Story removed.")).toBeVisible({ timeout:15000 });
+    await page.getByRole("button", { name: "Take off screen" }).click();
+    await expect(inbox.getByText("Photo taken off screen.")).toBeVisible({ timeout:15000 });
     expect((await request.get(photo)).status()).toBe(404);
     await expect(guest.getByRole("heading", { name: "The best man learns a new step" })).toHaveCount(0);
     await settings.getByRole("radio", { name: "Multi-story broadsheet" }).check();

@@ -6,26 +6,21 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { track, useAnalyticsAllowed, useAnalyticsView } from "./analytics/browser";
 import { editionPrice, weddingEdition } from "./checkout/offer";
-import { editions, imagePath } from "./editions";
+import { imagePath } from "./editions";
 import "./home.css";
-import "./guest/guest.css";
 import {
   LiveDemo, SampleWall, liveDemoPaper, liveDemoSample, liveDemoWedding, startLiveDemo,
 } from "./home-live-demo";
-import { sampleNames, samplePublication } from "./guest/shared";
+import { SampleNewspaper } from "./home-newspaper";
 import "./guest/invite.css";
 
 const DemoInvite = dynamic(() => import("./guest/demo-invite"), {
   loading: () => <p role="status" className="demo-loading">Loading the QR demo…</p>,
 });
-const GuestEditor = dynamic(() => import("./guest/editor"), {
-  loading: () => <p role="status" className="demo-loading">Loading the cover editor…</p>,
-});
-
 const questions = [
   [
     "Do guests need an account?",
-    "No. They scan a QR code or open your link in a browser. They can save a front page without sending their photo.",
+    "No. They scan a QR code or open your link in a browser. They can add a caption or a message with their photo.",
   ],
   [
     "Who can see the photos?",
@@ -37,7 +32,7 @@ const questions = [
   ],
   [
     "What if the Wi-Fi drops?",
-    "Guests with the editor open can keep working on their cover. If a send fails, reconnect and retry from the same browser. An open screen keeps its last edition while it reconnects.",
+    "Guests can keep working on their photo in the open tab. If a send fails, reconnect and retry from the same browser. An open screen keeps its last edition while it reconnects.",
   ],
   [
     "Can we collect stories the next day?",
@@ -54,8 +49,7 @@ const questions = [
 ];
 type Panel =
   | { kind: "live"; attempt: ReturnType<typeof startLiveDemo> }
-  | { kind: "qr" }
-  | { kind: "cover"; edition: number; story: number };
+  | { kind: "qr" };
 
 export default function Home() {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -99,17 +93,10 @@ export default function Home() {
     setPanel({ kind: "qr" });
   }
 
-  function openCover(edition: number, story: number) {
-    homeAction("solo_demo", "examples");
-    track("sample_issue_opened", { ...home, placement: "examples", sample_id: sampleNames[edition] });
-    setPanel({ kind: "cover", edition, story });
-  }
-
-  function openSamplePaper(placement: "hero" | "demo") {
+  function openSamplePaper(placement: "demo" | "examples") {
     track("sample_pdf_opened", { ...home, placement, sample_id: liveDemoSample });
   }
 
-  const event = panel?.kind === "cover" ? editions[panel.edition] : liveDemoWedding;
   return (
     <main className="shell landing">
       <header className="nav flex items-center justify-between">
@@ -129,10 +116,10 @@ export default function Home() {
       </header>
       <section className="live-hero">
         <div className="live-intro">
-          <h1>Your guests’ photos on the big screen.</h1>
+          <h1><span>A live photo wall.</span>{" "}<span>A newspaper to keep.</span></h1>
           <p className="live-summary">
-            Guests scan a QR code to share photos. You choose what goes on the venue screen and into the wedding
-            newspaper you keep.
+            Guests scan a QR code to share photos with a message. Show your favorites at the reception and put them
+            in a print-ready wedding newspaper you can customize. Download the full guest photo album too.
           </p>
           <div className="live-actions">
             <button className="btn live-primary" onClick={() => openLiveDemo("hero")}>
@@ -140,10 +127,8 @@ export default function Home() {
             </button>
             <a
               className="link"
-              href={liveDemoPaper}
-              target="_blank"
-              rel="noreferrer"
-              onClick={() => openSamplePaper("hero")}
+              href="#samples"
+              onClick={() => track("sample_issue_opened", { ...home, placement: "hero", sample_id: liveDemoSample })}
             >
               See a sample newspaper
             </a>
@@ -152,45 +137,28 @@ export default function Home() {
         </div>
         <SampleWall />
       </section>
-      <section className="morning" id="samples">
-        <div className="morning-photo">
-          <Image
-            src={imagePath(liveDemoWedding.stories[1].photo)}
-            alt="Grandma and the best man on the dance floor"
-            width={560}
-            height={320}
-            unoptimized
-          />
-        </div>
+      <section className="morning" id="samples" aria-labelledby="sample-title" tabIndex={-1}>
+        <SampleNewspaper wedding={liveDemoWedding} />
         <div>
-          <h2>The stories you missed, ready to print.</h2>
-          <p>Pick a lead photo, check each page and download your wedding newspaper as an A4 PDF.</p>
-          <h3>Read a sample edition</h3>
-          <div className="issue-links">
-            {editions.map((edition, i) => (
-              <a
-                key={edition.city}
-                className="link"
-                target="_blank"
-                rel="noreferrer"
-                href={"/examples/" + sampleNames[i]}
-                onClick={() => track("sample_issue_opened", { ...home, placement: "examples", sample_id: sampleNames[i] })}
-              >
-                {edition.city}
-              </a>
+          <h2 id="sample-title">Your wedding newspaper, ready to make your own.</h2>
+          <p>
+            Start with a newspaper made from the photos and messages you approved. Choose the cover, arrange the stories,
+            and change the design, type and colors before you download an A4 PDF.
+          </p>
+          <a className="link" href={liveDemoPaper} target="_blank" rel="noreferrer" onClick={() => openSamplePaper("examples")}>
+            Open the sample PDF
+          </a>
+          <h3>The full photo album too</h3>
+          <p>
+            Download a ZIP of all the photos still saved for your wedding, including ones that never went on screen
+            or into print.
+          </p>
+          <div className="sample-album" aria-label="Sample wedding photos" role="group">
+            {liveDemoWedding.stories.map((story) => (
+              <Image key={story.photo} src={imagePath(story.photo)} alt={story.headline} width={112} height={76} unoptimized />
             ))}
           </div>
-          <details className="cover-examples">
-            <summary>Try the front page editor</summary>
-            {editions.map((edition, index) => {
-              const story = index === 0 ? 1 : 0;
-              return (
-                <button key={edition.city} className="link" onClick={() => openCover(index, story)}>
-                  {edition.stories[story].headline}
-                </button>
-              );
-            })}
-          </details>
+          <p className="future-keepsakes">We’re planning space for standalone guest notes and games you choose, like a couple quiz.</p>
         </div>
       </section>
       <section ref={pricing} id="pricing" className="plans">
@@ -208,7 +176,7 @@ export default function Home() {
           <ul>
             <li>Custom wedding newspaper</li>
             <li>Up to 5 guest submissions</li>
-            <li>Guest front pages to save</li>
+            <li>Live photo wall and customizable newspaper</li>
             <li>Rehearsal QR card, venue screen and PDF proof</li>
           </ul>
           <Link className="btn" href="/studio/new" onClick={() => homeAction("create_wedding", "pricing")}>
@@ -224,7 +192,7 @@ export default function Home() {
             <li>Up to 200 submissions</li>
             <li>Guest QR and printable table cards</li>
             <li>Live venue display and online reader</li>
-            <li>Full A4 PDF without rehearsal labels</li>
+            <li>Print-ready A4 newspaper and full photo archive</li>
           </ul>
           <Link className="link" href="/checkout" onClick={() => homeAction("price", "pricing")}>
             Preview checkout
@@ -262,7 +230,7 @@ export default function Home() {
         {panel && (
           <div className="panel">
             <div className="sample-bar">
-              <strong>{event.couple}</strong>
+              <strong>{liveDemoWedding.couple}</strong>
               <button className="close" aria-label="Close" onClick={() => dialog.current?.close()}>
                 ×
               </button>
@@ -271,20 +239,6 @@ export default function Home() {
               <LiveDemo attempt={panel.attempt} onOpenPaper={() => openSamplePaper("demo")} />
             )}
             {panel.kind === "qr" && <DemoInvite sample={liveDemoSample} />}
-            {panel.kind === "cover" && (
-              <GuestEditor
-                token=""
-                example={event.stories[panel.story]}
-                wedding={{
-                  names: event.couple,
-                  publication: samplePublication(event.city),
-                  date: event.date,
-                  availability: "open",
-                  sample: sampleNames[panel.edition],
-                  readerToken: "",
-                }}
-              />
-            )}
           </div>
         )}
       </dialog>

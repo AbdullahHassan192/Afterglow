@@ -284,7 +284,7 @@ function JoinCode({ path, open }: { path: string; open: boolean }) {
         {code && (
           <img src={code} width={192} height={192} alt={open ? "Guest join QR code" : "Newspaper QR code"} />
         )}
-        <span>{open ? "Scan to send a story" : "Scan to read the newspaper"}</span>
+        <span>{open ? "Scan to share a photo" : "Scan to read the newspaper"}</span>
       </Link>
     </div>
   );
@@ -338,8 +338,9 @@ function VenueScreen({
   const current = stories[index];
   const open = edition.availability === "open";
   const path = open ? withGuestSource(joinPath(edition.joinToken), "projector_qr") : readerPath(token);
-  const total = Math.ceil(support.length / 3);
-  const start = ((group % (total || 1)+(total||1))%(total||1)) * 3;
+  const groupSize = gallery ? 2 : 3;
+  const total = Math.max(1, Math.ceil(support.length / groupSize));
+  const start = ((group % total + total) % total) * groupSize;
   useEffect(()=>{
     if(edition.screen_scene!==lastScene.current){
       lastScene.current=edition.screen_scene;
@@ -454,11 +455,16 @@ function VenueScreen({
 
   return (
     <main ref={screen} className={"live-edition venue-screen venue-" + edition.screen_layout+(single?" venue-single":" venue-broadsheet")}>
-      <Masthead edition={edition} reconnecting={reconnecting} />
+      {gallery ? (
+        <header className="photo-wall-header">
+          <h1>{edition.names}</h1>
+          {reconnecting && <span role="status">Reconnecting…</span>}
+        </header>
+      ) : <Masthead edition={edition} reconnecting={reconnecting} />}
       <div className={"screen-body" + (slide || intermission ? " join-slide" : "")}>
         {intermission ? <div className="edition-empty"><h2>We’ll be right back</h2><p>{edition.names}</p></div> : slide ? (
           <div className="edition-empty">
-            <h2>{open ? "Make your own front page" : "Read our wedding newspaper"}</h2>
+            <h2>{open ? "Share a photo" : "Read our wedding newspaper"}</h2>
             <p>
               {open
                 ? "Scan the code, choose a photo and tell us what we missed."
@@ -466,10 +472,10 @@ function VenueScreen({
             </p>
           </div>
         ) : !lead ? (
-          <FirstEdition edition={edition} />
-        ) : gallery && support.length ? (
+          gallery ? <div className="edition-empty"><h2>{open ? "Share a photo" : "Wedding photo wall"}</h2><p>Approved photos will appear here.</p></div> : <FirstEdition edition={edition} />
+        ) : gallery ? (
           <div className="photo-wall">
-            {[lead,...support.slice(start,start+3)].map(s=><StoryArticle key={s.id} story={s}/>)}
+            {[lead, ...support.slice(start, start + groupSize)].map(story => <StoryArticle key={story.id} story={story} />)}
           </div>
         ) : single ? (
           <StoryArticle key={current.id} story={current} />
@@ -478,7 +484,7 @@ function VenueScreen({
             <StoryArticle key={lead.id} story={lead} />
             {support.length > 0 && (
               <section className="screen-support" aria-label="More stories">
-                {support.slice(start, start + 3).map((story) => (
+                {support.slice(start, start + groupSize).map((story) => (
                   <StoryArticle key={story.id} story={story} supporting />
                 ))}
               </section>

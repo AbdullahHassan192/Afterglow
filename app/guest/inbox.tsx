@@ -21,9 +21,9 @@ const messages = {
   unpin: "Newest story leads again.",
   restore: "Story returned to pending.",
   save: "Changes saved.",
-  approve: "Story published.",
+  approve: "Photo is on screen.",
   decline: "Story declined.",
-  remove: "Story removed.",
+  remove: "Photo taken off screen.",
 };
 
 export function StoryInbox({
@@ -57,21 +57,21 @@ export function StoryInbox({
   const queue = groups.Pending;
   const next = queue[(queue.findIndex((s) => s.id === selected?.id) + 1) % queue.length];
   return (
-    <section className="invite-stories" aria-label="Inbox">
+    <section className="invite-stories" aria-label="Review submissions">
       <div className="invite-stories-title">
         <h3 tabIndex={-1} ref={heading}>
-          Inbox
+          Review submissions
         </h3>
         <button type="button" className="link" onClick={() => void refresh()}>
           Refresh
         </button>
       </div>
       <p className="invite-count">
-        {Math.max(0, capacity - stories.length)} of {capacity} submissions remaining
+        {queue.length} pending · {Math.max(0, capacity - stories.length)} of {capacity} submissions remaining
       </p>
-      {queue.length > 1 && filter === "Pending" && (
+      {queue.length > 0 && filter === "Pending" && (
         <button className="btn red queue-start" onClick={() => setSelected(queue[0])}>
-          Review {queue.length} stories
+          {queue.length === 1 ? "Review photo" : "Review " + queue.length + " photos"}
         </button>
       )}
       <div className="inbox-filters" role="group" aria-label="Filter stories">
@@ -224,7 +224,7 @@ function StoryReview({
         ×
       </button>
       <p className="invite-count">{statuses[story.status]}</p>
-      <h3 className={editable ? "sr-only" : ""} id={titleId}>
+      <h3 id={titleId}>
         {story.headline}
       </h3>
       <div className="review-content">
@@ -249,35 +249,9 @@ function StoryReview({
             }}
           >
             <fieldset disabled={busy}>
-              <label>
-                Headline{" "}
-                <input
-                  value={copy.headline}
-                  required
-                  maxLength={storyTextLimits.headline}
-                  onChange={(event) => setCopy({ ...copy, headline: event.target.value })}
-                />
-              </label>
-              <label>
-                Caption{" "}
-                <textarea
-                  value={copy.caption}
-                  rows={2}
-                  maxLength={storyTextLimits.caption}
-                  onChange={(event) => setCopy({ ...copy, caption: event.target.value })}
-                />
-              </label>
-              <label>
-                Byline{" "}
-                <input
-                  value={copy.byline}
-                  maxLength={storyTextLimits.byline}
-                  onChange={(event) => setCopy({ ...copy, byline: event.target.value })}
-                />
-              </label>
               {error && <p role="alert">{error}</p>}
               {story.status === "pending" && (
-                <small>Approval publishes to the newspaper, venue screen and PDF.</small>
+                <small>Approval puts this photo on the venue screen and includes it in the newspaper.</small>
               )}
               <div className="review-actions">
                 {story.status === "pending" && (
@@ -287,7 +261,7 @@ function StoryReview({
                     disabled={!photoReady || failed || !copy.headline.trim()}
                     onClick={() => void apply("approve")}
                   >
-                    Approve and publish
+                    Show on screen
                   </button>
                 )}
                 {skip && (
@@ -319,13 +293,39 @@ function StoryReview({
                     type="button"
                     className="link"
                     onClick={() => {
-                      if (confirm("Withdraw this story from the newspaper, venue screen and future PDFs?")) void apply("remove");
+                      if (confirm("Take this photo off the screen and out of the online newspaper and future PDFs? The photo stays in the wedding archive.")) void apply("remove");
                     }}
                   >
-                    Remove from newspaper
+                    Take off screen
                   </button>
                 )}
               </div>
+              <label>
+                Headline{" "}
+                <input
+                  value={copy.headline}
+                  required
+                  maxLength={storyTextLimits.headline}
+                  onChange={(event) => setCopy({ ...copy, headline: event.target.value })}
+                />
+              </label>
+              <label>
+                Caption{" "}
+                <textarea
+                  value={copy.caption}
+                  rows={2}
+                  maxLength={storyTextLimits.caption}
+                  onChange={(event) => setCopy({ ...copy, caption: event.target.value })}
+                />
+              </label>
+              <label>
+                Byline{" "}
+                <input
+                  value={copy.byline}
+                  maxLength={storyTextLimits.byline}
+                  onChange={(event) => setCopy({ ...copy, byline: event.target.value })}
+                />
+              </label>
             </fieldset>
           </form>
         ) : (
