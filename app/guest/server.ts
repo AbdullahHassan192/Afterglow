@@ -2,6 +2,9 @@ import "server-only";
 
 import { createClient } from "@supabase/supabase-js";
 import sharp from "sharp";
+import { analyticsConfigured } from "../analytics/events";
+import { scheduleAnalyticsDrain } from "../analytics/outbox";
+import { requestAnalytics } from "../analytics/server";
 import { couple, dateLine, title } from "../studio/wedding";
 import {
   guestPhotoBucket, guestStoryColumns, isUUID, photoBytes, rehearsalLimit, sampleEdition,
@@ -49,16 +52,17 @@ export async function loadGuestPage(token: string): Promise<GuestPage | null> {
   const room = await findRoom(db, token, "join_token");
   if (!room) return null;
   const status = await availability(db, room);
+  const analytics = analyticsConfigured ? { room_id: room.id, wedding_id: room.wedding_id ?? undefined } : undefined;
   if (room.sample) {
     const sample = sampleEdition(room.sample);
     return { names: sample.couple, publication: samplePublication(sample.city), date: sample.date,
-      availability: status, sample: room.sample, readerToken: room.reader_token };
+      availability: status, sample: room.sample, readerToken: room.reader_token, analytics };
   }
   const { data, error } = await db.from("weddings")
     .select("partner_one,partner_two,publication,wedding_date,editor_note,cover_path").eq("id", room.wedding_id!).single();
   if (error) throw error;
   return { names: couple(data), publication: title(data), date: dateLine(data.wedding_date),
-    availability: status, language:room.guest_language, live:room.capacity===200, hasCover:!!data.cover_path, note: data.editor_note, sample: null, readerToken: room.reader_token };
+    availability: status, language:room.guest_language, live:room.capacity===200, hasCover:!!data.cover_path, note: data.editor_note, sample: null, readerToken: room.reader_token, analytics };
 }
 
 export async function createDemo(sample: SampleName) {
@@ -66,7 +70,8 @@ export async function createDemo(sample: SampleName) {
   if (error) throw error;
   const room = data as GuestRoom | null;
   if (!room) throw new GuestError("All demo links are in use. Try again later.", 429);
-  return { joinToken: room.join_token, editorToken: room.editor_token!, expiresAt: room.expires_at!, readerToken: room.reader_token };
+  return { joinToken: room.join_token, editorToken: room.editor_token!, expiresAt: room.expires_at!, readerToken: room.reader_token,
+    roomId: analyticsConfigured ? room.id : undefined };
 }
 
 export async function cleanExpiredDemos() {
@@ -111,6 +116,7 @@ export async function demoInbox(editorToken: string): Promise<Inbox> {
   const photos = new Map(urls?.map(photo => [photo.path, photo.signedUrl]));
   return {
     readerToken: room.reader_token, capacity: room.capacity,
+    analytics: analyticsConfigured ? { room_id: room.id, wedding_id: room.wedding_id ?? undefined, mode: room.sample ? "qr_demo" : room.capacity === 200 ? "live" : "rehearsal" } : undefined,
     screen: { screen_layout: room.screen_layout, rotation_paused: room.rotation_paused },
     stories: data.map(({ photo_path, ...story }) => ({ ...story, photo: photos.get(photo_path) || undefined })),
   };
@@ -251,10 +257,18 @@ export async function submitGuestStory(token: string, request: Request) {
       if(result.error)throw result.error;
     }catch(error){await bucket.remove(paths);throw error;}
   }
-  const { data, error } = await db.rpc("record_guest_story_with_source", {
+  const input = {
     p_token: token, p_request: requestId, p_photo: path, p_headline: headline,
     p_caption: caption, p_byline: byline, p_crop: Number(crop), p_source:sourcePath,
-  });
+  };
+  const measurement = requestAnalytics(request);
+  let result = measurement ? await db.rpc("record_guest_story_measured", { ...input,
+    p_environment: measurement.settings.environment, p_browser: measurement.browserId,
+    p_visit: measurement.visitId, p_attempt: measurement.attemptId,
+  }) : await db.rpc("record_guest_story_with_source", input);
+  if (measurement && result.error?.code === "PGRST202") result = await db.rpc("record_guest_story_with_source", input);
+  if (measurement && !result.error) scheduleAnalyticsDrain(db);
+  const { data, error } = result;
   if (data === "saved") return;
   if (error) {
     // A dropped response can follow a successful insert. Keep the referenced photo.

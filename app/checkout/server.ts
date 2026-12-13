@@ -1,6 +1,8 @@
 import "server-only";
 
 import Stripe from "stripe";
+import { requestAnalytics } from "../analytics/server";
+import { scheduleAnalyticsDrain } from "../analytics/outbox";
 import { guestDatabase, GuestError } from "../guest/server";
 import { isUUID } from "../guest/shared";
 import { weddingEdition, type CheckoutState } from "./offer";
@@ -80,6 +82,7 @@ export async function fulfillCheckout(db: Database, stripe: Stripe, order: Order
     p_wedding: order.wedding_id, p_owner: order.owner_id, p_reference: session.id,
   });
   if (error) throw error;
+  scheduleAnalyticsDrain(db);
   return true;
 }
 
@@ -90,7 +93,7 @@ export async function fulfillStripeEvent(stripe: Stripe, sessionId: string) {
   if (order) await fulfillCheckout(db, stripe, order, await stripe.checkout.sessions.retrieve(sessionId));
 }
 
-async function createStripeSession(db: Database, stripe: Stripe, order: Order) {
+async function createStripeSession(db: Database, stripe: Stripe, order: Order, measurement: ReturnType<typeof requestAnalytics>) {
   const offer = weddingEdition;
   const checkout = order.return_origin + "/checkout?wedding=" + order.wedding_id;
   const session = await stripe.checkout.sessions.create({
@@ -113,9 +116,17 @@ async function createStripeSession(db: Database, stripe: Stripe, order: Order) {
   }, { idempotencyKey: "guestpaper-checkout-" + order.id });
 
   if (session.livemode || !session.id.startsWith("cs_test_")) throw new Error("Stripe returned a live session.");
-  const { data, error } = await db.from("wedding_checkout").update({ session_id: session.id })
-    .eq("id", order.id).or("session_id.is.null,session_id.eq." + session.id).select("id").maybeSingle();
+  const storeSession = (properties: Record<string, string>) => db.from("wedding_checkout").update({ session_id: session.id, ...properties })
+    .eq("id", order.id).is("session_id", null).select("id").maybeSingle();
+  let result = await storeSession(measurement ? {
+    analytics_browser_id: measurement.browserId, analytics_visit_id: measurement.visitId,
+    analytics_environment: measurement.settings.environment,
+  } : {});
+  if (measurement && result.error?.code === "PGRST204") result = await storeSession({});
+  const { data, error } = result;
+  if (!error && !data && (await readOrder(db, "session_id", session.id))?.id === order.id) return session;
   if (error || !data) throw error ?? new Error("Could not save Stripe session.");
+  if (measurement) scheduleAnalyticsDrain(db);
   return session;
 }
 
@@ -171,7 +182,7 @@ export async function weddingCheckout(request: Request): Promise<{ state: Checko
   }
   const session = order.session_id
     ? await stripe.checkout.sessions.retrieve(order.session_id)
-    : await createStripeSession(db, stripe, order);
+    : await createStripeSession(db, stripe, order, requestAnalytics(request));
   if (session.status === "open" && session.url) return { state: "ready", url: session.url };
   return sessionState({ ...order, session_id: session.id }, session);
 }

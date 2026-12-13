@@ -152,6 +152,10 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
   }
   await expect(page.locator("main").getByRole("alert")).toContainText("upload");
   await page.getByRole("button", { name: "Save wedding", exact: true }).click();
+  await expect(page).toHaveURL(/\/studio\/[^/]+#invite$/);
+  await expect(page.getByRole("heading", { name: "Try a story with a friend" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create rehearsal link" })).toBeEnabled();
+  await page.getByRole("button", { name: "Wedding details", exact: true }).click();
   await expect(page.getByText("Wedding saved to your account.", { exact: true })).toBeVisible();
   expect(saved?.publication).toBe("The Garden Post");
   expect(saved?.cover_path).toContain(user.id);

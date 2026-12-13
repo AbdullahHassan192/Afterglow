@@ -25,13 +25,14 @@ export function loadType() {
   ]);
 }
 
-export function downloadCover(canvas: HTMLCanvasElement, filename: string, failed: () => void) {
+export function downloadCover(canvas: HTMLCanvasElement, filename: string, failed: () => void, started?: () => void) {
   canvas.toBlob((blob) => {
     if (!blob) return failed();
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
     link.download = filename;
     link.click();
+    started?.();
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
   }, "image/png");
 }

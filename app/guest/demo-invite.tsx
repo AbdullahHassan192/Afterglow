@@ -1,13 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { track, useAnalyticsView } from "../analytics/browser";
+import { trackModeration } from "../analytics/moderation";
 import Keepsake from "../keepsake/preview";
 import { InviteCard } from "./invite";
 import { ScreenControls, StoryInbox } from "./inbox";
-import type { Inbox, SampleName } from "./shared";
+import type { Inbox, Moderation, SampleName } from "./shared";
 import { useInbox } from "./use-inbox";
 
-type DemoLink = { joinToken: string; editorToken: string; expiresAt: string };
+type DemoLink = { joinToken: string; editorToken: string; expiresAt: string; roomId?: string };
+const demo = { actor_role: "visitor", mode: "qr_demo", surface: "invite" } as const;
 
 export default function DemoInvite({ sample }: { sample: SampleName }) {
   const key = "guestpaper:demo:" + sample;
@@ -50,8 +53,10 @@ export default function DemoInvite({ sample }: { sample: SampleName }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       setRoom(data);
+      track("qr_demo_room_created", { ...demo, sample_id: sample, room_id: data.roomId });
       try { sessionStorage.setItem(key, JSON.stringify(data)); } catch {}
     } catch (error) {
+      track("qr_demo_room_failed", { ...demo, sample_id: sample, error_code: "unavailable" });
       setError((error as Error).message || "Couldn't create a demo link. Try again.");
     } finally {
       setBusy(false);
@@ -77,6 +82,8 @@ export default function DemoInvite({ sample }: { sample: SampleName }) {
 function DemoDesk({ room, load }: { room: DemoLink; load: (room: DemoLink) => Promise<Inbox> }) {
   const loadRoom = useCallback(() => load(room), [load, room]);
   const { data, error, refresh } = useInbox(loadRoom);
+  const analytics = { ...demo, room_id: room.roomId ?? data?.analytics?.room_id };
+  useAnalyticsView("inbox_viewed", { ...analytics, surface: "inbox", pending_count: data?.stories.filter(story => story.status === "pending").length }, data ? (analytics.room_id ?? "demo-inbox") : false);
 
   async function update(input: object) {
     const res = await fetch("/api/demo", {
@@ -92,16 +99,26 @@ function DemoDesk({ room, load }: { room: DemoLink; load: (room: DemoLink) => Pr
     await refresh();
   }
 
+  async function moderate(edit: Moderation) {
+    try {
+      await update(edit);
+      trackModeration({ ...analytics, surface: "inbox" }, edit, data?.stories.find(story => story.id === edit.id));
+    } catch (error) {
+      track("story_moderation_failed", { ...analytics, surface: "inbox", story_key: edit.id, error_code: "unavailable" });
+      throw error;
+    }
+  }
+
   return <div className="demo-desk">
     <div>
       <p>Scan with a phone or open the guest page in a new tab. This sample room expires after 24 hours.</p>
-      <InviteCard token={room.joinToken} mode="Demo" />
+      <InviteCard token={room.joinToken} mode="Demo" analytics={analytics} />
       {data && <ScreenControls inbox={data} update={settings => update("p_layout" in settings
         ? { action: "layout", layout: settings.p_layout }
         : { action: "rotation", paused: settings.p_paused })} />}
       <div className="demo-keepsake"><Keepsake editorToken={room.editorToken} stories={data?.stories.filter(story=>story.status==="approved").sort((a,b)=>Number(!!b.featured)-Number(!!a.featured)||Date.parse(b.published_at??b.created_at)-Date.parse(a.published_at??a.created_at))} /></div>
     </div>
-    {data ? <StoryInbox stories={data.stories} refresh={refresh} moderate={update} />
+    {data ? <StoryInbox stories={data.stories} refresh={refresh} moderate={moderate} />
       : !error && <p role="status">Loading the inbox…</p>}
     {error && <div><p role="alert">{error}</p><button type="button" className="link" onClick={() => void refresh()}>Try again</button></div>}
   </div>;

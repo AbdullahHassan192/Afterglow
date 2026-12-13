@@ -2,13 +2,17 @@
 
 import Link from "next/link";
 import QRCode from "qrcode";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { track, useAnalyticsAllowed, useAnalyticsView } from "../analytics/browser";
+import { analyticsMode, withGuestSource } from "../analytics/events";
 import {words} from "../guest/languages";
-import { joinPath, readerPath, rotatesOne } from "../guest/shared";
+import { isUUID, joinPath, newId, readerPath, rotatesOne } from "../guest/shared";
 import type { PublishedEdition, PublishedStory } from "./edition";
 import { useEdition } from "./use-edition";
 
-export function PaperNotice({ unavailable = false }: { unavailable?: boolean }) {
+export function PaperNotice({ unavailable = false, screen = false }: { unavailable?: boolean; screen?: boolean }) {
+  useAnalyticsView("publication_unavailable_viewed", { surface: screen ? "screen" : "reader", actor_role: screen ? "display" : "reader", mode: "unknown",
+    error_code: unavailable ? "unavailable" : "expired" }, "publication-unavailable");
   return (
     <main className="publication-notice">
       <Link href="/" className="publication-brand">
@@ -32,10 +36,13 @@ export function LiveEdition({
   screen: boolean;
 }) {
   const { edition, reconnecting } = useEdition(token, initial);
-  if (!edition) return <PaperNotice />;
+  useAnalyticsView("reader_viewed", { ...initial.analytics, actor_role: "reader", surface: "reader",
+    mode: analyticsMode(initial.mode === "Demo wedding", initial.mode === "Wedding Edition"),
+    approved_count: edition?.stories.length, ui_language: edition?.language }, !screen && !!edition && (initial.analytics?.room_id ?? "reader"));
+  if (!edition) return <PaperNotice screen={screen} />;
   const stories = edition.opening ? [...edition.stories, edition.opening] : edition.stories;
   return screen ? (
-    <VenueScreen token={token} edition={edition} stories={stories} reconnecting={reconnecting} />
+    <VenueScreen token={token} edition={edition} stories={stories} reconnecting={reconnecting} analytics={initial.analytics} initialGuestStory={initial.stories.length > 0} />
   ) : (
     <Reader edition={edition} stories={stories} reconnecting={reconnecting} />
   );
@@ -73,6 +80,7 @@ function Photograph({ story }: { story: PublishedStory }) {
   return (
     <img
       className="edition-photo"
+      data-guest-story={isUUID(story.id) ? story.id : undefined}
       src={story.photo}
       alt={story.headline}
       loading="lazy"
@@ -181,7 +189,7 @@ export function Reader({
   const [lead, ...support] = matches;
   const invite = example ? <a className="link" href={"/api/sample/"+example}>Open sample PDF</a> :
     edition.availability === "open" ? (
-      <Link className="link" href={joinPath(edition.joinToken)}>
+      <Link className="link" href={withGuestSource(joinPath(edition.joinToken), "reader_cta")}>
         {labels.invite}
       </Link>
     ) : (
@@ -301,11 +309,15 @@ function VenueScreen({
   stories,
   reconnecting,
   token,
+  analytics,
+  initialGuestStory,
 }: {
   edition: PublishedEdition;
   stories: PublishedStory[];
   reconnecting: boolean;
   token: string;
+  analytics?: PublishedEdition["analytics"];
+  initialGuestStory: boolean;
 }) {
   const [lead, ...support] = stories;
   const [held, setHeld] = useState(false);
@@ -325,7 +337,7 @@ function VenueScreen({
   );
   const current = stories[index];
   const open = edition.availability === "open";
-  const path = open ? joinPath(edition.joinToken) : readerPath(token);
+  const path = open ? withGuestSource(joinPath(edition.joinToken), "projector_qr") : readerPath(token);
   const total = Math.ceil(support.length / 3);
   const start = ((group % (total || 1)+(total||1))%(total||1)) * 3;
   useEffect(()=>{
@@ -367,6 +379,42 @@ function VenueScreen({
   }, [single, paused, index, group, total, stories.length, lead?.id,interval]);
 
   const screen = useRef<HTMLElement>(null);
+  const [screenSession] = useState(newId);
+  const [iframe, setIframe] = useState<boolean>();
+  const measurementAllowed = useAnalyticsAllowed();
+  const screenAnalytics = { ...analytics, actor_role: "display", surface: "screen", screen_session_id: screenSession,
+    mode: analyticsMode(edition.mode === "Demo wedding", edition.mode === "Wedding Edition"), iframe_preview: iframe, layout: edition.screen_layout } as const;
+  useEffect(() => { setIframe(window.parent !== window); }, []);
+  useAnalyticsView("screen_ready", { ...screenAnalytics, approved_count: edition.stories.length, has_opening_story: !!edition.opening }, iframe !== undefined && screenSession);
+  const observeLoadedStories = useEffectEvent(() => {
+    if (document.hidden || iframe === undefined) return;
+    for (const image of screen.current?.querySelectorAll<HTMLImageElement>("img[data-guest-story]") ?? []) {
+      const story = image.dataset.guestStory;
+      if (story && image.complete && image.naturalWidth) {
+        track("screen_first_story_rendered", { ...screenAnalytics, story_key: story, first_story_present_on_load: initialGuestStory }, { once: screenSession });
+        return;
+      }
+    }
+  });
+  useEffect(() => {
+    if (!measurementAllowed || iframe === undefined) return;
+    const element = screen.current;
+    const check = () => observeLoadedStories();
+    check();
+    element?.addEventListener("load", check, true);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      element?.removeEventListener("load", check, true);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [measurementAllowed, iframe, shown, group, slide, intermission, edition]);
+  const lastConnection = useRef(false);
+  const reportConnection = useEffectEvent((state: boolean) => track("screen_connection_changed", { ...screenAnalytics, state: state ? "reconnecting" : "recovered" }));
+  useEffect(() => {
+    if (lastConnection.current === reconnecting) return;
+    lastConnection.current = reconnecting;
+    reportConnection(reconnecting);
+  }, [reconnecting]);
   const [fullscreen, setFullscreen] = useState(false);
   const [canFullscreen, setCanFullscreen] = useState(false);
   const [fullscreenError, setFullscreenError] = useState(false);

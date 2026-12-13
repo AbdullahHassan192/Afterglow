@@ -96,6 +96,10 @@ For a local test without a Stripe account, run `stripe sandbox create --email YO
 
 [Supabase's default email service](https://supabase.com/docs/guides/auth/auth-smtp) restricts recipients to project team members and limits delivery to two emails per hour. Use the address associated with your Supabase team. To accept public sign-ins, connect a custom SMTP provider. For [email codes](https://supabase.com/docs/guides/auth/auth-email-passwordless), change the Magic Link template to include `{{ .Token }}`, set `NEXT_PUBLIC_AUTH_METHOD=code` and rebuild.
 
+## Connect PostHog
+
+Usage analytics is optional. Apply the analytics migration, connect a staging project and run one sample wedding before enabling production. The guide includes the event delivery checks, dashboard queries and local test command. [PostHog setup](docs/posthog.md)
+
 ## Verify the app
 
 Run `npm run typecheck`, `npm test` and `npm run build`. PGlite runs the migrations against local fixtures, including an isolated activation, quota boundary and deletion. Run `npx playwright install chromium` or set `TEST_BROWSER=chrome` for installed Chrome.

@@ -5,8 +5,10 @@ import { del, get, set } from "idb-keyval";
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
 import CoverStudio from "../cover-studio";
 import { downloadCover, loadType, paintCover } from "../cover";
+import { track, useAnalyticsView } from "../analytics/browser";
+import type { AnalyticsContext } from "../analytics/events";
 import { newId } from "../guest/shared";
-import { editionPrice } from "../checkout/offer";
+import { editionPrice, weddingEdition } from "../checkout/offer";
 
 import { EmailLinkProblem, SignIn, useHost } from "./auth";
 import { Conflict, readPhoto, readWedding, saveWedding } from "./supabase";
@@ -53,6 +55,10 @@ function Workspace({
   const [ready, setReady] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [tab, setTab] = useState("details");
+  const analytics = {
+    actor_role: "host", surface: "studio", mode: draft?.access_level === "paid" ? "live" : "rehearsal",
+    draft_key: draft?.id, wedding_id: draft?.revision ? draft.id : undefined, onboarding_version: "host_rehearsal_v1",
+  } satisfies AnalyticsContext;
   const tabs = {
     details: "Wedding details",
     invite: "Invitations",
@@ -70,6 +76,8 @@ function Workspace({
     if (id !== "new" && Object.hasOwn(tabs, next)) setTab(next);
   }, [id]);
   const [preview, setPreview] = useState(false);
+  const section = tab as keyof typeof tabs;
+  useAnalyticsView("studio_section_viewed", { ...analytics, section }, draft?.revision ? `${id}:${tab}` : false);
   const form = useRef<HTMLFormElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const auth = useRef<HTMLDialogElement>(null);
@@ -100,6 +108,7 @@ function Workspace({
       const w: Draft = stored ? { ...stored, access_level: cloud?.access_level } : cloud ?? blankDraft();
       setDraft(w);
       if (stored) {
+        track("host_draft_resumed", { actor_role: "host", surface: "studio", mode: cloud?.access_level === "paid" ? "live" : "rehearsal", draft_key: stored.id, wedding_id: cloud?.id });
         setDirty(true);
         setLocal("Draft restored from this browser.");
         if (cloud && cloud.revision !== stored.revision) setConflict(true);
@@ -119,6 +128,8 @@ function Workspace({
 
   const photo = draft?.replacement === undefined ? savedPhoto : draft.replacement;
   const [image, setImage] = useState<HTMLImageElement>();
+  useAnalyticsView("host_preview_ready", { ...analytics, has_cover: !!photo, has_opening_story: !!draft?.opening_story.trim() },
+    preview && ready && !!draft?.partner_one.trim() && !!draft.partner_two.trim() && !!draft.wedding_date && draft.id);
   useEffect(() => {
     let active = true;
     const url = photo && URL.createObjectURL(photo);
@@ -164,6 +175,7 @@ function Workspace({
 
   function change(patch: Partial<Draft>) {
     const next = { ...draft!, ...patch };
+    if (!next.revision) track("host_draft_started", { ...analytics, draft_key: next.id }, { once: next.id });
     setDraft(next);
     setDirty(true);
     setLocal("Saving in this browser…");
@@ -191,9 +203,12 @@ function Workspace({
     try {
       const input = copy ? { ...draft!, id: newId(), revision: 0, cover_path: null, replacement: photo } : draft!;
       const saved = await saveWedding(input, user);
+      const confirmed = { ...analytics, draft_key: input.id, wedding_id: saved.id };
+      if (input.revision) track("host_wedding_updated", confirmed);
+      else track("host_wedding_saved", { ...confirmed, has_cover: !!saved.cover_path, has_opening_story: !!saved.opening_story.trim() }, { once: saved.id });
       await clearLocal().catch(() => setLocal("We couldn't clear the local copy."));
       if (saved.id !== id) {
-        location.replace("/studio/" + saved.id);
+        location.replace("/studio/" + saved.id + (id === "new" ? "#invite" : ""));
         return;
       }
       setSavedPhoto(photo || undefined);
@@ -202,6 +217,7 @@ function Workspace({
       setLocal("");
       setBusy(false);
     } catch (e) {
+      track("host_save_failed", { ...analytics, error_code: e instanceof Conflict ? "conflict" : "unavailable" });
       if (e instanceof Conflict) setConflict(true);
       else setError((e as Error).message);
       setBusy(false);
@@ -212,13 +228,16 @@ function Workspace({
     if (!draft || !owner || !saveAfterSignIn || triedAutoSave.current) return;
     triedAutoSave.current = true;
     if (draft.id !== saveAfterSignIn) {
+      track("host_save_resume_result", { ...analytics, outcome: "missing" });
       setError("We couldn't find the draft you asked to save. Check the original Guestpaper tab.");
       return;
     }
     if (!form.current?.checkValidity()) {
+      track("host_save_resume_result", { ...analytics, outcome: "invalid" });
       setError("You're signed in. Check the names and date, then choose Save wedding.");
       return;
     }
+    track("host_save_resume_result", { ...analytics, outcome: "restored" });
     void save(owner);
   });
 
@@ -228,6 +247,7 @@ function Workspace({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    track("host_save_clicked", { ...analytics, authenticated: !!owner, save_kind: conflict ? "copy" : draft?.revision ? "update" : "new" });
     if (owner) {
       void save(owner, conflict);
       return;
@@ -275,7 +295,8 @@ function Workspace({
             </p>
           </div>
           {draft.access_level !== "paid" && (
-            <Link className="link" href={"/checkout?wedding=" + draft.id}>
+            <Link className="link" href={"/checkout?wedding=" + draft.id} onClick={() => track("edition_upgrade_clicked", { ...analytics,
+              placement: "studio", offer_code: weddingEdition.code, payment_mode: "test", amount_minor: weddingEdition.amount, currency: weddingEdition.currency })}>
               Go live for {editionPrice}
             </Link>
           )}

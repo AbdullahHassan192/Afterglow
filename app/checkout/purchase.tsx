@@ -2,16 +2,19 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { analyticsHeaders, track, useAnalyticsView } from "../analytics/browser";
 import { useHost } from "../studio/auth";
 import { db } from "../studio/supabase";
-import { editionPrice, type CheckoutState } from "./offer";
+import { editionPrice, weddingEdition, type CheckoutState } from "./offer";
+
+const checkoutAnalytics = { actor_role: "host", mode: "live", surface: "checkout", payment_mode: "test" } as const;
 
 async function checkout(weddingId: string, action: "status" | "start", signal?: AbortSignal) {
   const token = (await db?.auth.getSession())?.data.session?.access_token;
   if (!token) throw new Error("Sign in to open checkout.");
   const response = await fetch("/api/checkout", {
     method: "POST",
-    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", ...(action === "start" ? analyticsHeaders(checkoutAnalytics) : {}) },
     body: JSON.stringify({ weddingId, action }),
     signal,
   });
@@ -29,6 +32,12 @@ export default function Purchase({ weddingId, result }: { weddingId: string; res
   const [error, setError] = useState("");
   const studio = "/studio/" + weddingId;
   const returned = result === "returned";
+  const context = { ...checkoutAnalytics, wedding_id: weddingId };
+  const offer = { ...context, placement: "checkout", offer_code: weddingEdition.code, amount_minor: weddingEdition.amount, currency: weddingEdition.currency } as const;
+  useAnalyticsView("edition_offer_viewed", offer, weddingId);
+  useAnalyticsView("checkout_returned", { ...context, return_kind: result === "cancelled" ? "cancelled" : "returned" },
+    (returned || result === "cancelled") && `${weddingId}:${result}`);
+  useAnalyticsView("checkout_confirmation_pending_viewed", context, state === "pending" && weddingId);
 
   useEffect(() => {
     if (!host) return;
@@ -48,6 +57,7 @@ export default function Purchase({ weddingId, result }: { weddingId: string; res
         }
       } catch (err) {
         if (controller.signal.aborted) return;
+        track("checkout_failed", { ...checkoutAnalytics, wedding_id: weddingId, stage: "status", error_code: "unavailable" });
         setError(err instanceof Error ? err.message : "Couldn't check your payment. Try again.");
       }
       if (!controller.signal.aborted) setChecking(false);
@@ -62,15 +72,18 @@ export default function Purchase({ weddingId, result }: { weddingId: string; res
   async function start() {
     setStarting(true);
     setError("");
+    track("edition_upgrade_clicked", offer);
     try {
       const { state, url } = await checkout(weddingId, "start");
       if (url) {
+        track("checkout_redirected", context);
         location.assign(url);
         return;
       }
       setState(state);
       if (state === "pending") setAttempt(attempt + 1);
     } catch (err) {
+      track("checkout_failed", { ...context, stage: "start", error_code: "unavailable" });
       setError(err instanceof Error ? err.message : "Couldn't open Stripe Checkout. Try again.");
     }
     setStarting(false);

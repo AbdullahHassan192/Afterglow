@@ -23,7 +23,8 @@ test("a phone submission reaches the reader and projector only after approval", 
     const qr = screen.getByAltText("Guest join QR code");
     await expect(qr).toBeVisible();
     const qrSource = await qr.getAttribute("src");
-    expect(await qr.locator("..").getAttribute("href")).toBe(new URL(join).pathname);
+    const qrLink = (await qr.locator("..").getAttribute("href"))!;
+    expect(new URL(qrLink, screen.url()).pathname).toBe(new URL(join).pathname);
 
     const guest = await phone.newPage();
     await guest.goto(join);
