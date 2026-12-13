@@ -34,6 +34,12 @@ export function newId() {
 export type GuestRoom = {
   id: string;
   join_token: string;
+  screen_interval?:number;
+  screen_scene?:"stories"|"join"|"intermission";
+  screen_step?:number;
+  guest_language?: "en"|"es"|"it"|"ur";
+  guest_slug?:string|null;
+  slug_join_token?:string|null;
   capacity?: number;
   helper_token?: string | null;
   editor_token: string | null;
@@ -52,6 +58,7 @@ export type GuestStory = {
   caption: string;
   byline: string;
   created_at: string;
+  published_at?:string;
   status: "pending" | "approved" | "declined" | "removed";
   photo_path: string;
   featured?: boolean;
@@ -59,12 +66,12 @@ export type GuestStory = {
   revision: number;
 };
 
-export const guestStoryColumns = "id,headline,caption,byline,created_at,status,photo_path,revision,featured,crop";
+export const guestStoryColumns = "id,headline,caption,byline,created_at,status,photo_path,revision,featured,crop,published_at";
 
 export const screenLayouts = { single: "Single story", broadsheet: "Multi-story broadsheet", cinema:"Cinema", album:"Wedding album",gallery:"Photo gallery" } as const;
 export type ScreenLayout = keyof typeof screenLayouts;
 export const rotatesOne=(layout:ScreenLayout)=>layout==="single"||layout==="cinema"||layout==="album";
-export type ScreenSettings = Pick<GuestRoom, "screen_layout" | "rotation_paused">;
+export type ScreenSettings = Pick<GuestRoom, "screen_layout" | "rotation_paused" | "screen_interval" | "screen_scene" | "screen_step">;
 
 export type StoryText = Pick<GuestStory, "headline" | "caption" | "byline">;
 export const storyTextLimits = { headline: 72, caption: 155, byline: 36 } as const;
@@ -98,6 +105,7 @@ export type GuestPage = {
   names: string;
   publication: string;
   date: string;
+  language?: GuestRoom["guest_language"];
   hasCover?: boolean;
   note?: string;
   live?: boolean;

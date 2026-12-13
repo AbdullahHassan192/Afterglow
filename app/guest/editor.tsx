@@ -1,5 +1,7 @@
 "use client";
 
+import {words,languageLabels,type Language} from "./languages";
+import {adjustPhoto} from "./photo-adjustment";
 import Image from "next/image";
 import Link from "next/link";
 import { del, get, set, setMany } from "idb-keyval";
@@ -12,6 +14,9 @@ import { newId, readerPath, sampleEdition, type GuestPage } from "./shared";
 type Draft = {
   requestId: string;
   photo?: Blob;
+  sourcePhoto?:Blob;
+  quarterTurns?:number;
+  zoom?:number;
   crop: number;
   headline: string;
   caption: string;
@@ -42,6 +47,22 @@ export default function GuestEditor({
   const [image, setImage] = useState<HTMLImageElement>();
   const [storageNotice, setStorageNotice] = useState("");
 
+  const [language,setLanguage]=useState<Language>(wedding.language??"en");
+  const labels=words(language);
+  const [suggested,setSuggested]=useState("");
+  const [writing,setWriting]=useState(false);
+  async function suggest(){
+    const caption=draft?.caption.trim();
+    if(!caption||caption.length<8)return;
+    setWriting(true);
+    setSuggested("");
+    try {
+      const result=await fetch("/api/headline",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token,caption})});
+      const data=await result.json();
+      setSuggested(data.headline||caption.replace(/[.!?]\s*$/,"").split(/(?<=[.!?])\s+/u)[0].split(/\s+/u).slice(0,10).join(" ").slice(0,72));
+    }catch{setSuggested(caption.slice(0,72));}
+    finally{setWriting(false);}
+  }
   const headline = draft?.headline.trim() || defaultHeadline;
   const sample = wedding.sample ? sampleEdition(wedding.sample) : null;
 
@@ -194,6 +215,17 @@ export default function GuestEditor({
   function change(patch: Partial<Draft>) {
     if (draft) void store({ ...draft, ...patch });
   }
+  async function transformPhoto(turns:number,zoom:number){
+    if(!draft?.photo||locked)return;
+    const source=draft.sourcePhoto??draft.photo;
+    setBusy("photo");
+    setError("");
+    try{
+      const photo=turns===0&&zoom===1?source:await adjustPhoto(source,turns,zoom);
+      change({photo,sourcePhoto:source,quarterTurns:turns,zoom});
+    }catch{setError("Couldn’t adjust this photo. Try again.");}
+    finally{setBusy(undefined);}
+  }
   async function choosePhoto(source: File | Story) {
     if (!draft) return;
     setError("");
@@ -202,7 +234,7 @@ export default function GuestEditor({
       if (source instanceof File) {
         const photo = await preparePhoto(source);
         change({
-          photo,
+          photo,sourcePhoto:undefined,quarterTurns:0,zoom:1,
           crop: 50,
           ...(example && draft.headline === example.headline ? { headline: "", caption: "", byline: "" } : {}),
         });
@@ -210,7 +242,7 @@ export default function GuestEditor({
         const result = await fetch(imagePath(source.photo));
         if (!result.ok) throw new Error("Choose another photo.");
         change({
-          photo: await result.blob(),
+          photo: await result.blob(),sourcePhoto:undefined,quarterTurns:0,zoom:1,
           crop: source.y,
           headline: source.headline,
           caption: source.caption,
@@ -326,12 +358,12 @@ export default function GuestEditor({
   );
   const readLink = !example && availability !== "expired" && (
     <Link className="link" href={readerPath(reader) + (storyId ? "#story-" + storyId : "")}>
-      {storyId ? "See my published story" : "Read the newspaper"}
+      {storyId ? "See my published story" : labels.read}
     </Link>
   );
 
   return (
-    <div ref={top} className={"guest-shell" + (example ? " example-editor" : "")}>
+    <div ref={top} lang={language} dir={language==="ur"?"rtl":"ltr"} className={"guest-shell" + (example ? " example-editor" : "")}>
       {!example && (
         <>
           <header className="guest-top">
@@ -347,6 +379,9 @@ export default function GuestEditor({
           </section>
         </>
       )}
+      {!example && <label className="guest-language"><span className="sr-only">Guest language</span><select value={language} onChange={e=>setLanguage(e.target.value as Language)}>
+        {Object.entries(languageLabels).map(([key,name])=><option key={key} value={key}>{name}</option>)}
+      </select></label>}
       {closed && !draft?.sent && (
         <p className="closed-note" role="status">
           {closed} You can still make and save a private front page.
@@ -369,7 +404,7 @@ export default function GuestEditor({
                         downloadCover(canvas.current!, "guestpaper.png", () => setError("Try saving again."))
                       }
                     >
-                      Save my front page
+                      {labels.saved}
                     </button>
                     {sharing && (
                       <button className="link" disabled={!ready} onClick={share}>
@@ -435,6 +470,14 @@ export default function GuestEditor({
                         Reset
                       </button>
                     </label>
+                    <div className="crop-extras">
+                      <button className="link" disabled={locked} onClick={()=>transformPhoto(((draft.quarterTurns??0)+1)%4,draft.zoom??1)}>Rotate 90°</button>
+                      <label>Zoom <select disabled={locked} value={draft.zoom??1} onChange={e=>transformPhoto(draft.quarterTurns??0,+e.target.value)}>
+                        {[1,1.25,1.5,1.75,2].map(value=><option key={value} value={value}>{value}×</option>)}
+                      </select></label>
+                      <button className="link" disabled={locked||(!draft.quarterTurns&&(!draft.zoom||draft.zoom===1))}
+                        onClick={()=>transformPhoto(0,1)}>Reset adjustments</button>
+                    </div>
                   </>
                 )
               )}
@@ -487,7 +530,7 @@ export default function GuestEditor({
               ) : (
                 <>
                   <div className="guest-receipt" role="status">
-                    <h2>{storyId ? "Story published" : "Story sent"}</h2>
+                    <h2>{storyId ? "Story published" : labels.sent}</h2>
                     <p>
                       {storyId
                         ? "Your story is in the wedding newspaper."
@@ -505,10 +548,10 @@ export default function GuestEditor({
               <>
                 <div className="guest-intro">
                   <div>
-                    <h2>Make your own front page</h2>
+                    <h2>{labels.make}</h2>
                     <p>
-                      Choose a photo and save your cover.{" "}
-                      {!closed && "Send it to " + wedding.names + " if you like."}
+                      {labels.intro}{" "}
+                      {!closed && language==="en" && "Send it to " + wedding.names + " if you like."}
                     </p>
                   </div>
                   {examplePhoto && (
@@ -527,8 +570,8 @@ export default function GuestEditor({
                 </div>
                 {wedding.note && <blockquote>{wedding.note}</blockquote>}
                 <div className="guest-pickers">
-                  {picker("Take a photo", "environment")}
-                  {picker("Choose a photo")}
+                  {picker(labels.camera, "environment")}
+                  {picker(labels.choose)}
                 </div>
                 <small>JPEG, PNG or WebP up to 15 MB</small>
                 {sample && (
@@ -548,7 +591,7 @@ export default function GuestEditor({
                 {example && <h2>Make the front page</h2>}
                 <fieldset disabled={locked} className="guest-fields">
                   <label>
-                    Headline
+                    {labels.headline}
                     <input
                       value={draft.headline}
                       maxLength={72}
@@ -568,7 +611,7 @@ export default function GuestEditor({
                     </div>
                   )}
                   <label>
-                    Caption <small>Optional</small>
+                    {labels.caption} <small>{labels.optional}</small>
                     <textarea
                       rows={2}
                       maxLength={155}
@@ -578,7 +621,7 @@ export default function GuestEditor({
                     />
                   </label>
                   <label>
-                    Byline <small>Optional</small>
+                    {labels.byline} <small>{labels.optional}</small>
                     <input
                       maxLength={36}
                       placeholder="Your name or table"
@@ -586,6 +629,11 @@ export default function GuestEditor({
                       onChange={(e) => change({ byline: e.target.value })}
                     />
                   </label>
+                  {!!draft.caption.trim() && <div className="headline-suggestion">
+                    <button type="button" className="link" disabled={writing||draft.caption.trim().length<8} onClick={suggest}>{writing?"Writing…":"Suggest a headline"}</button>
+                    {!example && <small>Uses your caption. The photo stays on your device.</small>}
+                    {suggested && <button type="button" className="link" onClick={()=>{change({headline:suggested});setSuggested("")}}>Use “{suggested}”</button>}
+                  </div>}
                 </fieldset>
                 <button
                   className="link"
@@ -595,7 +643,7 @@ export default function GuestEditor({
                     focusTop();
                   }}
                 >
-                  {printed ? "Adjust photo crop" : "Preview and save my front page"}
+                  {printed ? labels.crop : labels.preview}
                 </button>
                 {(!closed || draft.uncertain) && (
                   <>
@@ -613,7 +661,7 @@ export default function GuestEditor({
                           ? "Retry delivery"
                           : example
                             ? "Send to sample inbox"
-                            : "Send to the editors"}
+                            : labels.send}
                     </button>
                   </>
                 )}

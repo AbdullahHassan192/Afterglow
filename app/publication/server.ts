@@ -8,7 +8,7 @@ import type { PublishedEdition, PublishedStory } from "./edition";
 
 type EditionWedding = Omit<Wedding, "id" | "revision">;
 
-type EditionRecord = Pick<GuestRoom, "join_token" | "sample" | "screen_layout" | "rotation_paused"> & {
+type EditionRecord = Pick<GuestRoom, "join_token" | "sample" | "guest_language"> & import("../guest/shared").ScreenSettings & {
   capacity?: number;
   availability: PublishedEdition["availability"];
   wedding: EditionWedding | null;
@@ -27,9 +27,9 @@ export async function loadEdition(token: string): Promise<PublishedEdition | nul
   if (!isUUID(token)) return null;
   const record = await editionRecord(guestDatabase(), token);
   if (!record) return null;
-  const { screen_layout, rotation_paused, join_token: joinToken } = record;
+  const { screen_layout, rotation_paused, screen_interval, screen_scene, screen_step, guest_language, join_token: joinToken } = record;
   return { ...describeEdition(record, (id, path) => "/api/paper/" + token + "/photo/" + id +
-    (id === "opening" ? "?v=" + path.split("/").at(-1) : "")), screen_layout, rotation_paused, joinToken, availability: record.availability };
+    (id === "opening" ? "?v=" + path.split("/").at(-1) : "")), screen_layout, rotation_paused, screen_interval, screen_scene, screen_step, language:guest_language, joinToken, availability: record.availability };
 }
 
 export function describeEdition(record: Pick<EditionRecord, "sample" | "wedding" | "stories" | "capacity">, photo: (id: string, path: string) => string) {

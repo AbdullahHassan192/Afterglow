@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import {
   readerPath,
   rehearsalLimit,
-  screenLayouts, rotatesOne,
+  screenLayouts,
   screenPath,
   storyTextLimits,
   type Inbox,
@@ -406,7 +406,7 @@ export function ScreenControls({
             <span>{label}<small>{({single:"One photograph beside its story",broadsheet:"Lead story and rotating columns",cinema:"Dark screen with a headline overlay",album:"Framed print and an italic caption",gallery:"A rotating wall of guest photos"} as Record<string,string>)[value]}</small></span>
           </label>
         ))}
-        {rotatesOne(layout) && (
+        {(
           <button type="button" className="link" onClick={() => void change({ p_paused: !paused })}>
             {paused ? "Resume rotation" : "Pause rotation"}
           </button>

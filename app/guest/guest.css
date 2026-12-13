@@ -474,3 +474,5 @@
     margin-bottom: 12px;
   }
 }
+
+.guest-language{display:flex;justify-content:end}.guest-language select{font-size:14px;text-align:center;min-height:44px}.crop-extras,.headline-suggestion{display:flex;align-items:center;flex-wrap:wrap;gap:0 12px;font-size:14px}.crop-extras button,.headline-suggestion button,.crop-extras select{min-height:44px}.crop-extras select{border-bottom:1px solid #b6b1a6;margin-inline:4px}.headline-suggestion small{max-width:30ch}

@@ -8,11 +8,16 @@ export function InviteCard({
   token,
   mode,
   names,
+  alias,
 }: {
   token: string;
   names?: string;
+  alias?:string;
   mode: "Demo" | "Rehearsal" | "Wedding Edition";
 }) {
+  const [style,setStyle]=useState("press");
+  const [message,setMessage]=useState("Make the front page");
+  const [description,setDescription]=useState("Scan, choose a photo and tell us the story.");
   const [url, setUrl] = useState("");
   const [qr, setQr] = useState("");
   const [status, setStatus] = useState("");
@@ -20,7 +25,7 @@ export function InviteCard({
 
   useEffect(() => {
     let active = true;
-    const link = new URL(joinPath(token), location.origin);
+    const link = new URL(alias?"/w/"+alias:joinPath(token), location.origin);
     setUrl(link.href);
     setLoopback(["localhost", "127.0.0.1", "[::1]"].includes(link.hostname));
     setQr("");
@@ -35,7 +40,7 @@ export function InviteCard({
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [token,alias]);
 
   return (
     <div className="invite-card">
@@ -82,12 +87,22 @@ export function InviteCard({
           </div>
         )}
         {names && qr && (
-          <div className="print-card">
+          <details className="stationery-design">
+            <summary>Customize table card</summary>
+            <label>Design <select value={style} onChange={e=>setStyle(e.target.value)}>
+              <option value="press">Broadsheet</option><option value="botanical">Botanical</option><option value="ribbon">Rose ribbon</option><option value="modern">Modern</option>
+            </select></label>
+            <label>Card title <input maxLength={50} value={message} onChange={e=>setMessage(e.target.value)}/></label>
+            <label>Instructions <textarea maxLength={110} rows={2} value={description} onChange={e=>setDescription(e.target.value)}/></label>
+          </details>
+        )}
+        {names && qr && (
+          <div className={"print-card card-"+style}>
             <strong>{mode}</strong>
             <h2>{names}</h2>
-            <p>Make the front page</p>
+            <p>{message}</p>
             <img src={qr} alt="" />
-            <p>Scan, choose a photo and tell us the story.</p>
+            <p>{description}</p>
             <small>{url}</small>
           </div>
         )}

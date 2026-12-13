@@ -492,3 +492,5 @@
  .photo-wall .has-photo .edition-story-text {padding-inline:4vw}
  .photo-wall h2 {font-size:6vw!important}
 }
+
+.edition-view-picker{display:flex;gap:10px;flex-wrap:wrap}.edition-view-picker button{min-height:44px;padding:0 9px;border-bottom:2px solid transparent}.edition-view-picker button[aria-pressed=true]{border-color:var(--red);color:var(--red)}.reader-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:20px;padding-block:22px}.reader-gallery button{text-align:start}.reader-gallery button img{width:100%;aspect-ratio:1.22;object-fit:cover}.reader-gallery button span{display:block;margin-top:8px;font:550 22px/1.13 var(--serif);overflow-wrap:anywhere}

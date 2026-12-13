@@ -3,6 +3,7 @@
 import Link from "next/link";
 import QRCode from "qrcode";
 import { useEffect, useRef, useState } from "react";
+import {words} from "../guest/languages";
 import { joinPath, readerPath, rotatesOne } from "../guest/shared";
 import type { PublishedEdition, PublishedStory } from "./edition";
 import { useEdition } from "./use-edition";
@@ -160,33 +161,42 @@ function FirstEdition({ edition }: { edition: PublishedEdition }) {
 }
 
 export function Reader({
+  example,
   edition,
   stories,
   reconnecting,
 }: {
+  example?:string;
   edition: PublishedEdition;
   stories: PublishedStory[];
   reconnecting: boolean;
 }) {
+  const labels=words(edition.language);
+  const [photoGallery,setPhotoGallery]=useState(false);
+  const [activePhoto,setActivePhoto]=useState<PublishedStory>();
   const [query, setQuery] = useState("");
   const matches = stories.filter((s) =>
     [s.headline, s.caption, s.byline].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
   );
   const [lead, ...support] = matches;
-  const invite =
+  const invite = example ? <a className="link" href={"/api/sample/"+example}>Open sample PDF</a> :
     edition.availability === "open" ? (
       <Link className="link" href={joinPath(edition.joinToken)}>
-        Send a story
+        {labels.invite}
       </Link>
     ) : (
       <span>{edition.availability === "full" ? "Submissions full" : "Submissions paused"}</span>
     );
   return (
-    <main className="live-edition edition-reader" id="top">
+    <main className="live-edition edition-reader" id="top" lang={edition.language} dir={edition.language==="ur"?"rtl":"ltr"}>
       <Masthead edition={edition} reconnecting={reconnecting} />
       {edition.editorNote && <p className="edition-note">{edition.editorNote}</p>}
       <div className="reader-tools">
-        {stories.length > 3 ? (
+        <div role="group" aria-label="Edition view" className="edition-view-picker">
+          <button aria-pressed={!photoGallery} onClick={()=>setPhotoGallery(false)}>{labels.newspaper}</button>
+          <button aria-pressed={photoGallery} onClick={()=>{setPhotoGallery(true);setQuery("")}}>{labels.gallery}</button>
+        </div>
+        {stories.length > 3 && !photoGallery ? (
           <input
             type="search"
             placeholder="Find a story or guest"
@@ -199,6 +209,16 @@ export function Reader({
         )}
         {invite}
       </div>
+      {photoGallery ? <section aria-label={labels.gallery} className="reader-gallery">
+        {stories.filter(story=>story.photo).map(story=><button key={story.id} className="enlarge" onClick={()=>setActivePhoto(story)}>
+          <img alt={story.headline} src={story.photo!} loading="lazy"/><span>{story.headline}</span>
+        </button>)}
+        {!stories.some(story=>story.photo)&&<p>No photos have been published yet.</p>}
+        {activePhoto && <dialog className="lightbox" aria-label={activePhoto.headline} ref={element=>{if(element&&!element.open)element.showModal()}} onClose={()=>setActivePhoto(undefined)}>
+          <button className="close" aria-label="Close photo" onClick={()=>setActivePhoto(undefined)}>×</button>
+          <img src={activePhoto.photo!} alt={activePhoto.headline}/>
+        </dialog>}
+      </section>:<>
       <div className={"reader-stories" + (support.length ? " has-support" : "")}>
         {lead ? (
           <StoryArticle key={lead.id} story={lead} reader />
@@ -222,6 +242,7 @@ export function Reader({
           ))}
         </section>
       )}
+      </>}
       <footer className="edition-footer">
         <Link className="publication-brand" href="/">
           Guestpaper
@@ -291,9 +312,13 @@ function VenueScreen({
   const [slide, setSlide] = useState(false);
   const [shown, setShown] = useState(lead?.id);
   const [group, setGroup] = useState(0);
+  const lastStep=useRef(edition.screen_step??0);
+  const lastScene=useRef(edition.screen_scene);
   const single = rotatesOne(edition.screen_layout);
   const gallery=edition.screen_layout==="gallery";
-  const paused = held || edition.rotation_paused || reconnecting || slide;
+  const intermission=edition.screen_scene==="intermission";
+  const paused = held || edition.rotation_paused || reconnecting || slide || intermission;
+  const interval=(edition.screen_interval??12)*1000;
   const index = Math.max(
     0,
     stories.findIndex((s) => s.id === shown),
@@ -302,7 +327,28 @@ function VenueScreen({
   const open = edition.availability === "open";
   const path = open ? joinPath(edition.joinToken) : readerPath(token);
   const total = Math.ceil(support.length / 3);
-  const start = (group % (total || 1)) * 3;
+  const start = ((group % (total || 1)+(total||1))%(total||1)) * 3;
+  useEffect(()=>{
+    if(edition.screen_scene!==lastScene.current){
+      lastScene.current=edition.screen_scene;
+      setSlide(edition.screen_scene==="join");
+    }
+  },[edition.screen_scene]);
+  useEffect(()=>{
+    if(edition.screen_scene==="join")setSlide(true);
+  },[]);
+  useEffect(()=>{
+    const step=edition.screen_step??0;
+    const delta=step-lastStep.current;
+    lastStep.current=step;
+    if (!delta || !stories.length) return;
+    if (single) {
+      setShown(previous=>{
+        const i=Math.max(0,stories.findIndex(story=>story.id===previous));
+        return stories[((i+delta)%stories.length+stories.length)%stories.length].id;
+      });
+    } else setGroup(current=>current+delta);
+  },[edition.screen_step,single,stories]);
 
   useEffect(() => {
     if (!paused || !stories.some((story) => story.id === shown)) {
@@ -316,9 +362,9 @@ function VenueScreen({
     const timer = setTimeout(() => {
       if (single) setShown(stories[(index + 1) % stories.length].id);
       else setGroup((g) => g + 1);
-    }, 12000);
+    }, interval);
     return () => clearTimeout(timer);
-  }, [single, paused, index, group, total, stories.length, lead?.id]);
+  }, [single, paused, index, group, total, stories.length, lead?.id,interval]);
 
   const screen = useRef<HTMLElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
@@ -361,8 +407,8 @@ function VenueScreen({
   return (
     <main ref={screen} className={"live-edition venue-screen venue-" + edition.screen_layout+(single?" venue-single":" venue-broadsheet")}>
       <Masthead edition={edition} reconnecting={reconnecting} />
-      <div className={"screen-body" + (slide ? " join-slide" : "")}>
-        {slide ? (
+      <div className={"screen-body" + (slide || intermission ? " join-slide" : "")}>
+        {intermission ? <div className="edition-empty"><h2>We’ll be right back</h2><p>{edition.names}</p></div> : slide ? (
           <div className="edition-empty">
             <h2>{open ? "Make your own front page" : "Read our wedding newspaper"}</h2>
             <p>
@@ -394,8 +440,8 @@ function VenueScreen({
         <aside className="screen-rail">
           <JoinCode key={path} path={path} open={open} />
           <div className="project-controls">
-            <button onClick={() => setSlide(!slide)}>{slide ? "Show stories" : "Enlarge QR"}</button>
-            {!slide && single && stories.length > 1 && (
+            {!intermission && <button onClick={() => setSlide(!slide)}>{slide ? "Show stories" : "Enlarge QR"}</button>}
+            {!slide && !intermission && single && stories.length > 1 && (
               <>
                 <button
                   onClick={() => {

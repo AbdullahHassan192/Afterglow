@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
+import {unzipSync} from "fflate";
 import { readFile } from "node:fs/promises";
 
 // Explicit opt-in only. Creates a temporary confirmed account without sending mail.
@@ -60,6 +61,19 @@ test("a real host can invite a reviewer, withdraw access and reset a rehearsal",
       },
     });
     expect(posted.status()).toBe(200);
+    const archive=await request.post("/api/photos",{headers,data:{weddingId:id}});
+    expect(archive.status()).toBe(200);
+    expect(Object.keys(unzipSync(await archive.body()))).toEqual(["Guest photos/Photo-001.jpg"]);
+    expect((await request.post("/api/photos",{data:{weddingId:id}})).status()).toBe(401);
+    const slug="test-"+id.slice(0,12);
+    await page.getByLabel("Custom guest link").fill(slug);
+    await page.getByRole("button",{name:"Save custom link"}).click();
+    await expect(page.getByText("Guest link saved.")).toBeVisible();
+    await page.getByLabel("Guest and newspaper controls").selectOption("it");
+    await expect(page.getByText("Guest language saved.")).toBeVisible();
+    const shortLink=await request.get("/w/"+slug,{maxRedirects:0});
+    expect(shortLink.headers().location).toBe(join);
+    await expect.poll(async()=> (await (await request.get(endpoint)).json()).language).toBe("it");
     await page.getByRole("button", { name: "Story inbox" }).click();
     await page.getByText("Create private review link").click();
     await expect(page.getByText("Revoke access")).toBeVisible({ timeout: 15000 });
@@ -87,6 +101,13 @@ test("a real host can invite a reviewer, withdraw access and reset a rehearsal",
     await page.getByText("Revoke access").click();
     await expect(helper.getByText(/link is no longer active/)).toBeVisible({ timeout: 15000 });
     await helper.close();
+    await page.getByRole("button",{name:"Venue screen",exact:true}).click();
+    await page.getByLabel("Time between stories").selectOption("20");
+    await expect(page.getByText("Display timing saved.")).toBeVisible();
+    await page.getByLabel("On screen now").selectOption("intermission");
+    await expect(page.frameLocator("iframe").getByText("We’ll be right back")).toBeVisible({timeout:18000});
+    await page.getByRole("button",{name:"Next",exact:true}).click();
+    await expect(page.getByText("Stepped forward. Rotation paused.")).toBeVisible();
     await page.goto("/studio");
     await expect(page.getByText("Open wedding")).toBeVisible({ timeout: 10000 });
     await page.getByText("Invitations", { exact: true }).click();
@@ -95,6 +116,7 @@ test("a real host can invite a reviewer, withdraw access and reset a rehearsal",
     await page.getByRole("button", { name: "Reset rehearsal" }).click();
     await expect(page.getByText("Your new rehearsal is ready.")).toBeVisible({ timeout: 15000 });
     expect((await request.get(endpoint)).status()).toBe(404);
+    expect((await request.get("/w/"+slug)).status()).toBe(404);
     expect((await request.get("/api/paper/" + room.reader_token)).status()).toBe(404);
     const deleted = await request.post("/api/wedding", { headers, data: { weddingId: id, action: "delete" } });
     expect(deleted.status()).toBe(200);

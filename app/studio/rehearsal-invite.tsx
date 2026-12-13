@@ -2,6 +2,8 @@
 
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
+import {DownloadPhotos} from "./download-photos";
+import {WeddingTools} from "./wedding-tools";
 import Keepsake from "../keepsake/preview";
 import { InviteCard } from "../guest/invite";
 import { ScreenControls, StoryInbox } from "../guest/inbox";
@@ -140,7 +142,8 @@ export default function RehearsalInvite({
   const full = list.length >= capacity;
   const reader = "/paper/" + room?.reader_token;
   const screen = "/screen/" + room?.reader_token;
-  const join = "/join/" + room?.join_token;
+  const activeSlug=room?.guest_slug && room.slug_join_token===room.join_token?room.guest_slug:undefined;
+  const join = activeSlug?"/w/"+activeSlug:"/join/" + room?.join_token;
   const collection = room && (
     <div className="collection">
       <p>{!room.open ? "Submissions are paused." : full ? "Submissions full." : "Submissions are open."}</p>
@@ -226,6 +229,7 @@ export default function RehearsalInvite({
                 <InviteCard
                   key={room.join_token}
                   token={room.join_token}
+                  alias={activeSlug}
                   mode={live ? "Wedding Edition" : "Rehearsal"}
                   names={names}
                 />
@@ -287,6 +291,7 @@ export default function RehearsalInvite({
                 ) : (
                   <p>The guest link still makes personal covers. New stories can’t be submitted.</p>
                 )}
+                <WeddingTools key={room.join_token} room={room} kind="invitation" refresh={refresh}/>
                 <h3>Read together</h3>
                 <p>Anyone with this link can see the opening and approved stories.</p>
                 <CopyLink path={reader} label="Copy newspaper link" />
@@ -310,6 +315,7 @@ export default function RehearsalInvite({
               </div>
               <aside>
                 <ScreenControls inbox={data.inbox} update={updateScreen} />
+                <WeddingTools room={room} kind="venue" refresh={refresh}/>
                 <CopyLink path={screen} label="Copy screen link" />
                 <p>
                   Use the QR control on the display to show a large invitation. When submissions stop, the code
@@ -366,8 +372,10 @@ export default function RehearsalInvite({
             <p>
               {!live && "This download has a rehearsal label. "} Editing later won’t change existing downloads.
             </p>
-            <Keepsake weddingId={weddingId} live={live} />
+            <Keepsake weddingId={weddingId} live={live} stories={published.sort((a,b)=>Number(!!b.featured)-Number(!!a.featured)||Date.parse(b.published_at??b.created_at)-Date.parse(a.published_at??a.created_at))} />
             {room && <CopyLink path={reader} label="Copy newspaper link" />}
+            <DownloadPhotos weddingId={weddingId}/>
+            <p className="sync">Includes the stored wedding photos and private submissions. Photos are resized and stripped of location data when uploaded.</p>
             {!live && (
               <>
                 <h3>Wedding Edition</h3>

@@ -11,8 +11,8 @@ type Cover = {
   by: string;
 };
 
-const serif = '"Newsreader Variable", Georgia, serif';
-const sans = '"Instrument Sans Variable", sans-serif';
+const serif = '"Newsreader Variable", Georgia, "Noto Sans Arabic", serif';
+const sans = '"Instrument Sans Variable", "Noto Sans Arabic", sans-serif';
 const masthead = 'UnifrakturMaguntia, "Newsreader Variable", serif';
 
 export function loadType() {

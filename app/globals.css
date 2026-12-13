@@ -4,7 +4,7 @@
   --ink: #1e1c18;
   --paper: #faf8f1;
   --red: #ac2c27;
-  --serif: "Newsreader Variable", Georgia, serif;
+  --serif: "Newsreader Variable", Georgia, "Noto Sans Arabic", serif;
   --mast: UnifrakturMaguntia, var(--serif);
 }
 body { background: #f6f3eb; color: var(--ink); font-family: "Instrument Sans Variable", Arial, sans-serif; }

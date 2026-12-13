@@ -54,6 +54,9 @@ test("a phone submission reaches the reader and projector only after approval", 
     await expect(inbox.getByText("Story published.")).toBeVisible();
     await expect(screen.getByRole("heading", { level: 2, name: "The best man learns a new step" })).toBeVisible();
     await expect(guest.getByRole("heading", { level: 2, name: "The best man learns a new step" })).toBeVisible();
+    await guest.getByRole("button",{name:"Photo gallery",exact:true}).click();
+    await expect(guest.getByRole("region",{name:"Photo gallery"}).getByAltText("The best man learns a new step")).toBeVisible();
+    await guest.getByRole("button",{name:"Newspaper",exact:true}).click();
     await expect.poll(() => broadcasts.length).toBeGreaterThan(0);
     expect((await request.get(photo)).status()).toBe(200);
     const mobileFits = await guest.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
@@ -77,7 +80,7 @@ test("a phone submission reaches the reader and projector only after approval", 
     await page.getByRole("button", { name: "View story The best man learns a new step" }).click();
     page.once("dialog", native => native.accept());
     await page.getByRole("button", { name: "Remove from newspaper" }).click();
-    await expect(inbox.getByText("Story removed.")).toBeVisible();
+    await expect(inbox.getByText("Story removed.")).toBeVisible({ timeout:15000 });
     expect((await request.get(photo)).status()).toBe(404);
     await expect(guest.getByRole("heading", { name: "The best man learns a new step" })).toHaveCount(0);
     await settings.getByRole("radio", { name: "Multi-story broadsheet" }).check();

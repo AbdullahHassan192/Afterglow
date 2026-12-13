@@ -58,7 +58,7 @@ export async function loadGuestPage(token: string): Promise<GuestPage | null> {
     .select("partner_one,partner_two,publication,wedding_date,editor_note,cover_path").eq("id", room.wedding_id!).single();
   if (error) throw error;
   return { names: couple(data), publication: title(data), date: dateLine(data.wedding_date),
-    availability: status, live:room.capacity===200, hasCover:!!data.cover_path, note: data.editor_note, sample: null, readerToken: room.reader_token };
+    availability: status, language:room.guest_language, live:room.capacity===200, hasCover:!!data.cover_path, note: data.editor_note, sample: null, readerToken: room.reader_token };
 }
 
 export async function createDemo(sample: SampleName) {
@@ -187,7 +187,7 @@ async function cleanPhoto(file: File) {
     const source = sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 24_000_000 });
     const { format } = await source.metadata();
     if (!format || !allowed.includes(format)) throw new Error();
-    const jpeg = await source.autoOrient().resize({ width: 1800, height: 1800, fit: "inside", withoutEnlargement: true })
+    const jpeg = await source.autoOrient().resize({ width: 2200, height: 2200, fit: "inside", withoutEnlargement: true })
       .flatten({ background: "#faf8f1" }).jpeg({ quality: 84 }).toBuffer();
     if (jpeg.length > photoBytes) throw new Error();
     return jpeg;

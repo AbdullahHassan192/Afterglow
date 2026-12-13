@@ -10,6 +10,7 @@ export type PublishedEdition = ScreenSettings & {
   mode: "Demo wedding" | "Rehearsal" | "Wedding Edition";
   editorNote: string;
   availability: import("../guest/shared").GuestAvailability;
+  language?: import("../guest/shared").GuestRoom["guest_language"];
   joinToken: string;
   opening: PublishedStory | null;
   stories: PublishedStory[];

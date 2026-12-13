@@ -32,9 +32,15 @@ The QR uses the browser origin. A phone cannot reach another machine’s localho
 
 ## Choose a design
 
-In **Print & share**, open **Preview PDF** to compare Broadsheet, Garden, City press, Rose album and Evening. The design, photo treatment and story spacing are saved in this browser per wedding. The first story occupies the cover. Select **One story per page** to give each remaining story its own page. Black & white affects photographs, leaving accent inks in place. Evening uses a dark background and a portrait crop for short features. Check the proof before printing.
+In **Print & share**, open **Preview PDF** to compare Broadsheet, Garden, City press, Rose album, Postcard, Gazette and Evening. The design, photo treatment and story spacing are saved in this browser per wedding. The first story occupies the cover. Select **One story per page** to give each remaining story its own page. Black & white affects photographs, leaving accent inks in place. Evening uses a dark background and a portrait crop for short features. Check the proof before printing.
 
-Under **Venue screen**, select Single story, Multi-story broadsheet, Cinema, Wedding album or Photo gallery. Changes apply to the existing display URL. Cinema and Wedding album follow single-story playback controls. Photo gallery rotates groups around the lead when there are more than four items. Changes to the display leave the PDF design alone.
+Under **Venue screen**, select Single story, Multi-story broadsheet, Cinema, Wedding album or Photo gallery. Changes apply to the existing display URL. Cinema and Wedding album follow single-story playback controls. Photo gallery rotates groups around the lead when there are more than four items. Changes to the display leave the PDF design alone. The owner can adjust playback timing, advance or step back, and show the guest QR or an intermission beside a live preview.
+
+**Arrange stories for print** sets the cover and running order in the PDF. Preferences are saved on this device. **Typography and ink** changes the heading style and accent color. **Customize table card** offers four print styles and editable wording. With a custom guest address, the QR points to that address. Rotating the invitation revokes the custom address.
+
+Guests can rotate and zoom photos before submitting. The owner can download a ZIP of the current wedding’s stored photos, including private submissions. The archive contains resized image copies with location metadata removed. Gallery mode includes published photographs. Guest and reader controls support English, Spanish, Italian and Urdu. Authors can write in their own language.
+
+Set the server-only `OPENAI_API_KEY` and optionally `OPENAI_HEADLINE_MODEL` to enable AI suggestions on active wedding invitations. Only a caption is sent when a guest requests a suggestion. Sample sessions and installations without a configured key use a caption-based suggestion.
 
 ## Guest privacy and storage
 
