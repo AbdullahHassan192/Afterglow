@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { del, get, set } from "idb-keyval";
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
-import CoverStudio from "../cover-studio";
 import { downloadCover, loadType, paintCover } from "../cover";
 import { track, useAnalyticsView } from "../analytics/browser";
 import type { AnalyticsContext } from "../analytics/events";
@@ -60,10 +59,10 @@ function Workspace({
   } satisfies AnalyticsContext;
   const tabs = {
     details: "Wedding details",
-    invite: "Invitations",
-    inbox: "Review submissions",
-    screen: "Venue screen",
-    print: "Print & share",
+    invite: "Invitations & games",
+    inbox: "Review photos & notes",
+    screen: "Projector",
+    print: "Newspaper & album",
   };
   function navigate(next: string) {
     setTab(next);
@@ -80,7 +79,6 @@ function Workspace({
   const form = useRef<HTMLFormElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const auth = useRef<HTMLDialogElement>(null);
-  const rehearsal = useRef<HTMLDialogElement>(null);
   const [initialOwner] = useState(owner);
   const cacheKey = initialOwner ? "guestpaper:" + initialOwner + ":" + id : anonymousKey;
   const restoredAnonymous = useRef(false);
@@ -471,9 +469,9 @@ function Workspace({
               type="button"
               className="link self-start"
               disabled={missingPhoto}
-              onClick={() => rehearsal.current?.showModal()}
+              onClick={() => navigate("invite")}
             >
-              Try making a guest cover
+              Try the guest invitation
             </button>
           ) : (
             <button type="submit" className="btn red" disabled={busy || missingPhoto}>
@@ -528,7 +526,7 @@ function Workspace({
               </button>
               {draft.revision > 0 && (
                 <button className="link" onClick={() => navigate("print")}>
-                  Print & share
+                  Newspaper &amp; album
                 </button>
               )}
             </div>
@@ -555,28 +553,10 @@ function Workspace({
           </button>
           <SignIn draftId={draft.id} onVerified={(user) => void save(user)} />
         </dialog>
-        <dialog ref={rehearsal} aria-labelledby="panel-title">
-          <div className="panel">
-            <button className="close" aria-label="Close" onClick={() => rehearsal.current?.close()}>
-              ×
-            </button>
-            {savedToAccount && !missingPhoto && (
-              <CoverStudio
-                initial={{ edition: 0, story: 0 }}
-                rehearsal={{
-                  names,
-                  publication: title(draft),
-                  place: dateLine(draft.wedding_date),
-                  photo: photo || undefined,
-                  crop: draft.crop,
-                }}
-              />
-            )}
-          </div>
-        </dialog>
+
       </div>
       {draft.revision > 0 && tab !== "details" && (
-        <RehearsalInvite weddingId={draft.id} names={names} partners={[draft.partner_one, draft.partner_two]} tab={tab} navigate={navigate} dirty={dirty} />
+        <RehearsalInvite publication={title(draft)} date={dateLine(draft.wedding_date)} opening={draft.opening_story} cover={!!photo} weddingId={draft.id} names={names} partners={[draft.partner_one, draft.partner_two]} tab={tab} navigate={navigate} dirty={dirty} />
       )}
     </>
   );

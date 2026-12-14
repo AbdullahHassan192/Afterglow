@@ -90,7 +90,7 @@ test("a real host can invite a reviewer, withdraw access and reset a rehearsal",
     const shortLink = await request.get("/w/" + slug, { maxRedirects: 0 });
     expect(shortLink.headers().location).toBe(join);
     await expect.poll(async () => (await (await request.get(endpoint)).json()).language).toBe("it");
-    await page.getByRole("button", { name: "Review submissions" }).click();
+    await page.getByRole("button", { name: "Review photos & notes" }).click();
     await page.getByText("Create private review link").click();
     await expect(page.getByText("Revoke access")).toBeVisible({ timeout: 15000 });
     const { data: room } = await owner
@@ -107,7 +107,7 @@ test("a real host can invite a reviewer, withdraw access and reset a rehearsal",
       (
         await request.patch("/api/demo", { headers: helperHeaders, data: { action: "layout", layout: "single" } })
       ).status(),
-    ).toBe(400);
+    ).toBe(204);
     const helper = await browser.newPage({ viewport: { width: 360, height: 740 } });
     await helper.goto(baseURL + "/review#" + room.helper_token);
     await helper.getByRole("button", { name: /View story/ }).click();
@@ -117,7 +117,7 @@ test("a real host can invite a reviewer, withdraw access and reset a rehearsal",
     await page.getByText("Revoke access").click();
     await expect(helper.getByText(/link is no longer active/)).toBeVisible({ timeout: 15000 });
     await helper.close();
-    await page.getByRole("button", { name: "Venue screen", exact: true }).click();
+    await page.getByRole("button", { name: "Projector", exact: true }).click();
     await page.getByLabel("Time between stories").selectOption("20");
     await expect(page.getByText("Display timing saved.")).toBeVisible();
     await page.getByLabel("On screen now").selectOption("intermission");
@@ -126,7 +126,7 @@ test("a real host can invite a reviewer, withdraw access and reset a rehearsal",
     await expect(page.getByText("Stepped forward. Rotation paused.")).toBeVisible();
     await page.goto("/studio");
     await expect(page.getByText("Open wedding")).toBeVisible({ timeout: 10000 });
-    await page.getByText("Invitations", { exact: true }).click();
+    await page.getByText("Invitations & games", { exact: true }).click();
     await page.getByText("Replace links or reset rehearsal").click();
     page.once("dialog", (d) => d.accept());
     await page.getByRole("button", { name: "Reset rehearsal" }).click();

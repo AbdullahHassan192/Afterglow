@@ -56,13 +56,13 @@ export async function loadGuestPage(token: string): Promise<GuestPage | null> {
   if (room.sample) {
     const sample = sampleEdition(room.sample);
     return { names: sample.couple, publication: samplePublication(sample.city), date: sample.date,
-      availability: status, sample: room.sample, readerToken: room.reader_token, analytics };
+      availability: status, autoApprove:room.auto_approve, sample: room.sample, readerToken: room.reader_token, analytics };
   }
   const { data, error } = await db.from("weddings")
     .select("partner_one,partner_two,publication,wedding_date,editor_note,cover_path").eq("id", room.wedding_id!).single();
   if (error) throw error;
   return { names: couple(data), publication: title(data), date: dateLine(data.wedding_date),
-    availability: status, language:room.guest_language, live:room.capacity===200, hasCover:!!data.cover_path, note: data.editor_note, sample: null, readerToken: room.reader_token, analytics };
+    availability: status, autoApprove:room.auto_approve,game:{partners:[data.partner_one,data.partner_two],questions:(room.questions??[]).map(({id,prompt})=>({id,prompt}))},language:room.guest_language, live:room.capacity===200, hasCover:!!data.cover_path, note: data.editor_note, sample: null, readerToken: room.reader_token, analytics };
 }
 
 export async function createDemo(sample: SampleName) {
@@ -118,7 +118,7 @@ export async function demoInbox(editorToken: string): Promise<Inbox> {
   return {
     readerToken: room.reader_token, capacity: room.capacity,
     analytics: analyticsConfigured ? { room_id: room.id, wedding_id: room.wedding_id ?? undefined, mode: room.sample ? "qr_demo" : room.capacity === 200 ? "live" : "rehearsal" } : undefined,
-    screen: { screen_layout: room.screen_layout, rotation_paused: room.rotation_paused },
+    screen: { screen_count:room.screen_count,auto_approve:room.auto_approve,screen_layout: room.screen_layout, rotation_paused: room.rotation_paused },
     stories: data.map(({ photo_path, ...story }) => ({ ...story, isMessage: photo_path === null, photo: photo_path ? photos.get(photo_path) || undefined : undefined })),
   };
 }
@@ -128,15 +128,15 @@ export async function updateDemo(editorToken: string, input: unknown) {
   const room = await reviewRoom(db, editorToken);
   const invalid = new GuestError("Check your changes and try again.", 400);
   if (!input || typeof input !== "object" || !("action" in input)) throw invalid;
-  if (!room.sample && ["layout","rotation"].includes(String(input.action))) throw invalid;
-  if (input.action === "layout" && "layout" in input && typeof input.layout==="string" && Object.hasOwn(screenLayouts,input.layout)) {
-    const { error } = await db.rpc("set_guest_screen", { p_room: room.id, p_layout: input.layout, p_editor: editorToken });
-    if (error) throw error;
-    return;
-  }
-  if (input.action === "rotation" && "paused" in input && typeof input.paused === "boolean") {
-    const { error } = await db.rpc("set_guest_screen", { p_room: room.id, p_paused: input.paused, p_editor: editorToken });
-    if (error) throw error;
+  const settings=input as Record<string,unknown>;
+  const control = settings.action==="layout" && typeof settings.layout==="string" && Object.hasOwn(screenLayouts,settings.layout)?{p_layout:settings.layout}
+    :settings.action==="rotation"&&typeof settings.paused==="boolean"?{p_paused:settings.paused}
+    :settings.action==="count"&&Number.isInteger(settings.count)?{p_count:settings.count}
+    :settings.action==="approval"&&typeof settings.auto==="boolean"?{p_auto:settings.auto}:null;
+  if(control){
+    const rpc=room.sample&&("p_layout" in control||"p_paused" in control)?"set_guest_screen":"configure_reception";
+    const {error}=await db.rpc(rpc,{p_room:room.id,p_editor:editorToken,...control});
+    if(error)throw error;
     return;
   }
   const edit = input as Moderation;
@@ -214,8 +214,8 @@ async function existingStory(db: Database, room: string, requestId: string) {
 
 export async function submitGuestStory(token: string, request: Request) {
   const missing = new GuestError("This guest link has expired or was replaced.", 404);
-  const paused = new GuestError("The couple has paused submissions. You can still save your front page.", 409);
-  const full = new GuestError("This newspaper is full. You can still save your front page.", 409);
+  const paused = new GuestError("The couple has paused submissions.", 409);
+  const full = new GuestError("The couple has reached their submission limit.", 409);
   if (!isUUID(token)) throw missing;
   const db = guestDatabase();
   const room = await findRoom(db, token, "join_token");

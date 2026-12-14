@@ -10,14 +10,13 @@ test("the homepage shows the wall, newspaper, and photo archive at phone widths"
     expect(response.status()).toBe(200);
     expect((await response.body()).subarray(0, 5).toString()).toBe("%PDF-");
   }
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("A newspaper to keep");
-  await page.getByRole("link", { name: "See a sample newspaper" }).click();
-  await expect(page).toHaveURL(/#samples$/);
-  await expect(page.getByRole("heading", { name: "The full photo album too" })).toBeVisible();
-  const cover = page.getByRole("article", { name: "Sample newspaper cover" });
-  await expect(cover).toHaveClass(/classic/);
-  await page.getByRole("button", { name: "Garden", exact: true }).click();
-  await expect(cover).toHaveClass(/garden/);
+  await expect(page.getByRole("heading",{level:1})).toContainText("Your wedding");
+  await page.getByRole("button",{name:"Build a newspaper"}).click();
+  const editor=page.locator(".workshop");
+  await editor.getByRole("combobox",{name:"Design",exact:true}).selectOption("Wedding archive");
+  await expect(editor.locator(".desk-preview .sheet")).toHaveClass(/style1/);
+  await page.keyboard.press("Escape");
+  await expect(page.getByText(/Download the full album/)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   const nav = page.getByRole("navigation", { name: "Explore Guestpaper" });
   const pricingLink = await nav.getByRole("link", { name: "Pricing" }).boundingBox();
@@ -50,9 +49,7 @@ test("the homepage shows the wall, newspaper, and photo archive at phone widths"
 
 test("the live demo follows one photo from guest to venue screen to newspaper", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 680 });
-  await page.goto("/");
-  await expect(page.getByRole("region", { name: "Venue screen preview" }).getByRole("img")).toHaveCount(2);
-  await expect(page.getByRole("link", { name: "See a sample newspaper" })).toHaveAttribute("href", "#samples");
+  await page.goto("/demo");
   const launch = page.getByRole("button", { name: "Try the live demo" });
   await launch.click();
   const demo = page.getByRole("dialog");
@@ -98,9 +95,9 @@ test("the live demo follows one photo from guest to venue screen to newspaper", 
   await expect(caption).toHaveValue("Grandma steals the dance floor");
 });
 
-test("the homepage newspaper editor downloads a customized A4 sample without signing in", async ({ page }) => {
+test("the template newspaper editor downloads a customized A4 sample without signing in", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/demo");
   await page.getByRole("button", { name: "Make a sample newspaper" }).click();
   const proof = page.getByRole("dialog", { name: "Make a sample newspaper" });
   await expect(proof.getByText("Page 1 of 4")).toBeVisible({ timeout: 25000 });
@@ -129,7 +126,7 @@ test("the homepage newspaper editor downloads a customized A4 sample without sig
   expect(ratio).toBeCloseTo(Math.SQRT2, 2);
 });
 
-test("a lost receipt retries once, preserves a cover and stops soliciting stories at capacity", async ({
+test("a lost receipt retries once, preserves a receipt and stops soliciting stories at capacity", async ({
   page,
   request,
 }) => {
@@ -158,16 +155,8 @@ test("a lost receipt retries once, preserves a cover and stops soliciting storie
   const inbox = await (await request.get("/api/demo", { headers: auth })).json();
   expect(inbox.stories).toHaveLength(1);
   await expect(page.locator("canvas")).toHaveCount(0);
-  await page.getByRole("button", { name: "Save a keepsake" }).click();
-  const save = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download keepsake" }).click();
-  const png = await readFile(await (await save).path());
-  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1350]);
+  await expect(page.getByRole("button",{name:/keepsake/i})).toHaveCount(0);
   await page.getByText("Share another photo").click();
-  await page.getByText(/Photos on this device/).click();
-  await page.getByRole("button", { name: "One last song turns into five" }).last().click();
-  await expect(page.getByText("Back to current story")).toBeVisible();
-  await page.getByText("Back to current story").click();
   const buffer = await readFile("public/weddings/friends.webp");
   for (let i = 0; i < 4; i++) {
     const response = await request.post(endpoint, {
@@ -183,9 +172,7 @@ test("a lost receipt retries once, preserves a cover and stops soliciting storie
     expect(response.status()).toBe(200);
   }
   await page.reload();
-  await expect(page.getByText(/This newspaper is full/)).toBeVisible();
-  await page.locator(".guest-samples button").first().click();
+  await expect(page.getByText(/reached their submission limit/)).toBeVisible();
+  await expect(page.locator(".guest-samples")).toHaveCount(0);
   await expect(page.getByText("Send for review")).toHaveCount(0);
-  await page.getByRole("button", { name: "Save a keepsake" }).click();
-  await expect(page.getByRole("button", { name: "Download keepsake" })).toBeEnabled();
 });

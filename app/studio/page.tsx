@@ -124,14 +124,14 @@ function Papers({ email, owner }: { email?: string; owner: string }) {
                 </Link>
                 {room && (
                   <Link className="link" href={path + "#inbox"}>
-                    Review submissions ({pending})
+                    Review photos &amp; notes ({pending})
                   </Link>
                 )}
                 <Link className="link" href={path + "#invite"}>
-                  Invitations
+                  Invitations &amp; games
                 </Link>
                 <Link className="link" href={path + "#print"}>
-                  Print
+                  Newspaper &amp; album
                 </Link>
                 <button
                   className="link"

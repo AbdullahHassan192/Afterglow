@@ -367,6 +367,9 @@ function StoryReview({
   );
 }
 
+export function screenRequest(change:ScreenChange){
+ return "p_layout" in change?{action:"layout",layout:change.p_layout}:"p_paused" in change?{action:"rotation",paused:change.p_paused}:"p_count" in change?{action:"count",count:change.p_count}:{action:"approval",auto:change.p_auto};
+}
 export function ScreenControls({
   inbox,
   update,
@@ -397,6 +400,8 @@ export function ScreenControls({
       <h3>Venue display</h3>
       <fieldset disabled={!!pending}>
         <legend className="sr-only">Venue screen layout</legend>
+        <label className="approval-mode"><input type="checkbox" checked={!!inbox.screen.auto_approve} onChange={e=>void change({p_auto:e.target.checked})}/> Show new photos without review</label>
+        <p>{inbox.screen.auto_approve?"New photos go straight to the projector and online newspaper. Notes still need review.":"You or your moderator approve each photo before it appears."}</p>
         {Object.entries(screenLayouts).map(([value, label]) => (
           <label key={value} className={"layout-picker pick-"+value}>
             <input
@@ -406,9 +411,10 @@ export function ScreenControls({
               onChange={() => void change({ p_layout: value as keyof typeof screenLayouts })}
             />{" "}
             <span className="layout-sketch" aria-hidden="true"><i/><i/><i/></span>
-            <span>{label}<small>{({single:"One photograph beside its story",broadsheet:"Lead story and rotating columns",cinema:"Dark screen with a headline overlay",album:"Framed print and an italic caption",gallery:"A rotating wall of guest photos"} as Record<string,string>)[value]}</small></span>
+            <span>{label}<small>{({single:"One photograph beside its story",broadsheet:"Newspaper columns with headlines",cinema:"Dark screen with a headline overlay",album:"Framed print and an italic caption",gallery:"A rotating wall of guest photos"} as Record<string,string>)[value]}</small></span>
           </label>
         ))}
+        {(layout==="gallery"||layout==="broadsheet")&&<label>Photos per slide <select value={inbox.screen.screen_count??3} onChange={e=>void change({p_count:+e.target.value})}>{Array.from({length:12},(_,i)=><option key={i}>{i+1}</option>)}</select></label>}
         {(
           <button type="button" className="link" onClick={() => void change({ p_paused: !paused })}>
             {paused ? "Resume rotation" : "Pause rotation"}

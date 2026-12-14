@@ -5,7 +5,7 @@ import { track, useAnalyticsView } from "../analytics/browser";
 import { trackModeration } from "../analytics/moderation";
 import Keepsake from "../keepsake/preview";
 import { InviteCard } from "./invite";
-import { ScreenControls, StoryInbox } from "./inbox";
+import { screenRequest, ScreenControls, StoryInbox } from "./inbox";
 import { sampleEdition, type Inbox, type Moderation, type SampleName } from "./shared";
 import { useInbox } from "./use-inbox";
 
@@ -114,9 +114,7 @@ function DemoDesk({ room, load, sample }: { room: DemoLink; load: (room: DemoLin
     <div>
       <p>Scan with a phone or open the guest page in a new tab. This sample room expires after 24 hours.</p>
       <InviteCard token={room.joinToken} mode="Demo" analytics={analytics} />
-      {data && <ScreenControls inbox={data} update={settings => update("p_layout" in settings
-        ? { action: "layout", layout: settings.p_layout }
-        : { action: "rotation", paused: settings.p_paused })} />}
+      {data && <ScreenControls inbox={data} update={settings => update(screenRequest(settings))} />}
       <div className="demo-keepsake">
         <Keepsake editorToken={room.editorToken} partners={[first, second]}
           stories={data?.stories.filter(story => story.status === "approved" && !story.isMessage)

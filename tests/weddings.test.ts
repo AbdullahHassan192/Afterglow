@@ -405,3 +405,38 @@ test("measured story retries and repeated fulfillment queue one event per commit
   await pg.exec("set role service_role");
   expect((await claim()).rows).toEqual([{ ...story, attempts: 2 }]);
 });
+
+test("host settings control automatic publication, photo count and private game totals",async()=>{
+ await asUser(alice);
+ const wedding=crypto.randomUUID(), question=crypto.randomUUID(), voter=crypto.randomUUID();
+ await pg.query("insert into weddings(id,partner_one,partner_two,wedding_date) values ($1,'Ava','Kai','2027-07-11')",[wedding]);
+ const {rows:[{room}]}=await pg.query<{room:{id:string;join_token:string;reader_token:string}}>("select manage_rehearsal($1,'create') as room",[wedding]);
+ const settings="select configure_reception($1,6,true,$2)";
+ const params=[room.id,JSON.stringify([{id:question,prompt:"Sing first?",answer:"first"}])];
+ await asUser(bob);
+ await expect(pg.query(settings,params)).rejects.toThrow();
+ await asUser(alice);
+ await pg.query("select manage_rehearsal($1,'helper')",[wedding]);
+ const helper=(await pg.query<{helper_token:string}>("select helper_token from guest_rooms where id=$1",[room.id])).rows[0].helper_token;
+ await pg.exec("set role service_role");
+ await pg.query("select configure_reception(p_room=>$1,p_editor=>$2,p_layout=>'gallery',p_count=>4)",[room.id,helper]);
+ await expect(pg.query("select configure_reception(p_room=>$1,p_editor=>$2,p_questions=>'[]')",[room.id,helper])).rejects.toThrow();
+ await asUser(alice);
+ await pg.query(settings,params);
+ await expect(pg.query("select configure_reception($1,13)",[room.id])).rejects.toThrow();
+ await pg.exec("set role service_role");
+ const ballot=(choice:string)=>pg.query("select vote_guest_game($1,$2,$3,$4) as voted",[room.join_token,question,voter,choice]);
+ expect((await ballot("first")).rows).toEqual([{voted:true}]);
+ await ballot("second");await ballot("second");
+ await pg.query("select record_guest_story($1,$2,$3,'First dance','The band played','',50)",[room.join_token,crypto.randomUUID(),room.id+"/"+crypto.randomUUID()+".jpg"]);
+ await pg.query("select record_guest_story($1,$2,null,'Note','Cheers','',50)",[room.join_token,crypto.randomUUID()]);
+ const result=await pg.query<{edition:{stories:unknown[]}}>("select read_guest_edition($1) as edition",[room.reader_token]);
+ const edition=result.rows[0].edition;
+ expect(edition).toMatchObject({screen_count:6});
+ expect(edition.stories).toHaveLength(1);
+ expect(edition).not.toHaveProperty("questions");
+ expect(edition).not.toHaveProperty("tallies");
+ await asUser(alice);
+ expect((await pg.query("select tallies from guest_rooms where id=$1",[room.id])).rows).toEqual([{tallies:{[question]:[0,1]}}]);
+ expect((await pg.query("select status from guest_stories where room_id=$1 and photo_path is null",[room.id])).rows).toEqual([{status:"pending"}]);
+});

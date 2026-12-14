@@ -23,8 +23,8 @@ export function InviteCard({
   mode: "Demo" | "Rehearsal" | "Wedding Edition";
 }) {
   const [style,setStyle]=useState("press");
-  const [message,setMessage]=useState("Share a photo or message");
-  const [description,setDescription]=useState("Scan to share a moment with the couple.");
+  const [message,setMessage]=useState("Share a photo");
+  const [description,setDescription]=useState("Scan to add a photo or leave us a note. No app needed.");
   const [stationeryReady,setStationeryReady]=useState(false);
   const stationeryKey=weddingId?"guestpaper:stationery:"+weddingId:"";
   useEffect(()=>{

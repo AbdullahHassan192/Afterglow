@@ -31,7 +31,12 @@ export function newId() {
   return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
 }
 
+export type Question = { id:string; prompt:string; answer:"first"|"second" };
 export type GuestRoom = {
+  questions?:Question[];
+  tallies?:Record<string,[number,number]>;
+  screen_count?:number;
+  auto_approve?:boolean;
   id: string;
   join_token: string;
   screen_interval?:number;
@@ -71,7 +76,7 @@ export const guestStoryColumns = "id,headline,caption,byline,created_at,status,p
 export const screenLayouts = { single: "Single story", broadsheet: "Multi-story broadsheet", cinema:"Cinema", album:"Wedding album",gallery:"Photo gallery" } as const;
 export type ScreenLayout = keyof typeof screenLayouts;
 export const rotatesOne=(layout:ScreenLayout)=>layout==="single"||layout==="cinema"||layout==="album";
-export type ScreenSettings = Pick<GuestRoom, "screen_layout" | "rotation_paused" | "screen_interval" | "screen_scene" | "screen_step">;
+export type ScreenSettings = Pick<GuestRoom, "screen_count" | "auto_approve" | "screen_layout" | "rotation_paused" | "screen_interval" | "screen_scene" | "screen_step">;
 
 export type StoryText = Pick<GuestStory, "headline" | "caption" | "byline">;
 export const storyTextLimits = { headline: 72, caption: 155, byline: 36 } as const;
@@ -88,7 +93,7 @@ export function moderationParams(room: string, edit: Moderation) {
   };
 }
 
-export type ScreenChange = { p_layout: ScreenLayout } | { p_paused: boolean };
+export type ScreenChange = { p_layout: ScreenLayout } | { p_paused: boolean } | {p_count:number} | {p_auto:boolean};
 export type Inbox = {
   capacity?: number;
   readerToken: string;
@@ -103,6 +108,8 @@ export const joinPath = (token: string) => "/join/" + token;
 
 export type GuestAvailability = "open" | "paused" | "full";
 export type GuestPage = {
+  game?:{partners:string[];questions:Pick<Question,"id"|"prompt">[]};
+  autoApprove?:boolean;
   names: string;
   publication: string;
   date: string;

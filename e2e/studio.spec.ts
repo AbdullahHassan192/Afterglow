@@ -29,7 +29,7 @@ test("phone draft survives refresh and saves the preview as a PNG", async ({ pag
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1350]);
 });
 
-test("verify, retry an upload, preview a guest cover, edit, reopen and sign out", async ({ page, context, browser }) => {
+test("verify, retry an upload, preview the guest invitation, edit, reopen and sign out", async ({ page, context, browser }) => {
   const user = { id: crypto.randomUUID(), email: "host@example.com" };
   const rehearsalToken = crypto.randomUUID();
   const readerToken = crypto.randomUUID();
@@ -161,11 +161,7 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
   await expect(page.getByText("Wedding saved to your account.", { exact: true })).toBeVisible();
   expect(saved?.publication).toBe("The Garden Post");
   expect(saved?.cover_path).toContain(user.id);
-  await page.getByText("Try making a guest cover").click();
-  await expect(page.getByRole("heading", { name: "Make a guest cover" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Save my front page/ })).toBeEnabled();
-  await page.keyboard.press("Escape");
-  await page.getByRole("button",{name:"Invitations",exact:true}).click();
+  await page.getByText("Try the guest invitation").click();
   await page.getByRole("button", { name: "Create rehearsal link" }).click();
   await expect(page.getByAltText("Rehearsal guest QR code")).toBeVisible();
   const guestLink = new URL("/join/" + rehearsalToken, page.url());
@@ -179,7 +175,7 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
     await page.screenshot({path:"../invites.jpg"});
     await page.pdf({format:"A4",path:"../card-test.pdf"});
   }
-  await page.getByRole("button",{name:"Review submissions"}).click();
+  await page.getByRole("button",{name:"Review photos & notes"}).click();
   await expect(page.locator(".print-desk")).toBeHidden();
   await page.getByRole("button", { name: "Refresh", exact: true }).click();
   await page.getByRole("button", { name: "View story The first dance" }).click();
@@ -195,7 +191,7 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
   page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Take off screen" }).click();
   await expect(page.getByText("Photo taken off screen.")).toBeVisible();
-  await page.getByRole("button",{name:"Venue screen"}).click();
+  await page.getByRole("button",{name:"Projector"}).click();
   await expect(page.getByRole("link", { name: "Open venue screen" })).toHaveAttribute("href", "/screen/" + readerToken);
   await expect(page.locator('iframe[title="Rehearsal venue preview"]')).toHaveAttribute("src", "/screen/" + readerToken);
   const goLive = page.getByRole("link", { name: "Go live for $39" });
@@ -217,7 +213,7 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
   await expect(page.getByText("Wedding saved to your account.", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "My weddings" }).click();
   await page.getByText("Open wedding").click();
-  await expect(page.getByRole("button", { name: "Review submissions" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Review photos & notes" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Wedding details" }).click();
   await expect(page.getByLabel("Venue")).toHaveValue("Little Italy");
   await page.getByRole("button", { name: "Remove" }).click();

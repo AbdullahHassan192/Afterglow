@@ -8,6 +8,9 @@ import { trackModeration } from "../analytics/moderation";
 import { withGuestSource, type AnalyticsContext, type EventProperties } from "../analytics/events";
 import {DownloadPhotos} from "./download-photos";
 import {WeddingTools} from "./wedding-tools";
+import {HostComposer} from "../playground";
+import {Album} from "./album";
+import {HostGame} from "./game";
 import Keepsake from "../keepsake/preview";
 import { InviteCard } from "../guest/invite";
 import { ScreenControls, StoryInbox } from "../guest/inbox";
@@ -27,14 +30,14 @@ import { db, retireData } from "./supabase";
 type Action = "create" | "pause" | "resume" | "replace" | "rotate" | "helper" | "revoke";
 
 export default function RehearsalInvite({
-  weddingId,
+  weddingId, publication,date,opening,cover,
   names,
   partners,
   tab,
   navigate,
   dirty,
 }: {
-  weddingId: string;
+  weddingId: string; publication:string; date:string;opening:string;cover:boolean;
   names: string;
   partners: readonly [string, string];
   tab: string;
@@ -70,7 +73,7 @@ export default function RehearsalInvite({
       room,
       inbox: {
         readerToken: room.reader_token,
-        screen: { screen_layout: room.screen_layout, rotation_paused: room.rotation_paused },
+        screen: { screen_count:room.screen_count,auto_approve:room.auto_approve,screen_layout: room.screen_layout, rotation_paused: room.rotation_paused },
         stories: rows.data.map(({ photo_path, ...story }) => ({ ...story, isMessage: photo_path === null, photo: photo_path ? urls.get(photo_path) : undefined })),
       },
     };
@@ -129,7 +132,7 @@ export default function RehearsalInvite({
   }
 
   async function updateScreen(change: ScreenChange) {
-    const { error } = await db!.rpc("set_guest_screen", { p_room: room!.id, ...change });
+    const { error } = await db!.rpc("p_auto" in change||"p_count" in change?"configure_reception":"set_guest_screen", { p_room: room!.id, ...change });
     if (error) throw error;
     if ("p_layout" in change && change.p_layout !== room?.screen_layout) track("screen_layout_changed", { ...analytics, surface: "screen", layout: change.p_layout });
     await refresh();
@@ -193,7 +196,7 @@ export default function RehearsalInvite({
           <h2>Try a story with a friend</h2>
           <p>
             Send a rehearsal link to yourself or a friend. Submit a story with a photo from a phone, then approve it
-            in Review submissions. You can collect up to five photos.
+            under Review photos &amp; notes. A rehearsal includes five photos or notes.
           </p>
           <button className="btn red" disabled={busy} onClick={() => update("create")}>
             Create rehearsal link
@@ -217,8 +220,7 @@ export default function RehearsalInvite({
                 {collection}
                 <h3>Ask a friend to review</h3>
                 <p>
-                  Anyone with this link can see all submissions and edit, publish or withdraw stories. Only you can
-                  change the wedding and manage access.
+                  Your moderator can see every submission, edit stories and control the projector. They can also turn automatic approval on or off.
                 </p>
                 {room.helper_token ? (
                   <>
@@ -306,8 +308,9 @@ export default function RehearsalInvite({
                     />
                   </>
                 ) : (
-                  <p>The guest link still makes personal covers. New stories can’t be submitted.</p>
+                  <p>Guests can still read the newspaper. They cannot send new photos or notes.</p>
                 )}
+                <HostGame key={room.id} room={room} partners={partners} refresh={refresh}/>
                 <WeddingTools key={room.join_token} room={room} kind="invitation" refresh={refresh}/>
                 <h3>Read together</h3>
                 <p>Anyone with this link can see the opening and approved stories.</p>
@@ -350,8 +353,7 @@ export default function RehearsalInvite({
           <div>
             <h2>Finish your newspaper</h2>
             <p>
-              Check the stories below, then preview the A4 pages. Each new download includes your latest saved
-              edits.
+              Choose Design each page to arrange the issue yourself. For a quick A4 proof, use the automatic layout.
             </p>
             {collection}
             {pending > 0 && (
@@ -363,6 +365,8 @@ export default function RehearsalInvite({
               {published.length} published {published.length === 1 ? "story" : "stories"}
             </h3>
             {published.length === 0 && <p>Your opening fills the cover until you approve a guest story.</p>}
+            {room&&<Album room={room} stories={list} partners={partners}/>}
+            <details className="manage-links"><summary>Pick the first story on the projector</summary>
             {published.map((s) => (
               <div key={s.id} className="print-row">
                 {s.photo && <img src={s.photo} alt="" />}
@@ -382,8 +386,8 @@ export default function RehearsalInvite({
               </div>
             ))}
             <p className="sync">
-              A pinned lead also leads the online newspaper and venue display. Otherwise the latest approval leads.
-            </p>
+              A pinned story appears first in the online newspaper and starts the projector loop.
+            </p></details>
           </div>
           <aside>
             <h3>{live ? "A4 wedding newspaper" : "A4 print proof"}</h3>
@@ -391,6 +395,18 @@ export default function RehearsalInvite({
               {!live && "This download has a rehearsal watermark. "} Editing later won’t change existing downloads.
             </p>
             <p>{approvedMessages} {approvedMessages === 1 ? "guest message" : "guest messages"} approved for print.</p>
+            {room&&<>
+            <HostComposer pub={{title:publication,date,room:room.id,proof:!live}} entries={[
+              ...(cover||opening?[{id:"opening",headline:names,caption:opening,byline:"",photo:cover?"/api/paper/"+room.reader_token+"/photo/opening":undefined}]:[]),
+              ...list.filter(s=>s.status==="approved").sort((a,b)=>Number(!!b.featured)-Number(!!a.featured)),
+              ...(room.questions??[]).map(q=>{
+                const [a,b]=room.tallies?.[q.id]??[0,0];
+                return {id:q.id,headline:"Who is more likely to "+q.prompt,caption:partners[0]+" got "+a+" votes. "+partners[1]+" got "+b+". We picked "+partners[q.answer==="first"?0:1]+".",byline:"Guest vote"};
+              })
+            ]}/>
+            <p className="sync">Arrange photos, notes and game results. Print your layout or save it as a PDF in your browser.</p>
+            <h3>Automatic layout</h3><p>Use a template to make a separate PDF with your approved stories.</p>
+            </>}
             <Keepsake weddingId={weddingId} live={live} partners={partners} stories={published.sort((a,b)=>Number(!!b.featured)-Number(!!a.featured)||Date.parse(b.published_at??b.created_at)-Date.parse(a.published_at??a.created_at))} />
             {room && <CopyLink path={reader} label="Copy newspaper link" analytics={analytics} action="copy_reader" />}
             <DownloadPhotos weddingId={weddingId}/>

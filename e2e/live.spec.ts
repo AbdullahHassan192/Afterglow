@@ -7,7 +7,7 @@ test("a phone submission reaches the reader and projector only after approval", 
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const projector = await browser.newContext({ viewport: { width: 1536, height: 864 } });
   try {
-    await page.goto("/");
+    await page.goto("/demo");
     await page.getByRole("button", { name: "Try on two devices" }).click();
     await page.getByRole("button", { name: "Create sample QR code" }).click();
     const guestLink = page.getByLabel("Guest link", { exact: true });
@@ -21,7 +21,7 @@ test("a phone submission reaches the reader and projector only after approval", 
     }));
     await screen.goto(new URL((await page.getByRole("link", { name: "Open venue screen" }).getAttribute("href"))!, page.url()).href);
     await expect(screen.getByRole("heading", { name: "Meher & Ali tie the knot" })).toBeVisible();
-    await expect(screen.locator(".venue-gallery .photo-wall")).toBeVisible();
+    await expect(screen.locator(".venue-gallery .projection")).toBeVisible();
     const qr = screen.getByAltText("Guest join QR code");
     await expect(qr).toBeVisible();
     const qrSource = await qr.getAttribute("src");

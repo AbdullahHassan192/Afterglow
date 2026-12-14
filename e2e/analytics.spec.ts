@@ -115,6 +115,7 @@ test.describe("manual PostHog delivery", () => {
     const browserRequests: string[] = [];
     page.on("request", request => { if (request.url().endsWith("/api/analytics")) browserRequests.push(request.url()); });
     await page.goto("/", { waitUntil: "networkidle" });
+    await page.getByRole("link",{name:"Demo",exact:true}).click();
     const demo = page.getByRole("button", { name: "Try the live demo", exact: true });
     await demo.click();
     await expect(page.getByRole("button", { name: "Send for review" })).toBeEnabled();
@@ -150,6 +151,7 @@ test.describe("manual PostHog delivery", () => {
   test("a retried guest submission and an independent display join the same room", async ({ browser, page }) => {
     test.setTimeout(90000);
     await page.goto("/", { waitUntil: "networkidle" });
+    await page.getByRole("link",{name:"Demo",exact:true}).click();
     await optIn(page);
     await page.getByRole("button", { name: "Try on two devices", exact: true }).click();
     await page.getByRole("button", { name: "Create sample QR code" }).click();
@@ -174,7 +176,7 @@ test.describe("manual PostHog delivery", () => {
         return route.continue();
       });
       await guest.locator('input[type="file"]').last().setInputFiles("public/weddings/brooklyn.webp");
-      await guest.getByText("Newspaper details").click();
+
       await guest.getByLabel("Headline").fill("Private headline marker");
       await guest.getByLabel(/Caption/).fill("Private caption marker");
       await guest.getByRole("button", { name: "Send for review" }).click();

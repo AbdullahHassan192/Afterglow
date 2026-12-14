@@ -5,11 +5,12 @@ import "@fontsource/unifrakturmaguntia/latin-400.css";
 import "@fontsource/noto-sans-arabic/arabic-400.css";
 import "./globals.css";
 import "./site.css";
+import "./press.css";
 import AnalyticsPreferences from "./analytics/preferences";
 import { analyticsConfigured } from "./analytics/events";
 
 export const metadata = {
-  title: "Guestpaper — Live photo wall and wedding newspaper",
+  title: "Guestpaper | Live wedding gallery and newspaper",
   description: "Show guest photos on a live wedding photo wall, customize a print-ready newspaper and download your full photo album.",
 };
 

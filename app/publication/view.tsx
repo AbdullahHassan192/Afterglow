@@ -1,5 +1,6 @@
 "use client";
 
+import {Gallery} from "../wall";
 import Link from "next/link";
 import { Brand } from "../brand";
 import QRCode from "qrcode";
@@ -288,20 +289,6 @@ function JoinCode({ path, open }: { path: string; open: boolean }) {
   );
 }
 
-// Size the type against the real photo, names and available projector height.
-function fitStories(root: HTMLElement) {
-  for (const article of root.querySelectorAll<HTMLElement>(".edition-article")) {
-    const heading = article.querySelector<HTMLElement>("h2,h3")!;
-    const caption = article.querySelector<HTMLElement>(".edition-caption");
-    heading.style.fontSize = "";
-    if (caption) caption.style.display = "";
-    const over = () => article.scrollHeight > article.clientHeight + 1;
-    let size = parseFloat(getComputedStyle(heading).fontSize);
-    if (over() && caption) caption.style.display = "none";
-    while (over() && size > 12) heading.style.fontSize = (size -= 1) + "px";
-  }
-}
-
 function VenueScreen({
   edition,
   stories,
@@ -317,11 +304,10 @@ function VenueScreen({
   analytics?: PublishedEdition["analytics"];
   initialGuestStory: boolean;
 }) {
-  const [lead, ...support] = stories;
+  const lead=stories[0];
   const [held, setHeld] = useState(false);
   const [slide, setSlide] = useState(false);
   const [shown, setShown] = useState(lead?.id);
-  const [group, setGroup] = useState(0);
   const lastStep=useRef(edition.screen_step??0);
   const lastScene=useRef(edition.screen_scene);
   const single = rotatesOne(edition.screen_layout);
@@ -336,9 +322,7 @@ function VenueScreen({
   const current = stories[index];
   const open = edition.availability === "open";
   const path = open ? withGuestSource(joinPath(edition.joinToken), "projector_qr") : readerPath(token);
-  const groupSize = gallery ? 2 : 3;
-  const total = Math.max(1, Math.ceil(support.length / groupSize));
-  const start = ((group % total + total) % total) * groupSize;
+  const groupSize = single?1:Math.min(stories.length||1,edition.screen_count??3);
   useEffect(()=>{
     if(edition.screen_scene!==lastScene.current){
       lastScene.current=edition.screen_scene;
@@ -353,29 +337,27 @@ function VenueScreen({
     const delta=step-lastStep.current;
     lastStep.current=step;
     if (!delta || !stories.length) return;
-    if (single) {
-      setShown(previous=>{
+    setShown(previous=>{
         const i=Math.max(0,stories.findIndex(story=>story.id===previous));
-        return stories[((i+delta)%stories.length+stories.length)%stories.length].id;
+        return stories[((i+delta*groupSize)%stories.length+stories.length)%stories.length].id;
       });
-    } else setGroup(current=>current+delta);
-  },[edition.screen_step,single,stories]);
+
+  },[edition.screen_step,groupSize,stories]);
 
   useEffect(() => {
     if (!paused || !stories.some((story) => story.id === shown)) {
       setShown(lead?.id);
-      setGroup(0);
+
     }
   }, [lead?.id, paused, single]); // Hold the displayed ID across incoming approvals.
 
   useEffect(() => {
-    if (paused || (single ? stories.length < 2 : total < 2)) return;
+    if (paused || stories.length<=groupSize) return;
     const timer = setTimeout(() => {
-      if (single) setShown(stories[(index + 1) % stories.length].id);
-      else setGroup((g) => g + 1);
+      setShown(stories[(index + groupSize) % stories.length].id);
     }, interval);
     return () => clearTimeout(timer);
-  }, [single, paused, index, group, total, stories.length, lead?.id,interval]);
+  }, [single, paused, index, groupSize, stories.length, lead?.id,interval]);
 
   const screen = useRef<HTMLElement>(null);
   const [screenSession] = useState(newId);
@@ -406,7 +388,7 @@ function VenueScreen({
       element?.removeEventListener("load", check, true);
       document.removeEventListener("visibilitychange", check);
     };
-  }, [measurementAllowed, iframe, shown, group, slide, intermission, edition]);
+  }, [measurementAllowed, iframe, shown, groupSize, slide, intermission, edition]);
   const lastConnection = useRef(false);
   const reportConnection = useEffectEvent((state: boolean) => track("screen_connection_changed", { ...screenAnalytics, state: state ? "reconnecting" : "recovered" }));
   useEffect(() => {
@@ -435,22 +417,6 @@ function VenueScreen({
     }
   }
 
-  useEffect(() => {
-    const root = screen.current!;
-    let active = true;
-    const resize = () => {
-      if (active && innerWidth > innerHeight) fitStories(root);
-    };
-    const observer = new ResizeObserver(resize);
-    observer.observe(root);
-    void document.fonts.ready.then(resize);
-    resize();
-    return () => {
-      active = false;
-      observer.disconnect();
-    };
-  }, [edition, shown, group, slide]);
-
   return (
     <main ref={screen} className={"live-edition venue-screen venue-" + edition.screen_layout+(single?" venue-single":" venue-broadsheet")}>
       {gallery ? (
@@ -471,23 +437,8 @@ function VenueScreen({
           </div>
         ) : !lead ? (
           gallery ? <div className="edition-empty"><h2>{open ? "Share a photo" : "Wedding photo wall"}</h2><p>Approved photos will appear here.</p></div> : <FirstEdition edition={edition} />
-        ) : gallery ? (
-          <div className="photo-wall">
-            {[lead, ...support.slice(start, start + groupSize)].map(story => <StoryArticle key={story.id} story={story} />)}
-          </div>
-        ) : single ? (
-          <StoryArticle key={current.id} story={current} />
         ) : (
-          <div className={"screen-broadsheet" + (support.length ? " has-support" : "")}>
-            <StoryArticle key={lead.id} story={lead} />
-            {support.length > 0 && (
-              <section className="screen-support" aria-label="More stories">
-                {support.slice(start, start + groupSize).map((story) => (
-                  <StoryArticle key={story.id} story={story} supporting />
-                ))}
-              </section>
-            )}
-          </div>
+          <Gallery layout={edition.screen_layout} stories={single?[current]:Array.from({length:groupSize},(_,i)=>stories[(index+i)%stories.length])}/>
         )}
         <aside className="screen-rail">
           <JoinCode key={path} path={path} open={open} />

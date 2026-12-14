@@ -5,14 +5,14 @@ import {adjustPhoto,fitCombinedUpload} from "./photo-adjustment";
 import Image from "next/image";
 import Link from "next/link";
 import { Brand } from "../brand";
-import { del, get, set, setMany } from "idb-keyval";
+import { del, get, set } from "idb-keyval";
 import { useEffect, useRef, useState } from "react";
-import { downloadCover, loadType, paintCover } from "../cover";
 import { analyticsHeaders, track, useAnalyticsView } from "../analytics/browser";
 import { analyticsMode, type AnalyticsContext, type GuestEntrySource } from "../analytics/events";
 import { imagePath, type Story } from "../editions";
 import { preparePhoto } from "../studio/wedding";
 import { newId, readerPath, sampleEdition, storyTextLimits, type GuestPage } from "./shared";
+import {GuestGame} from "./game";
 import { GuestMessage } from "./message";
 
 type Draft = {
@@ -80,26 +80,18 @@ export default function GuestEditor({
   const headline = draftTitle(draft);
   const sample = wedding.sample ? sampleEdition(wedding.sample) : null;
 
-  const [history, setHistory] = useState<Draft[]>([]);
+  const [game,setGame]=useState(wedding.game);
+  const [auto,setAuto]=useState(wedding.autoApprove);
   const [availability, setAvailability] = useState<string>(wedding.availability);
-  const [printed, setPrinted] = useState(false);
   const [reader, setReader] = useState(wedding.readerToken);
   const [storyId, setStoryId] = useState("");
-  const [past, setPast] = useState<Draft>();
-  const [sharing, setSharing] = useState(false);
-  const [rendered, setRendered] = useState<Draft>();
   const [restoredReceipt, setRestoredReceipt] = useState(false);
   const [retried, setRetried] = useState(false);
   const submitAttempts = useRef(0);
   const startTime = useRef<number>(0);
-  const canvas = useRef<HTMLCanvasElement>(null);
   const top = useRef<HTMLDivElement>(null);
   const photoOptions = useRef<HTMLDetailsElement>(null);
   const drag = useRef<{ axis: "clientX" | "clientY"; start: number; crop: number; distance: number }>(null);
-  const selected = past ?? draft;
-  const ready = !!selected && selected === rendered;
-  const onPaper = printed || !!past;
-  const title = draftTitle(selected);
   const historyKey = key + ":saved";
   const locked = !!busy || !!draft?.uncertain;
   const joinState = availability === "open" || availability === "paused" || availability === "full" || availability === "expired" ? availability : "unavailable";
@@ -117,9 +109,8 @@ export default function GuestEditor({
   const attempt = draft?.analyticsAttemptId;
   useAnalyticsView("guest_join_viewed", { ...eventContext, join_state: joinState }, (wedding.analytics?.room_id ?? "join"));
   useAnalyticsView("guest_composer_ready", { ...eventContext, submission_available: availability === "open", duration_ms: elapsed() }, !!draft && (attempt ?? "composer"));
-  useAnalyticsView("guest_submission_blocked_viewed", { ...eventContext, join_state: joinState, private_cover_available: true }, availability !== "open" && joinState);
-  useAnalyticsView("guest_cover_ready", { ...eventContext, duration_ms: elapsed(), before_submission: !draft?.sent, submission_available: availability === "open" }, ready && !past && (attempt ?? false));
-  useAnalyticsView("guest_receipt_viewed", { ...eventContext, is_restored: restoredReceipt, is_retry: retried }, !!draft?.sent && !past && (attempt ?? "receipt"));
+  useAnalyticsView("guest_submission_blocked_viewed", { ...eventContext, join_state: joinState }, availability !== "open" && joinState);
+  useAnalyticsView("guest_receipt_viewed", { ...eventContext, is_restored: restoredReceipt, is_retry: retried }, !!draft?.sent && (attempt ?? "receipt"));
   function focusTop() {
     requestAnimationFrame(() => top.current?.scrollIntoView({ block: "start" }));
   }
@@ -128,11 +119,12 @@ export default function GuestEditor({
     startTime.current = performance.now();
     let active = true;
     async function open() {
-      const [saved, past] = await Promise.all([get<Draft>(key), get<Draft[]>(historyKey)]);
+      const saved = await get<Draft>(key);
+      if(saved?.sent && saved.photo){delete saved.photo;delete saved.sourcePhoto;await set(key,saved)}
+      void del(historyKey).catch(() => {});
       if (active) {
         setDraft(saved ? { ...saved, analyticsAttemptId: saved.analyticsAttemptId ?? newId() } : newDraft());
         setRestoredReceipt(!!saved?.sent);
-        setHistory(past ?? []);
       }
     }
     void open().catch(() => {
@@ -141,7 +133,6 @@ export default function GuestEditor({
         setStorageNotice("Keep this tab open. Your photo may not survive a refresh.");
       }
     });
-    setSharing(typeof navigator.canShare === "function");
     return () => {
       active = false;
     };
@@ -164,12 +155,12 @@ export default function GuestEditor({
         if (!response.ok) return;
         const page = await response.json();
         if (active) {
-          setAvailability(page.availability);
+          setAvailability(page.availability);setAuto(page.autoApprove);setGame(page.game);
           setReader(page.readerToken);
           setStoryId(page.storyId ?? "");
         }
       } catch {
-        /* Keep the local front page available offline. */
+        /* Keep the draft available offline. */
       } finally {
         checking = false;
       }
@@ -190,8 +181,8 @@ export default function GuestEditor({
 
   useEffect(() => {
     setImage(undefined);
-    if (!selected?.photo) return;
-    const src = URL.createObjectURL(selected.photo);
+    if (!draft?.photo) return;
+    const src = URL.createObjectURL(draft.photo);
     const img = new window.Image();
     img.src = src;
     let active = true;
@@ -206,33 +197,7 @@ export default function GuestEditor({
       active = false;
       URL.revokeObjectURL(src);
     };
-  }, [selected?.photo]);
-
-  useEffect(() => {
-    if (!selected || !image || !canvas.current || !onPaper) {
-      setRendered(undefined);
-      return;
-    }
-    let active = true;
-    setRendered(undefined);
-    void loadType().then(() => {
-      if (!active || !canvas.current) return;
-      paintCover(canvas.current, {
-        photo: image,
-        crop: selected.crop,
-        headline: title,
-        caption: selected.caption,
-        by: selected.byline.trim(),
-        publication: wedding.publication,
-        names: wedding.names,
-        place: wedding.date,
-      });
-      setRendered(selected);
-    }).catch(() => {
-      if (active) setError("Couldn't prepare your keepsake. Try opening it again.");
-    });
-    return () => { active = false; };
-  }, [selected, image, onPaper, wedding, title]);
+  }, [draft?.photo]);
 
   async function store(next: Draft) {
     setDraft(next);
@@ -325,8 +290,7 @@ export default function GuestEditor({
         setError(result.error || "Couldn't send your story. Try again.");
         return;
       }
-      await store({ ...draft, sent: true, uncertain: false, submittedHeadline: headline });
-      setPrinted(false);
+      await store({ ...draft, photo: undefined, sourcePhoto: undefined, sent: true, uncertain: false, submittedHeadline: headline });
       focusTop();
     } catch {
       track("guest_submit_failed", { ...eventContext, attempt_number: attemptNumber, failure_origin: "transport", outcome_known: false, error_code: navigator.onLine ? "network" : "offline" });
@@ -337,39 +301,21 @@ export default function GuestEditor({
   }
   async function another() {
     if (!draft) return;
-    const list = [draft, ...history].slice(0, 5);
     const next = newDraft();
     try {
-      await setMany([[key, next], [historyKey, list]]);
+      await set(key, next);
     } catch {
-      setError("Save your keepsake before clearing this browser’s copy.");
+      setError("Couldn't start another photo. Try again.");
       return;
     }
-    setHistory(list);
     setStoryId("");
     startTime.current = performance.now();
     submitAttempts.current = 0;
     setRestoredReceipt(false);
     setRetried(false);
-    setPrinted(false);
     setError("");
     setDraft(next);
     focusTop();
-  }
-  async function share() {
-    canvas.current?.toBlob(async (blob) => {
-      try {
-        if (!blob) throw new Error();
-        const files = [new File([blob], "guestpaper.png", { type: "image/png" })];
-        if (!navigator.canShare({ files })) throw new Error();
-        await navigator.share({ files, title });
-        track("guest_cover_share_result", { ...eventContext, outcome: "shared" });
-      } catch (e) {
-        track("guest_cover_share_result", { ...eventContext, outcome: (e as Error).name === "AbortError" ? "cancelled" : "failed" });
-        if ((e as Error).name !== "AbortError")
-          setError("Save the PNG first, then share it from your photos or files.");
-      }
-    });
   }
   const closed =
     availability === "paused"
@@ -410,7 +356,7 @@ export default function GuestEditor({
         <span>{sample ? "Sample wedding" : wedding.live ? "Wedding Edition" : "Rehearsal"}</span>
       </header>
       <section className="guest-heading">
-        <h1>{wedding.names}</h1>
+        <h1>{wedding.publication}</h1><strong>{wedding.names}</strong>
         <p>{wedding.date}</p>
       </section>
       <label className="guest-language"><span className="sr-only">Guest language</span><select value={language} onChange={e=>{
@@ -422,47 +368,23 @@ export default function GuestEditor({
       </select></label>
       {closed && !draft?.sent && (
         <p className="closed-note" role="status">
-          {closed} You can still make a private keepsake.
+          {closed}
         </p>
       )}
-      {!draft || !selected ? (
+      {!draft ? (
         <p role="status">Opening your photos…</p>
       ) : (
-        <div className={"guest-editor" + (selected.photo && (onPaper || !draft.sent) ? " has-photo" : "")}>
-          {selected.photo && (onPaper || !draft.sent) && (
-            <div className={onPaper ? "reveal" : "guest-story-preview"}>
-              {onPaper ? (
-                <>
-                  <canvas ref={canvas} width={1080} height={1350} aria-label={title} />
-                  <div className="save-row">
-                    <button
-                      className="btn"
-                      disabled={!ready}
-                      onClick={() =>
-                        downloadCover(canvas.current!, "guestpaper.png", () => {
-                          track("guest_cover_download_failed", { ...eventContext, error_code: "export_failed" });
-                          setError("Try saving again.");
-                        }, () => track("guest_cover_download_started", { ...eventContext, ...(!past ? {} : { attempt_id: past.analyticsAttemptId }), before_submission: !selected?.sent, join_state: joinState }))
-                      }
-                    >
-                      {labels.saved}
-                    </button>
-                    {sharing && (
-                      <button className="link" disabled={!ready} onClick={share}>
-                        Share image
-                      </button>
-                    )}
-                  </div>
-                  <small className="cover-privacy">{labels.savePrivate}</small>
-                </>
-              ) : (
+        <div className={"guest-editor" + (draft.photo && (!draft.sent) ? " has-photo" : "")}>
+          {draft.photo && (!draft.sent) && (
+            <div className="guest-story-preview">
+              {(
                 image && (
                   <>
                     <img
                       src={image.src}
                       alt="Your selected wedding photo"
                       draggable={false}
-                      style={{ objectPosition: selected.crop + "% " + selected.crop + "%" }}
+                      style={{ objectPosition: draft.crop + "% " + draft.crop + "%" }}
                       onPointerDown={(e) => {
                         if (locked || !photoOptions.current?.open) return;
                         const el = e.currentTarget;
@@ -523,35 +445,22 @@ export default function GuestEditor({
             </div>
           )}
           <div className="guest-controls">
-            {past ? (
-              <>
-                <h2>Saved on this device</h2>
-                <button className="link" onClick={() => setPast(undefined)}>
-                  Back to current story
-                </button>
-              </>
-            ) : draft.sent ? (
+            {draft.sent ? (
               <>
                 <div className="guest-receipt" role="status">
-                  <h2>{storyId ? labels.published : labels.sent}</h2>
-                  <p>{storyId ? labels.publishedNote : labels.sendForReview}</p>
+                  <h2>{storyId ? labels.published : auto?"Photo sent":labels.sent}</h2>
+                  <p>{storyId ? labels.publishedNote : auto?"Photos appear on the projector and in the online newspaper without review.":labels.sendForReview}</p>
                 </div>
-                <button className="link" disabled={!image} onClick={() => {
-                  setPrinted(!printed);
-                  focusTop();
-                }}>
-                  {printed ? labels.hideKeepsake : labels.keepsake}
-                </button>
                 {readLink}
-                <button className={closed ? "link" : "btn"} onClick={another}>
-                  {closed ? labels.privateKeepsake : labels.another}
+                <button hidden={!!closed} className="btn" onClick={another}>
+                  {labels.another}
                 </button>
               </>
-            ) : !draft.photo ? (
+            ) : closed && !draft.uncertain ? readLink : !draft.photo ? (
               <>
                 <div className="guest-intro">
-                  <h2>{closed ? labels.privateKeepsake : labels.make}</h2>
-                  <p>{closed ? labels.savePrivate : labels.intro}</p>
+                  <h2>{labels.make}</h2>
+                  <p>{labels.intro}</p>
                 </div>
                 {wedding.note && <blockquote>{wedding.note}</blockquote>}
                 <div className="guest-pickers">
@@ -576,8 +485,18 @@ export default function GuestEditor({
               </>
             ) : (
               <>
-                <h2>{closed ? labels.privateKeepsake : labels.make}</h2>
+                <h2>{labels.make}</h2>
                 <fieldset disabled={locked} className="guest-fields">
+                    <label>
+                      {labels.headline} <small>{labels.optional}</small>
+                      <input
+                        value={draft.headline}
+                        maxLength={storyTextLimits.headline}
+                        placeholder={headline}
+                        onChange={(e) => change({ headline: e.target.value })}
+                      />
+                    </label>
+
                   <label>
                     {labels.caption} <small>{labels.optional}</small>
                     <textarea
@@ -588,17 +507,7 @@ export default function GuestEditor({
                       onChange={(e) => change({ caption: e.target.value })}
                     />
                   </label>
-                  <details className="guest-paper-options" open={draft.uncertain || undefined}>
-                    <summary>{labels.paperOptions}</summary>
-                    <label>
-                      {labels.headline}
-                      <input
-                        value={draft.headline}
-                        maxLength={storyTextLimits.headline}
-                        placeholder={headline}
-                        onChange={(e) => change({ headline: e.target.value })}
-                      />
-                    </label>
+                  <div className="guest-fields">
                     <label>
                       {labels.byline} <small>{labels.optional}</small>
                       <input maxLength={storyTextLimits.byline} value={draft.byline}
@@ -613,14 +522,14 @@ export default function GuestEditor({
                         Use “{suggested}”
                       </button>}
                     </div>}
-                  </details>
+                  </div>
                 </fieldset>
                 {(!closed || draft.uncertain) && (
                   <>
                     <p className="guest-status">
                       {draft.uncertain
                         ? "Your photo is locked until we confirm delivery. Retrying won’t send a duplicate."
-                        : labels.sendForReview}
+                        : auto?"Photos appear on the projector and in the online newspaper without review.":labels.sendForReview}
                     </p>
                     <button className="btn red" disabled={!image || !!busy} onClick={() => {
                       if (!draft.uncertain) {
@@ -628,22 +537,15 @@ export default function GuestEditor({
                       }
                       void send();
                     }}>
-                      {busy === "send" ? "Sending…" : draft.uncertain ? "Retry delivery" : labels.send}
+                      {busy === "send" ? "Sending…" : draft.uncertain ? "Retry delivery" : auto?"Share photo":labels.send}
                     </button>
                   </>
-                )}
-                {closed && !draft.uncertain && (
-                  <button className="link" disabled={!image} onClick={() => {
-                    setPrinted(!printed);
-                    focusTop();
-                  }}>
-                    {printed ? labels.hideKeepsake : labels.keepsake}
-                  </button>
                 )}
                 <div className="guest-pickers replace-photo">{picker("Change photo")}</div>
               </>
             )}
-            {!past && <GuestMessage token={token} open={!closed} language={language} />}
+            <GuestMessage token={token} open={!closed} language={language} />
+            {game?.questions.length&&availability!=="paused"&&availability!=="expired"?<GuestGame token={token} game={game}/>:null}
             {busy === "photo" && <p role="status">Opening photo…</p>}
             {error && <p role="alert">{error}</p>}
             {storageNotice && <p role="status">{storageNotice}</p>}
@@ -651,35 +553,15 @@ export default function GuestEditor({
         </div>
       )}
       {draft && (
-        <details className="local-history">
-          <summary>Photos on this device{history.length ? " (" + history.length + " earlier)" : ""}</summary>
-          <p>
-            Anyone using this browser can reopen your current photo and last five sent photos. Clearing them here
-            leaves submitted stories with the couple.
-          </p>
-          {history.map((d) => (
-            <button
-              key={d.requestId}
-              className="link"
-              onClick={() => {
-                setPast(d);
-                focusTop();
-              }}
-            >
-              {draftTitle(d)}
-            </button>
-          ))}
+        <details className="local-history"><summary>Clear this device</summary><p>This removes your draft or receipt. The couple keeps anything you sent.</p>
           <button
             className="link"
             disabled={!!busy}
             onClick={async () => {
-              if (!confirm("Clear all drafts and keepsakes for this wedding from this browser?")) return;
+              if (!confirm("Clear the draft and receipt for this wedding from this browser?")) return;
               try {
                 await Promise.all([del(key), del(historyKey)]);
-                setHistory([]);
-                setPast(undefined);
                 setDraft(newDraft());
-                setPrinted(false);
                 setStoryId("");
                 setError("");
               } catch {

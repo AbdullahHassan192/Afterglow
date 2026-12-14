@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import dynamic from "next/dynamic";
+import {useEffect} from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { track, useAnalyticsView } from "./analytics/browser";
 import { imagePath, type Story } from "./editions";
@@ -22,8 +23,8 @@ const photoDescriptions: Record<string, string> = {
 function SamplePhoto({ story, decorative = false }: { story: Story; decorative?: boolean }) {
   return (
     <Image
-      src={imagePath(story.photo)}
-      alt={decorative ? "" : photoDescriptions[story.photo]}
+      src={story.photo.startsWith("blob:")?story.photo:imagePath(story.photo)}
+      alt={decorative ? "" : photoDescriptions[story.photo]??"Your wedding photo"}
       fill
       unoptimized
       loading="eager"
@@ -73,6 +74,8 @@ export function LiveDemo({ attempt: firstAttempt, onOpenPaper }: {
 }) {
   const [attempt, setAttempt] = useState(firstAttempt);
   const [story, setStory] = useState(dance);
+  const [local,setLocal]=useState<Story>();
+  useEffect(()=>()=>{if(local)URL.revokeObjectURL(local.photo)},[local]);
   const [caption, setCaption] = useState(dance.headline);
   const [stage, setStage] = useState<"share" | "review" | "screen" | "paper">("share");
 
@@ -125,7 +128,7 @@ export function LiveDemo({ attempt: firstAttempt, onOpenPaper }: {
           }}>
             <fieldset className="demo-photos">
               <legend>Choose a sample photo</legend>
-              {samplePhotos.map((photo) => (
+              {(local?[...samplePhotos,local]:samplePhotos).map((photo) => (
                 <label key={photo.photo}>
                   <input
                     type="radio"
@@ -143,6 +146,14 @@ export function LiveDemo({ attempt: firstAttempt, onOpenPaper }: {
                 </label>
               ))}
             </fieldset>
+            <label className="link local-picker">Try your own photo
+              <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={event=>{
+                const file=event.target.files?.[0];if(!file)return;
+                const added={photo:URL.createObjectURL(file),headline:"Your photo",caption:"",by:"",y:50};
+                setLocal(added);setStory(added);setCaption("");
+              }}/>
+            </label>
+            <small>Your photo stays in this tab.</small>
             <label className="demo-caption">
               <span>Caption <small>(optional)</small></span>
               <input value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={110} />
@@ -180,7 +191,7 @@ export function LiveDemo({ attempt: firstAttempt, onOpenPaper }: {
           <p>Try a different design. The couple can also download every photo saved from their wedding.</p>
           <SampleNewspaper wedding={liveDemoWedding} submission={{ story, caption }} />
           <div className="demo-actions">
-            <Keepsake sample={liveDemoSample} samplePhoto={{ id: story.photo, caption }} trigger="Make a sample newspaper" />
+            {story!==local&&<Keepsake sample={liveDemoSample} samplePhoto={{ id: story.photo, caption }} trigger="Make a sample newspaper" />}
             <a className="link" href={liveDemoPaper} target="_blank" rel="noreferrer" onClick={onOpenPaper}>Open the sample PDF</a>
             <button className="link" onClick={restart}>Try another photo</button>
           </div>

@@ -1,0 +1,119 @@
+﻿.projection {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  container-type: size;
+  gap: 1%;
+  overflow: hidden;
+  background: #131410;
+  color: #fcf9f2;
+}
+.projection figure {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  animation: enter 0.45s ease-out;
+}
+.projection figure img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+.projection figcaption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 9cqh 4% 3cqh;
+  background: linear-gradient(transparent, #000d);
+  overflow-wrap: anywhere;
+}
+.projection strong {
+  display: block;
+  font: 550 min(3.4cqw, 6cqh) / 1.06 var(--serif);
+  letter-spacing: -0.02em;
+}
+.projection.many strong {
+  font-size: min(2.1cqw, 3.8cqh);
+}
+.projection small,
+.projection p {
+  font-size: min(2cqw, 3.4cqh);
+  margin-top: 0.6em;
+}
+.frame-broadsheet,
+.frame-album,
+.frame-single {
+  background: var(--paper);
+  color: var(--ink);
+}
+.frame-broadsheet figure,
+.frame-album figure,
+.frame-single figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.frame-broadsheet figure img,
+.frame-album figure img,
+.frame-single figure img {
+  flex: 1;
+  min-height: 0;
+}
+.frame-broadsheet figcaption,
+.frame-album figcaption,
+.frame-single figcaption {
+  position: static;
+  background: none;
+  padding: 1.2cqh 2%;
+  width: 100%;
+}
+.frame-single figure {
+  flex-direction: row;
+}
+.frame-single figure img {
+  width: 62%;
+}
+.frame-single figcaption {
+  width: 38%;
+  padding: 4%;
+}
+.frame-album {
+  padding: 3%;
+  text-align: center;
+  font-style: italic;
+}
+.frame-album strong {
+  font-style: italic;
+}
+.frame-cinema strong,
+.frame-album strong {
+  font-size: min(5cqw, 8cqh);
+}
+.venue-screen .screen-body > .projection {
+  align-self: stretch;
+  min-height: 0;
+  max-height: 100%;
+}
+
+.venue-screen.venue-gallery,
+.venue-screen.venue-cinema {
+  background: #131410;
+  color: #fcf9f2;
+}
+.venue-screen.venue-gallery .photo-wall-header {
+  padding-bottom: 1.5vh;
+  border-bottom: 3px double #fcf9f277;
+}
+.venue-screen.venue-gallery .photo-wall-header h1 {
+  font-family: var(--mast);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+@media (orientation: portrait) {
+  .venue-screen .screen-body > .projection {
+    height: 60dvh;
+  }
+}

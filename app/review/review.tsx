@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Brand } from "../brand";
 import { track, useAnalyticsView } from "../analytics/browser";
 import { trackModeration } from "../analytics/moderation";
-import { StoryInbox } from "../guest/inbox";
+import { ScreenControls,screenRequest,StoryInbox } from "../guest/inbox";
 import { isUUID, type Inbox, type Moderation } from "../guest/shared";
 import { useInbox } from "../guest/use-inbox";
 
@@ -50,7 +50,11 @@ export default function Review() {
           <p>Keep this link private. You can edit and publish stories for this wedding.</p>
           {error && <p role="alert">{error}</p>}
           {data ? (
-            <StoryInbox capacity={data.capacity} stories={data.stories} moderate={moderate} refresh={refresh} />
+            <><details className="helper-screen"><summary>Projector and approval settings</summary>
+            <ScreenControls inbox={data} update={async change=>{
+              const res=await fetch("/api/demo",{method:"PATCH",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify(screenRequest(change))});
+              if(!res.ok)throw new Error();await refresh();
+            }}/></details><StoryInbox capacity={data.capacity} stories={data.stories} moderate={moderate} refresh={refresh} /></>
           ) : (
             !error && <p>Opening inbox…</p>
           )}

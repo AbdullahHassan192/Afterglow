@@ -194,39 +194,6 @@
   color: var(--red);
   overflow-wrap: anywhere;
 }
-.reveal {
-  min-width: 0;
-  align-self: start;
-  text-align: center;
-  padding: clamp(14px, 2vw, 26px);
-  background: #e7e7df;
-}
-.reveal canvas {
-  width: min(100%, 47dvh);
-  margin: auto;
-  box-shadow: 0 7px 18px #21150225;
-  animation: reveal 0.35s ease-out;
-}
-@keyframes reveal {
-  from {
-    opacity: 0.2;
-    transform: translateY(7px);
-  }
-}
-.save-row {
-  display: flex;
-  justify-content: center;
-  gap: 8px 15px;
-  flex-wrap: wrap;
-  margin-top: 18px;
-}
-.save-row .btn {
-  font-size: 16px;
-  min-height: 44px;
-}
-.save-row .link {
-  min-height: 44px;
-}
 .replace-photo .btn {
   background: none;
   color: var(--ink);
@@ -327,12 +294,8 @@
     font-size: 14px;
     margin-top: 4px;
   }
-  .guest-shell .reveal canvas {
-    width: min(100%, 40dvh);
-  }
-  .guest-shell .save-row {
-    margin-top: 10px;
-  }
+
+
   .guest-intro h2 {
     font-size: 28px;
   }
@@ -362,7 +325,7 @@
 }
 
 .guest-language{display:flex;justify-content:end}.guest-language select{font-size:14px;text-align:center;min-height:44px}.crop-extras,.headline-suggestion{display:flex;align-items:center;flex-wrap:wrap;gap:0 12px;font-size:14px}.crop-extras button,.headline-suggestion button,.crop-extras select{min-height:44px}.crop-extras select{border-bottom:1px solid #b6b1a6;margin-inline:4px}.headline-suggestion small{max-width:30ch}
-.cover-privacy { display: block; margin-top: .55rem; text-align: center; }
+
 
 .guest-paper-options summary,
 .guest-photo-options summary {

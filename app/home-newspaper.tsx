@@ -22,7 +22,7 @@ export function SampleNewspaper({ wedding, submission }: {
         style={{ background: theme.paper, color: theme.ink, borderColor: theme.accent }}>
         <p className="sample-print-mast">{samplePublication(wedding.city)}</p>
         <p className="sample-print-date">{wedding.couple}<span>{wedding.date}</span></p>
-        <Image src={imagePath(lead.photo)} alt={lead.headline} width={560} height={320} unoptimized
+        <Image src={lead.photo.startsWith("blob:")?lead.photo:imagePath(lead.photo)} alt={lead.headline} width={560} height={320} unoptimized
           style={{ objectPosition: "center " + lead.y + "%" }} />
         <p className="sample-print-lead">{lead.headline}</p>
         {caption && caption !== lead.headline && <p>{caption}</p>}

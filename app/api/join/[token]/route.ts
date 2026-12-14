@@ -24,3 +24,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     return guestFailure(error);
   }
 }
+
+export async function PATCH(request:Request,{params}:{params:Promise<{token:string}>}){
+ try{
+ const {token}=await params;
+ const {question,voter,choice}=await request.json();
+ if(!isUUID(question)||!isUUID(voter)||!isUUID(token)||!["first","second"].includes(choice))return new Response(null,{status:400});
+ const {data,error}=await guestDatabase().rpc("vote_guest_game",{p_token:token,p_question:question,p_voter:voter,p_choice:choice});
+ if(error)throw error;
+ return new Response(null,{status:data?204:409});
+ }catch(error){return guestFailure(error)}
+}

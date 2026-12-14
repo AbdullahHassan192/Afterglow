@@ -30,7 +30,7 @@ const context = {
   entry_source: guestSource,
   visit_id: id, room_id: id, wedding_id: id, story_key: id, guest_visit_id: id,
   attempt_id: id, draft_key: id, screen_session_id: id, export_id: id, ui_language: language,
-  onboarding_version: choice("host_rehearsal_v1", "guest_cover_v1", "solo_v1", "live_wall_v1", "guest_photo_v1"),
+  onboarding_version: choice("host_rehearsal_v1", "solo_v1", "live_wall_v1", "guest_photo_v1"),
 };
 
 const browserEvents = {
@@ -68,14 +68,10 @@ const browserEvents = {
   guest_photo_ready: { photo_source: photo, duration_ms: integer, orientation: choice("portrait", "landscape", "square"), is_replacement: bool },
   guest_photo_failed: { error_code: error, photo_source: photo },
   guest_writing_completed: { headline_source: choice("default", "edited", "sample"), has_byline: bool },
-  guest_cover_ready: { duration_ms: integer, before_submission: bool, submission_available: bool },
-  guest_cover_download_started: { before_submission: bool, join_state: status },
-  guest_cover_download_failed: { error_code: error },
-  guest_cover_share_result: { outcome: choice("shared", "cancelled", "failed") },
   guest_submit_clicked: { is_retry: bool, attempt_number: integer, has_byline: bool },
   guest_submit_failed: { error_code: error, attempt_number: integer, failure_origin: choice("server", "transport"), outcome_known: bool },
   guest_receipt_viewed: { is_restored: bool, is_retry: bool },
-  guest_submission_blocked_viewed: { join_state: status, private_cover_available: bool },
+  guest_submission_blocked_viewed: { join_state: status },
   guest_reader_clicked: { placement },
   guest_language_changed: { previous_language: language },
   inbox_viewed: { pending_count: integer },

@@ -1,0 +1,83 @@
+﻿"use client";
+import { useState } from "react";
+import { newId, type GuestRoom, type Question } from "../guest/shared";
+import { db } from "./supabase";
+
+export function HostGame({
+  room,
+  partners,
+  refresh,
+}: {
+  room: GuestRoom;
+  partners: readonly string[];
+  refresh: () => Promise<void>;
+}) {
+  const [questions, edit] = useState<Question[]>(room.questions ?? []);
+  const [status, say] = useState(""),
+    [busy, wait] = useState(false);
+  function change(index: number, patch: Partial<Question>) {
+    edit(questions.map((item, i) => (i === index ? { ...item, ...patch } : item)));
+    say("");
+  }
+  async function save() {
+    wait(true);
+    try {
+      const { error } = await db!.rpc("configure_reception", { p_room: room.id, p_questions: questions });
+      if (error) throw error;
+      await refresh();
+      say(questions.length ? "Guests can play on the invitation page." : "Game removed.");
+    } catch {
+      say("Could not save the game. Try again.");
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <div className="game-setup">
+      <h3>Who is more likely to...</h3>
+      <p>Add up to six questions. Choose your own answers and compare them with your guests' votes here.</p>
+      {questions.map((q, i) => {
+        const tally = room.tallies?.[q.id] ?? [0, 0];
+        return (
+          <fieldset className="ballot" key={i} disabled={busy}>
+            <label>
+              Question {i + 1}
+              <input
+                maxLength={100}
+                value={q.prompt}
+                onChange={(e) => change(i, { prompt: e.target.value, id: newId() })}
+              />
+            </label>
+            <p>Your answer</p>
+            {partners.map((name, j) => (
+              <button
+                key={j}
+                aria-pressed={q.answer === (j ? "second" : "first")}
+                onClick={() => change(i, { answer: j ? "second" : "first" })}
+              >
+                {name} · {tally[j]} votes
+              </button>
+            ))}
+            <button className="link" onClick={() => edit(questions.filter((_, k) => i !== k))}>
+              Remove
+            </button>
+          </fieldset>
+        );
+      })}
+      <p>Changing a question starts a fresh vote.</p>
+      <button
+        className="link"
+        disabled={busy || questions.length >= 6}
+        onClick={() =>
+          edit([...questions, { id: newId(), prompt: "Start dancing before dinner?", answer: "first" }])
+        }
+      >
+        Add question
+      </button>
+      <button className="btn red" disabled={busy || questions.some((q) => !q.prompt.trim())} onClick={save}>
+        Save game
+      </button>
+      <p role="status">{status}</p>
+    </div>
+  );
+}

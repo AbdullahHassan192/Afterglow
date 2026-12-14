@@ -6,7 +6,7 @@ test.skip(!process.env.TEST_LIVE || !process.env.TEST_URL, "Start the app with S
 test("a demo editor can preview and download an A4 keepsake page by page", async ({ page, request }) => {
   test.setTimeout(75000);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/demo");
   await page.getByRole("button", { name: "Try on two devices" }).click();
   await page.getByRole("button", { name: "Create sample QR code" }).click();
   const guest = page.getByLabel("Guest link", { exact: true });
