@@ -11,7 +11,7 @@ export type Entry = {
   byline: string;
   crop?: number;
 };
-export type Publication = { title: string; date: string; room?: string; proof?: boolean };
+export type Publication = { title: string; date: string; room?: string; proof?: boolean; editorToken?:string };
 const formats = ["Classic broadsheet", "Wedding archive", "City desk", "Evening edition"];
 const layouts = ["Lead story", "Columns", "Rows", "Photo grid"];
 type Item = Omit<Entry, "photo"> & {
@@ -213,7 +213,7 @@ export function Composer({ entries, pub, addition }: { entries: Entry[]; pub: Pu
     wait(true);
     say("Writing stories from approved captions...");
     try {
-      const token = (await db?.auth.getSession())?.data.session?.access_token;
+      const token = pub.editorToken ?? (await db?.auth.getSession())?.data.session?.access_token;
       const res = await fetch("/api/draft", {
         method: "POST",
         headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
@@ -548,7 +548,7 @@ export function Composer({ entries, pub, addition }: { entries: Entry[]; pub: Pu
         )}
         {key && (
           <>
-            <p>AI uses up to 24 approved captions. Guestpaper sends the text to OpenAI. Photos stay private.</p>
+            <p>AI uses up to 24 approved captions. Guestpaper sends the text to the AI provider. Photos stay private.</p>
             <button className="link" disabled={working} onClick={draft}>
               Draft new pages with AI
             </button>

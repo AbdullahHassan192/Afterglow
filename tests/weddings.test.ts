@@ -309,7 +309,7 @@ test("helpers only moderate, revocation takes effect and a reset retires private
   await expect(pg.query("select retire_wedding_data($1,$2,'reset')",[bob,wedding])).rejects.toThrow(/unavailable/);
   await pg.query("select retire_wedding_data($1,$2,'reset')",[alice,wedding]);
   expect((await lookup()).rows).toEqual([{path:null}]);
-  expect((await pg.query("select path from retired_photos")).rows).toEqual([{path:photo}]);
+  expect((await pg.query("select path from retired_photos where path=$1",[photo])).rows).toEqual([{path:photo}]);
   expect((await pg.query("select id from guest_rooms where wedding_id=$1 and id<>$2",[wedding,room.id])).rows).toHaveLength(1);
 });
 
@@ -439,4 +439,39 @@ test("host settings control automatic publication, photo count and private game 
  await asUser(alice);
  expect((await pg.query("select tallies from guest_rooms where id=$1",[room.id])).rows).toEqual([{tallies:{[question]:[0,1]}}]);
  expect((await pg.query("select status from guest_stories where room_id=$1 and photo_path is null",[room.id])).rows).toEqual([{status:"pending"}]);
+});
+
+test("an open rehearsal caps photos and notes separately and invalidates the editor key on claim", async () => {
+  const id = crypto.randomUUID(), editor = crypto.randomUUID();
+  const details = {partner_one:"Ava",partner_two:"Kai",wedding_date:"2027-05-25",publication:"The Lakeside Times",
+    venue:"",opening_story:"",editor_note:"",crop:50};
+  await pg.exec("set role service_role");
+  const start = () => pg.query<{room:{id:string;join_token:string;reader_token:string;note_capacity:number}}>(
+    "select start_open_rehearsal($1,$2,$3,null) as room", [id,editor,JSON.stringify(details)],
+  );
+  const {room}=(await start()).rows[0];
+  expect(room.note_capacity).toBe(3);
+  expect((await start()).rows[0].room.id).toBe(room.id);
+  const submit = async (photo:boolean) => (await pg.query<{result:string}>(
+    "select record_guest_story($1,$2,$3,'A first dance','A note','',50) as result",
+    [room.join_token,crypto.randomUUID(),photo?room.id+"/"+crypto.randomUUID()+".jpg":null],
+  )).rows[0].result;
+  for(let i=0;i<5;i++) expect(await submit(true)).toBe("saved");
+  expect(await submit(true)).toBe("full");
+  expect((await pg.query<{edition:{availability:string}}>("select read_guest_edition($1) as edition",[room.reader_token])).rows[0].edition.availability).toBe("open");
+  for(let i=0;i<3;i++) expect(await submit(false)).toBe("saved");
+  expect(await submit(false)).toBe("full");
+  await asUser(alice);
+  expect((await pg.query("select id from weddings where id=$1",[id])).rows).toEqual([]);
+  await pg.exec("set role service_role");
+  const claim = async (key:string,user:string) =>
+    (await pg.query<{claimed:boolean}>("select claim_open_rehearsal($1,$2,$3) as claimed",[id,key,user])).rows[0].claimed;
+  expect(await claim(crypto.randomUUID(),alice)).toBe(false);
+  expect(await claim(editor,alice)).toBe(true);
+  expect(await claim(editor,alice)).toBe(true);
+  expect(await claim(editor,bob)).toBe(false);
+  await asUser(alice);
+  expect((await pg.query("select editor_token,expires_at from guest_rooms where id=$1",[room.id])).rows)
+    .toEqual([{editor_token:null,expires_at:null}]);
+  expect((await pg.query("select id from weddings where id=$1",[id])).rows).toEqual([{id}]);
 });

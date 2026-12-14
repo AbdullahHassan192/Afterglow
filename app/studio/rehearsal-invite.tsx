@@ -72,7 +72,7 @@ export default function RehearsalInvite({
     return {
       room,
       inbox: {
-        readerToken: room.reader_token,
+        readerToken: room.reader_token, noteCapacity: room.note_capacity,
         screen: { screen_count:room.screen_count,auto_approve:room.auto_approve,screen_layout: room.screen_layout, rotation_paused: room.rotation_paused },
         stories: rows.data.map(({ photo_path, ...story }) => ({ ...story, isMessage: photo_path === null, photo: photo_path ? urls.get(photo_path) : undefined })),
       },
@@ -158,7 +158,11 @@ export default function RehearsalInvite({
       setBusy(false);
     }
   }
-  const full = list.length >= capacity;
+  const photoCount = list.filter(story => !story.isMessage).length;
+  const noteCount = list.length - photoCount;
+  const photosLeft = Math.max(0, capacity - photoCount);
+  const notesLeft = Math.max(0, (room?.note_capacity ?? 0) - noteCount);
+  const full = room?.note_capacity ? photosLeft + notesLeft === 0 : list.length >= capacity;
   const reader = "/paper/" + room?.reader_token;
   const screen = "/screen/" + room?.reader_token;
   const activeSlug=room?.guest_slug && room.slug_join_token===room.join_token?room.guest_slug:undefined;
@@ -167,7 +171,8 @@ export default function RehearsalInvite({
     <div className="collection">
       <p>{!room.open ? "Submissions are paused." : full ? "Submissions full." : "Submissions are open."}</p>
       <span>
-        {Math.max(0, capacity - list.length)} submissions left
+        {room.note_capacity ? photosLeft + " photos and " + notesLeft + " notes left"
+          : Math.max(0, capacity - list.length) + " submissions left"}
       </span>
       <button className="link" disabled={busy} onClick={() => update(room.open ? "pause" : "resume")}>
         {room.open ? "Pause submissions" : "Resume submissions"}
@@ -210,6 +215,7 @@ export default function RehearsalInvite({
             <>
               <StoryInbox
                 capacity={capacity}
+                noteCapacity={room.note_capacity}
                 key={room.id}
                 stories={list}
                 moderate={moderate}
@@ -420,7 +426,7 @@ export default function RehearsalInvite({
 
 function GoLiveOffer({ weddingId, analytics }: { weddingId: string; analytics: AnalyticsContext }) {
   const offer = { ...analytics, surface: "screen", placement: "screen", offer_code: weddingEdition.code,
-    payment_mode: "test", amount_minor: weddingEdition.amount, currency: weddingEdition.currency } as const;
+    amount_minor: weddingEdition.amount, currency: weddingEdition.currency } as const;
   useAnalyticsView("edition_offer_viewed", offer, weddingId + ":screen");
 
   return (

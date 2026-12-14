@@ -1,4 +1,4 @@
-﻿import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("../app/guest/server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../app/guest/server")>()),
@@ -21,10 +21,12 @@ afterEach(() => {
 });
 test("drafts explain when AI is unavailable", async () => {
   vi.stubEnv("OPENAI_API_KEY", "");
+  vi.stubEnv("GROQ_API_KEY", "");
   expect((await POST(request())).status).toBe(503);
 });
 test("drafts require ownership and send only approved text to the model", async () => {
   vi.stubEnv("OPENAI_API_KEY", "test");
+  vi.stubEnv("GROQ_API_KEY", "");
   const response = {
     output: [
       { content: [{ text: JSON.stringify({ stories: [{ headline: "One last dance", caption: "Jo waved." }] }) }] },

@@ -22,7 +22,7 @@ export default function HelpPage() {
         </section>
         <section>
           <h2>Rehearsing with a phone and a screen</h2>
-          <p>Save a wedding and create a rehearsal link under <strong>Invitations &amp; games</strong>. Scan the QR code, send a photo, and open <strong>Review photos &amp; notes</strong> to approve it. Then open <strong>Projector</strong> and compare the preview with what appears on the venue computer.</p>
+          <p>Choose <strong>Start free rehearsal</strong> in the wedding editor. Open <strong>Invitations &amp; games</strong> to find your QR code. Scan it, send a photo, then approve it under <strong>Review photos &amp; notes</strong>. Open <strong>Projector</strong> to see the photo on screen.</p>
           <p>A QR code pointing to localhost works only on the computer running Guestpaper. To test with a phone, use the deployed address or a reachable address on the same local network. <Link className="link" href="/demo">Try the demo first</Link></p>
         </section>
         <section>
@@ -33,7 +33,7 @@ export default function HelpPage() {
         <section>
           <h2>Going live and printing</h2>
           <p>Choose Design each page to arrange your own issue. Save your layout in this browser, then choose Print or save PDF. Use A4 paper and turn off browser headers and footers.</p>
-          <p>Choose <strong>Go live</strong> below the rehearsal venue preview when you’re ready. After test checkout, use the new live QR in <strong>Invitations &amp; games</strong>. If checkout is still confirming, use <strong>Check again</strong> on the checkout page. <Link className="link" href="/pricing">See what the Wedding Edition includes</Link></p>
+          <p>Choose <strong>Get the wedding edition for $39</strong> from your free rehearsal, then sign in to keep the wedding for checkout. After checkout, use the new live QR in <strong>Invitations &amp; games</strong>. If checkout is still confirming, use <strong>Check again</strong> on the checkout page. <Link className="link" href="/pricing">See what the Wedding Edition includes</Link></p>
           <p>Open <strong>Newspaper &amp; album</strong> to preview and download the A4 PDF, or download the stored photos as a ZIP. Print the PDF on A4 at actual size, or send it to your print shop. <Link className="link" href="/examples">See sample editions</Link></p>
         </section>
       </div>

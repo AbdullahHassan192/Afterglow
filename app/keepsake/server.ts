@@ -36,7 +36,16 @@ async function loadContent(db: Database, credential: string, input: unknown): Pr
     const room = await editorRoom(db, credential);
     const [record, messages] = await Promise.all([editionRecord(db, room.reader_token), approvedMessages(db, room.id)]);
     if (!record) throw missing;
-    const partners = record.sample ? samplePartners(record.sample) : ["Partner one", "Partner two"] as const;
+    const partners = record.sample ? samplePartners(record.sample)
+      : [record.wedding!.partner_one, record.wedding!.partner_two] as const;
+    for(const question of room.questions ?? []) {
+      const [first,second] = room.tallies?.[question.id] ?? [0,0];
+      if(!first && !second) continue;
+      messages.push({
+        caption: question.prompt + " " + partners[0] + " got " + first + " votes. " + partners[1] + " got " + second + ".",
+        byline: "The couple picked " + partners[question.answer==="first"?0:1],
+      });
+    }
     return { ...describeEdition(record, (_id, photo) => photo), partners, messages };
   }
 

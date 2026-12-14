@@ -1,23 +1,25 @@
 import { Zip, ZipPassThrough } from "fflate";
-import { guestDatabase, guestFailure, GuestError } from "../../guest/server";
+import { editorRoom, guestDatabase, guestFailure, GuestError } from "../../guest/server";
 import { guestPhotoBucket, isUUID } from "../../guest/shared";
 
 export async function POST(request: Request) {
   try {
     const db = guestDatabase();
     const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
-    const user = token && (await db.auth.getUser(token)).data.user;
     const { weddingId } = await request.json();
-    if (!user || !isUUID(weddingId)) throw new GuestError("Sign in to download wedding photos.", 401);
-    const wedding = await db
+    if (!token || !isUUID(weddingId)) throw new GuestError("Open your rehearsal or sign in to download photos.", 401);
+    const rehearsal = isUUID(token) ? await editorRoom(db, token) : undefined;
+    const user = !rehearsal && (await db.auth.getUser(token)).data.user;
+    if (rehearsal ? rehearsal.wedding_id !== weddingId : !user)
+      throw new GuestError("This wedding is unavailable.", 401);
+    const weddingQuery = db
       .from("weddings")
       .select("cover_path")
-      .eq("id", weddingId)
-      .eq("owner_id", user.id)
-      .maybeSingle();
+      .eq("id", weddingId);
+    const wedding = await (user ? weddingQuery.eq("owner_id", user.id) : weddingQuery.is("owner_id", null)).maybeSingle();
     if (wedding.error) throw wedding.error;
     if (!wedding.data) throw new GuestError("Wedding unavailable.", 404);
-    const room = await db
+    const room = rehearsal ? { data: rehearsal, error: null } : await db
       .from("guest_rooms")
       .select("id")
       .eq("wedding_id", weddingId)

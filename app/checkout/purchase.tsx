@@ -7,7 +7,7 @@ import { useHost } from "../studio/auth";
 import { db } from "../studio/supabase";
 import { editionPrice, weddingEdition, type CheckoutState } from "./offer";
 
-const checkoutAnalytics = { actor_role: "host", mode: "live", surface: "checkout", payment_mode: "test" } as const;
+const checkoutAnalytics = { actor_role: "host", mode: "live", surface: "checkout" } as const;
 
 async function checkout(weddingId: string, action: "status" | "start", signal?: AbortSignal) {
   const token = (await db?.auth.getSession())?.data.session?.access_token;
@@ -23,7 +23,7 @@ async function checkout(weddingId: string, action: "status" | "start", signal?: 
   return result as { state: CheckoutState; url?: string };
 }
 
-export default function Purchase({ weddingId, result }: { weddingId: string; result: string | undefined }) {
+export default function Purchase({ weddingId, result, paymentMode }: { weddingId: string; result: string | undefined; paymentMode: "test" | "live" }) {
   const { host } = useHost();
   const [state, setState] = useState<CheckoutState>();
   const [attempt, setAttempt] = useState(0);
@@ -32,7 +32,7 @@ export default function Purchase({ weddingId, result }: { weddingId: string; res
   const [error, setError] = useState("");
   const studio = "/studio/" + weddingId;
   const returned = result === "returned";
-  const context = { ...checkoutAnalytics, wedding_id: weddingId };
+  const context = { ...checkoutAnalytics, wedding_id: weddingId, payment_mode:paymentMode };
   const offer = { ...context, placement: "checkout", offer_code: weddingEdition.code, amount_minor: weddingEdition.amount, currency: weddingEdition.currency } as const;
   useAnalyticsView("edition_offer_viewed", offer, weddingId);
   useAnalyticsView("checkout_returned", { ...context, return_kind: result === "cancelled" ? "cancelled" : "returned" },
@@ -97,7 +97,7 @@ export default function Purchase({ weddingId, result }: { weddingId: string; res
   if (state === "paid") return <>
     <p role="status">Wedding Edition is ready. Your live guest link, screen and full PDF are available in the studio.</p>
     <Link className="btn red" href={studio + "#invite"}>Open live invitations</Link>
-    <Link className="btn" href={studio + "#print"}>Open print and share</Link>
+    <Link className="btn" href={studio + "#print"}>Open newspaper and album</Link>
   </>;
   if (state === "unavailable") return <>
     <p>Checkout is currently unavailable.</p>

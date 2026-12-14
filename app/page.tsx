@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -118,7 +118,7 @@ export default function Home() {
           <div>
             <h2>One wedding, {editionPrice}</h2>
             <p>
-              Try a free rehearsal with five submissions. The full edition includes 200 photos and notes, the live
+              Try a free rehearsal with five photos and three notes. No account needed. The full edition includes 200 photos and notes, the live
               projector and a printable PDF.
             </p>
           </div>

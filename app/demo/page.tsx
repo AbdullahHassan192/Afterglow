@@ -17,6 +17,7 @@ export default function DemoPage() {
           <h1>Try a wedding reception</h1>
           <p className="live-summary">Send a photo as a guest, then approve it as the couple and see it appear on the wall. You can try it in one browser or scan a sample QR on your phone.</p>
           <DemoLauncher />
+          <Link className="link" href="/studio/new">Start a rehearsal with your names and photos</Link>
         </div>
         <SampleWall />
       </section>

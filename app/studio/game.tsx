@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useState } from "react";
 import { newId, type GuestRoom, type Question } from "../guest/shared";
 import { db } from "./supabase";
@@ -7,10 +7,12 @@ export function HostGame({
   room,
   partners,
   refresh,
+  saveQuestions,
 }: {
-  room: GuestRoom;
+  room: Pick<GuestRoom, "id" | "questions" | "tallies">;
   partners: readonly string[];
   refresh: () => Promise<void>;
+  saveQuestions?: (questions:Question[]) => Promise<void>;
 }) {
   const [questions, edit] = useState<Question[]>(room.questions ?? []);
   const [status, say] = useState(""),
@@ -22,8 +24,11 @@ export function HostGame({
   async function save() {
     wait(true);
     try {
-      const { error } = await db!.rpc("configure_reception", { p_room: room.id, p_questions: questions });
-      if (error) throw error;
+      if (saveQuestions) await saveQuestions(questions);
+      else {
+        const { error } = await db!.rpc("configure_reception", { p_room: room.id, p_questions: questions });
+        if (error) throw error;
+      }
       await refresh();
       say(questions.length ? "Guests can play on the invitation page." : "Game removed.");
     } catch {

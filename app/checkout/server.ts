@@ -22,14 +22,16 @@ const orderColumns = "id,wedding_id,owner_id,session_id,return_origin,expires_at
 export function stripeSettings() {
   const key = process.env.STRIPE_SECRET_KEY?.trim();
   const secret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
-  if (!key || !/^(sk|rk|rkcs)_test_\w+$/.test(key) || !secret?.startsWith("whsec_")) return null;
+  const live = process.env.STRIPE_PAYMENT_MODE === "live";
+  const keyPattern = live ? /^(sk|rk|rkcs)_live_\w+$/ : /^(sk|rk|rkcs)_test_\w+$/;
+  if (!key || !keyPattern.test(key) || !secret?.startsWith("whsec_")) return null;
 
   try {
     const url = new URL(process.env.STRIPE_CHECKOUT_ORIGIN ?? "");
     const local = ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname);
-    if ((!local || url.protocol !== "http:") && url.protocol !== "https:") return null;
+    if (url.protocol !== "https:" && (live || !local || url.protocol !== "http:")) return null;
     if (url.username || url.password || url.pathname !== "/" || url.search || url.hash) return null;
-    return { key, secret, origin: url.origin };
+    return { key, secret, origin: url.origin, live };
   } catch {
     return null;
   }
@@ -54,11 +56,11 @@ async function readWeddingAccess(db: Database, wedding: string, owner: string) {
   return data.access_level;
 }
 
-export async function fulfillCheckout(db: Database, stripe: Stripe, order: Order, session: Stripe.Checkout.Session) {
+export async function fulfillCheckout(db: Database, stripe: Stripe, order: Order, session: Stripe.Checkout.Session, live = false) {
   if (session.payment_status !== "paid" || session.status !== "complete") return false;
 
   const offer = weddingEdition;
-  if (session.livemode || session.mode !== "payment" || session.id !== order.session_id ||
+  if (session.livemode !== live || session.mode !== "payment" || session.id !== order.session_id ||
     session.client_reference_id !== order.id || session.metadata?.wedding_id !== order.wedding_id ||
     session.metadata?.owner_id !== order.owner_id || session.metadata?.offer !== offer.code ||
     session.currency !== offer.currency || session.amount_subtotal !== offer.amount || session.amount_total !== offer.amount) {
@@ -86,14 +88,15 @@ export async function fulfillCheckout(db: Database, stripe: Stripe, order: Order
   return true;
 }
 
-export async function fulfillStripeEvent(stripe: Stripe, sessionId: string) {
-  if (!/^cs_test_[a-zA-Z0-9]+$/.test(sessionId)) return;
+export async function fulfillStripeEvent(stripe: Stripe, sessionId: string, live = false) {
+  const pattern = live ? /^cs_live_[a-zA-Z0-9]+$/ : /^cs_test_[a-zA-Z0-9]+$/;
+  if (!pattern.test(sessionId)) return;
   const db = guestDatabase();
   const order = await readOrder(db, "session_id", sessionId);
-  if (order) await fulfillCheckout(db, stripe, order, await stripe.checkout.sessions.retrieve(sessionId));
+  if (order) await fulfillCheckout(db, stripe, order, await stripe.checkout.sessions.retrieve(sessionId), live);
 }
 
-async function createStripeSession(db: Database, stripe: Stripe, order: Order, measurement: ReturnType<typeof requestAnalytics>) {
+async function createStripeSession(db: Database, stripe: Stripe, order: Order, measurement: ReturnType<typeof requestAnalytics>, live: boolean) {
   const offer = weddingEdition;
   const checkout = order.return_origin + "/checkout?wedding=" + order.wedding_id;
   const session = await stripe.checkout.sessions.create({
@@ -115,7 +118,8 @@ async function createStripeSession(db: Database, stripe: Stripe, order: Order, m
     cancel_url: checkout + "&result=cancelled",
   }, { idempotencyKey: "guestpaper-checkout-" + order.id });
 
-  if (session.livemode || !session.id.startsWith("cs_test_")) throw new Error("Stripe returned a live session.");
+  if (session.livemode !== live || !session.id.startsWith(live ? "cs_live_" : "cs_test_"))
+    throw new Error("Stripe returned a session for a different payment mode.");
   const storeSession = (properties: Record<string, string>) => db.from("wedding_checkout").update({ session_id: session.id, ...properties })
     .eq("id", order.id).is("session_id", null).select("id").maybeSingle();
   let result = await storeSession(measurement ? {
@@ -150,18 +154,21 @@ export async function weddingCheckout(request: Request): Promise<{ state: Checko
   const settings = stripeSettings();
   if (!settings) return { state: "unavailable" };
 
+  const { live } = settings;
   const stripe = stripeClient(settings.key);
   let order = await readOrder(db, "wedding_id", wedding);
   if (order && order.owner_id !== user.id) throw new Error("Checkout owner mismatch.");
 
   async function sessionState(current: Order, session: Stripe.Checkout.Session) {
-    if (await fulfillCheckout(db, stripe, current, session)) return { state: "paid" as const };
+    if (await fulfillCheckout(db, stripe, current, session, live)) return { state: "paid" as const };
     if (session.status === "complete") return { state: "pending" as const };
     return { state: "ready" as const };
   }
 
   let expiredSession: string | null = null;
-  if (order?.session_id) {
+  if (!live && order?.session_id?.startsWith("cs_live_")) return { state: "unavailable" };
+  if (live && order?.session_id?.startsWith("cs_test_")) expiredSession = order.session_id;
+  else if (order?.session_id) {
     const session = await stripe.checkout.sessions.retrieve(order.session_id);
     const result = await sessionState(order, session);
     if (result.state !== "ready" || action === "status") return result;
@@ -182,7 +189,7 @@ export async function weddingCheckout(request: Request): Promise<{ state: Checko
   }
   const session = order.session_id
     ? await stripe.checkout.sessions.retrieve(order.session_id)
-    : await createStripeSession(db, stripe, order, requestAnalytics(request));
+    : await createStripeSession(db, stripe, order, requestAnalytics(request), live);
   if (session.status === "open" && session.url) return { state: "ready", url: session.url };
   return sessionState({ ...order, session_id: session.id }, session);
 }

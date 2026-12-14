@@ -81,6 +81,9 @@ export default function GuestEditor({
   const sample = wedding.sample ? sampleEdition(wedding.sample) : null;
 
   const [game,setGame]=useState(wedding.game);
+  const [welcome,setWelcome]=useState(wedding.note);
+  const [opening,setOpening]=useState(wedding.opening);
+  const [notesOpen,setNotesOpen]=useState(wedding.notesOpen);
   const [auto,setAuto]=useState(wedding.autoApprove);
   const [availability, setAvailability] = useState<string>(wedding.availability);
   const [reader, setReader] = useState(wedding.readerToken);
@@ -156,6 +159,7 @@ export default function GuestEditor({
         const page = await response.json();
         if (active) {
           setAvailability(page.availability);setAuto(page.autoApprove);setGame(page.game);
+          setWelcome(page.note);setOpening(page.opening);setNotesOpen(page.notesOpen);
           setReader(page.readerToken);
           setStoryId(page.storyId ?? "");
         }
@@ -368,7 +372,7 @@ export default function GuestEditor({
       </select></label>
       {closed && !draft?.sent && (
         <p className="closed-note" role="status">
-          {closed}
+          {availability==="full" && notesOpen ? "This rehearsal has reached its photo limit. You can still leave a note." : closed}
         </p>
       )}
       {!draft ? (
@@ -445,6 +449,8 @@ export default function GuestEditor({
             </div>
           )}
           <div className="guest-controls">
+            {!draft.photo && !draft.sent && welcome && <blockquote>{welcome}</blockquote>}
+            {!draft.photo && !draft.sent && opening && <details className="guest-message"><summary>Read our story</summary><p>{opening}</p></details>}
             {draft.sent ? (
               <>
                 <div className="guest-receipt" role="status">
@@ -462,7 +468,6 @@ export default function GuestEditor({
                   <h2>{labels.make}</h2>
                   <p>{labels.intro}</p>
                 </div>
-                {wedding.note && <blockquote>{wedding.note}</blockquote>}
                 <div className="guest-pickers">
                   {picker(labels.camera, "environment")}
                   {picker(labels.choose)}
@@ -544,7 +549,7 @@ export default function GuestEditor({
                 <div className="guest-pickers replace-photo">{picker("Change photo")}</div>
               </>
             )}
-            <GuestMessage token={token} open={!closed} language={language} />
+            <GuestMessage token={token} open={availability!=="expired" && (notesOpen ?? !closed)} language={language} />
             {game?.questions.length&&availability!=="paused"&&availability!=="expired"?<GuestGame token={token} game={game}/>:null}
             {busy === "photo" && <p role="status">Opening photo…</p>}
             {error && <p role="alert">{error}</p>}

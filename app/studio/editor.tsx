@@ -10,6 +10,7 @@ import { newId } from "../guest/shared";
 
 import { EmailLinkProblem, SignIn, useHost } from "./auth";
 import { Conflict, readPhoto, readWedding, saveWedding } from "./supabase";
+import { rehearsalKey, type RehearsalLink } from "./rehearsal";
 import RehearsalInvite from "./rehearsal-invite";
 import { blankDraft, couple, dateLine, preparePhoto, suggestedTitle, title, type Draft } from "./wedding";
 
@@ -45,6 +46,13 @@ function Workspace({
   saveAfterSignIn?: string | null;
 }) {
   const [draft, setDraft] = useState<Draft>();
+  const [rehearsal, setRehearsal] = useState<RehearsalLink>();
+  const creatingRehearsal = useRef(false);
+  useEffect(() => {
+    if(id==="new") void get<RehearsalLink>(rehearsalKey).then(saved => {
+      if(saved && Date.parse(saved.expiresAt)>Date.now()) setRehearsal(saved);
+    }).catch(() => {});
+  },[id]);
   const [savedPhoto, setSavedPhoto] = useState<Blob>();
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState(false);
@@ -243,6 +251,34 @@ function Workspace({
     finishSave();
   }, [draft, owner, saveAfterSignIn]);
 
+  async function startRehearsal() {
+    if (!draft || creatingRehearsal.current || !form.current?.reportValidity()) return;
+    creatingRehearsal.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const pendingKey = "guestpaper:rehearsal-start:" + draft.id;
+      const pending = await get<{ id:string; editor:string }>(pendingKey) ?? { id:newId(), editor:newId() };
+      await set(pendingKey, pending);
+      const body = new FormData();
+      body.set("id", pending.id);
+      for (const key of ["partner_one","partner_two","wedding_date","publication","venue","opening_story","editor_note","crop"] as const)
+        body.set(key, String(draft[key] ?? ""));
+      if (photo) body.set("cover", photo, "cover.jpg");
+      const response = await fetch("/api/rehearsal", { method:"POST", headers:{Authorization:"Bearer "+pending.editor}, body, signal:AbortSignal.timeout(30000) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      await set(rehearsalKey, { ...result, editor:pending.editor });
+      await del(pendingKey).catch(() => {});
+      location.assign("/studio/rehearsal");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not start this rehearsal. Try again.");
+    } finally {
+      creatingRehearsal.current = false;
+      setBusy(false);
+    }
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     track("host_save_clicked", { ...analytics, authenticated: !!owner, save_kind: conflict ? "copy" : draft?.revision ? "update" : "new" });
@@ -312,6 +348,7 @@ function Workspace({
         </div>
         <form className="settings" ref={form} onSubmit={submit}>
           {draft.revision ? <h2>Wedding details</h2> : <h1>Create your wedding</h1>}
+          {rehearsal && <Link href="/studio/rehearsal" className="link">Resume your rehearsal</Link>}
           <p className="sync" role="status">
             {savedToAccount
               ? "Wedding saved to your account."
@@ -464,6 +501,10 @@ function Workspace({
               .
             </div>
           )}
+          {!draft.revision && <>
+            <button type="button" className="btn red" disabled={busy || missingPhoto} onClick={startRehearsal}>Start free rehearsal</button>
+            <small>No account needed. Your rehearsal links work for 24 hours.</small>
+          </>}
           {savedToAccount ? (
             <button
               type="button"
@@ -474,7 +515,7 @@ function Workspace({
               Try the guest invitation
             </button>
           ) : (
-            <button type="submit" className="btn red" disabled={busy || missingPhoto}>
+            <button type="submit" className={draft.revision ? "btn red" : "btn outline-btn"} disabled={busy || missingPhoto}>
               {busy
                 ? "Saving…"
                 : conflict
@@ -535,10 +576,10 @@ function Workspace({
                 className="btn red"
                 onClick={() => {
                   setPreview(false);
-                  requestAnimationFrame(() => form.current?.requestSubmit());
+                  requestAnimationFrame(() => draft.revision ? form.current?.requestSubmit() : void startRehearsal());
                 }}
               >
-                Save wedding
+                {draft.revision ? "Save wedding" : "Start free rehearsal"}
               </button>
             )}
             {draft.revision > 0 && dirty && (

@@ -39,11 +39,16 @@ async function findRoom(db: Database, token: string, role: "join_token" | "edito
   return data;
 }
 
-async function availability(db: Database, room: GuestRoom): Promise<GuestAvailability> {
+async function availability(db: Database, room: GuestRoom, kind?: "photo" | "note"): Promise<GuestAvailability> {
   if (!room.open) return "paused";
-  const { count, error } = await db.from("guest_stories").select("id", { count: "exact", head: true }).eq("room_id", room.id);
+  let query = db.from("guest_stories").select("id", { count: "exact", head: true }).eq("room_id", room.id);
+  if (room.note_capacity && kind) {
+    query = kind === "note" ? query.is("photo_path", null) : query.not("photo_path", "is", null);
+  }
+  const { count, error } = await query;
   if (error) throw error;
-  return (count ?? 0) >= (room.capacity ?? rehearsalLimit) ? "full" : "open";
+  const limit = (kind === "note" ? room.note_capacity : undefined) ?? room.capacity ?? rehearsalLimit;
+  return (count ?? 0) >= limit ? "full" : "open";
 }
 
 export async function loadGuestPage(token: string): Promise<GuestPage | null> {
@@ -51,7 +56,10 @@ export async function loadGuestPage(token: string): Promise<GuestPage | null> {
   const db = guestDatabase();
   const room = await findRoom(db, token, "join_token");
   if (!room) return null;
-  const status = await availability(db, room);
+  const [status, notes] = await Promise.all([
+    availability(db, room, "photo"),
+    room.note_capacity ? availability(db, room, "note") : undefined,
+  ]);
   const analytics = analyticsConfigured ? { room_id: room.id, wedding_id: room.wedding_id ?? undefined } : undefined;
   if (room.sample) {
     const sample = sampleEdition(room.sample);
@@ -59,10 +67,10 @@ export async function loadGuestPage(token: string): Promise<GuestPage | null> {
       availability: status, autoApprove:room.auto_approve, sample: room.sample, readerToken: room.reader_token, analytics };
   }
   const { data, error } = await db.from("weddings")
-    .select("partner_one,partner_two,publication,wedding_date,editor_note,cover_path").eq("id", room.wedding_id!).single();
+    .select("partner_one,partner_two,publication,wedding_date,opening_story,editor_note,cover_path").eq("id", room.wedding_id!).single();
   if (error) throw error;
   return { names: couple(data), publication: title(data), date: dateLine(data.wedding_date),
-    availability: status, autoApprove:room.auto_approve,game:{partners:[data.partner_one,data.partner_two],questions:(room.questions??[]).map(({id,prompt})=>({id,prompt}))},language:room.guest_language, live:room.capacity===200, hasCover:!!data.cover_path, note: data.editor_note, sample: null, readerToken: room.reader_token, analytics };
+    availability: status, notesOpen:notes===undefined?undefined:notes==="open", opening:data.opening_story, autoApprove:room.auto_approve,game:{partners:[data.partner_one,data.partner_two],questions:(room.questions??[]).map(({id,prompt})=>({id,prompt}))},language:room.guest_language, live:room.capacity===200, hasCover:!!data.cover_path, note: data.editor_note, sample: null, readerToken: room.reader_token, analytics };
 }
 
 export async function createDemo(sample: SampleName) {
@@ -80,17 +88,24 @@ export async function cleanExpiredDemos() {
     .lte("expires_at", new Date().toISOString()).order("expires_at").limit(5);
   if (error) throw error;
   if (!expired.length) return;
-  const ids = expired.map(room => room.id);
-  const stories = await db.from("guest_stories").select("photo_path,source_path").in("room_id", ids).not("photo_path", "is", null);
-  if (stories.error) throw stories.error;
-  if (stories.data.length) {
-    const removal = await db.storage.from(guestPhotoBucket).remove(stories.data.flatMap(story => story.source_path?[story.photo_path,story.source_path]:[story.photo_path]));
-    if (removal.error) throw removal.error;
-  }
-  const result = await db.rpc("discard_expired_guest_demos", { p_rooms: ids });
+  const result = await db.rpc("discard_expired_guest_demos", { p_rooms: expired.map(room => room.id) });
   if (result.error) throw result.error;
-  const removedSources=stories.data.flatMap(story=>story.source_path?[story.source_path]:[]);
-  if(removedSources.length)await db.from("retired_photos").delete().in("path",removedSources);
+}
+
+export async function removeRetiredPhotos(db = guestDatabase()) {
+  const queue = await db.from("retired_photos").select("bucket,path").order("retired_at").limit(500);
+  let pending = !!queue.error;
+  for (const bucket of ["wedding-covers", "guest-photos"]) {
+    const paths = queue.data?.filter(row => row.bucket === bucket).map(row => row.path);
+    if (!paths?.length) continue;
+    const removed = await db.storage.from(bucket).remove(paths);
+    if (removed.error) pending = true;
+    else {
+      const deleted = await db.from("retired_photos").delete().eq("bucket", bucket).in("path", paths);
+      if (deleted.error) pending = true;
+    }
+  }
+  return pending;
 }
 
 export async function editorRoom(db: Database, editorToken: string) {
@@ -105,9 +120,8 @@ async function reviewRoom(db: Database, token: string) {
   return room;
 }
 
-export async function demoInbox(editorToken: string): Promise<Inbox> {
-  const db = guestDatabase();
-  const room = await reviewRoom(db, editorToken);
+export async function demoInbox(editorToken: string, db = guestDatabase(), existing?: GuestRoom): Promise<Inbox> {
+  const room = existing ?? await reviewRoom(db, editorToken);
   const { data, error } = await db.from("guest_stories").select(guestStoryColumns).eq("room_id", room.id)
     .order("created_at", { ascending: false }).returns<GuestStory[]>();
   if (error) throw error;
@@ -116,7 +130,7 @@ export async function demoInbox(editorToken: string): Promise<Inbox> {
   const urls = paths.length ? (await bucket.createSignedUrls(paths, 300)).data : [];
   const photos = new Map(urls?.map(photo => [photo.path, photo.signedUrl]));
   return {
-    readerToken: room.reader_token, capacity: room.capacity,
+    readerToken: room.reader_token, capacity: room.capacity, noteCapacity: room.note_capacity,
     analytics: analyticsConfigured ? { room_id: room.id, wedding_id: room.wedding_id ?? undefined, mode: room.sample ? "qr_demo" : room.capacity === 200 ? "live" : "rehearsal" } : undefined,
     screen: { screen_count:room.screen_count,auto_approve:room.auto_approve,screen_layout: room.screen_layout, rotation_paused: room.rotation_paused },
     stories: data.map(({ photo_path, ...story }) => ({ ...story, isMessage: photo_path === null, photo: photo_path ? photos.get(photo_path) || undefined : undefined })),
@@ -190,7 +204,7 @@ function textField(form: FormData, name: string, limit: number) {
   return value.trim();
 }
 
-async function cleanPhoto(file: File) {
+export async function cleanPhoto(file: File) {
   const allowed = ["jpeg", "png", "webp"];
   try {
     const source = sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 24_000_000 });
@@ -224,7 +238,7 @@ export async function submitGuestStory(token: string, request: Request) {
   const requestId = form.get("requestId");
   if (!isUUID(requestId)) throw new GuestError("This draft is missing its submission ID. Reload and try again.", 400);
   if (await existingStory(db, room.id, requestId)) return;
-  const status = await availability(db, room);
+  const status = await availability(db, room, form.get("kind") === "message" ? "note" : "photo");
   if (status === "paused") throw paused;
   if (status === "full") throw full;
 

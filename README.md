@@ -11,13 +11,21 @@ npm ci
 npm run dev
 ```
 
-Open [Guestpaper](http://127.0.0.1:3000). The homepage demo, sample newspaper and local wedding drafts work without Supabase. Two-device demo rooms, account sign-in and remote saves need the settings below.
+Open [Guestpaper](http://127.0.0.1:3000). The homepage demo, sample newspaper and local wedding drafts work without Supabase. Two-device demo rooms, account-free rehearsals, and account saves need the Supabase settings below.
 
 ## First visit
 
 - Choose **Try the live demo**, pick a photo from Meher and Ali’s wedding, and keep or edit the caption. Choose **Send for review** and **Show on screen** to add the photo to the wall. Choose **See it in the newspaper** to try two designs with the same photo and caption. The walkthrough stays in the current tab and resets when closed.
 - Choose **Make a sample newspaper** on the homepage to open the A4 editor without an account. Change the cover photo, choose a design, edit the title or a sample message, and set the questions and answer key for **Who’s more likely to…?**. The preview and download use the same PDF renderer as a real wedding.
 - For a real network test choose **Try on two devices** and **Create sample QR code**. Leave the first tab open, open the guest link on another device and submit a story. Approve it in the original tab. The online newspaper and venue display refresh automatically. A separate editor credential stays in the initiating browser tab. Sample rooms expire after 24 hours. Creating another triggers a batch cleanup of expired rooms.
+
+## Rehearse without an account
+
+Choose **Create a wedding**, fill in the cover, then choose **Start free rehearsal**. The host controls stay in the browser where you started. The guest link, projector, and online newspaper work for 24 hours. Use your deployed address or a reachable address on the same local network for a phone QR code.
+
+Open **Invitations & games** to print a QR card, edit the welcome and opening story, and write voting questions. Guests can send five photos and three notes per rehearsal. Approve photos and notes under **Review photos & notes**. See approved photos on the projector and in the online newspaper. Under **Newspaper & album**, you can preview and download an A4 PDF with notes and game results, or design the pages and draft stories with AI.
+
+Choose **Get the wedding edition for $39** to sign in and keep the wedding before checkout. The live wedding uses a new QR code. The cover, opening and game questions carry over. Test votes and submissions stay with the rehearsal.
 
 ## Run a wedding
 
@@ -40,7 +48,7 @@ Under **Projector**, select Single story, Multi-story broadsheet, Cinema, Weddin
 
 Guests can rotate and zoom photos before submitting. The owner can download a ZIP of the current wedding’s stored photos, including private submissions. The archive prefers the uncropped copy for new submissions. Older submissions fall back to the stored version. Copies are re-encoded and resized as needed, with location metadata removed. Gallery mode includes published photographs. Guest and reader controls support English, Spanish, Italian and Urdu. Authors can write in their own language.
 
-Set the server-only `OPENAI_API_KEY` and optionally `OPENAI_HEADLINE_MODEL` to enable AI suggestions on active wedding invitations. Only a caption is sent when a guest requests a suggestion. Sample sessions and installations without a configured key use a caption-based suggestion.
+Set the server-only `GROQ_API_KEY` to enable headline suggestions and newspaper drafts. The default `GROQ_MODEL` is `openai/gpt-oss-20b`. `OPENAI_API_KEY` and `OPENAI_HEADLINE_MODEL` are supported when Groq is unset. Only a caption is sent when a guest requests a suggestion. Sample sessions and installations without a configured key use a caption-based suggestion.
 
 ## Guest privacy and storage
 
@@ -50,19 +58,19 @@ Guests need no account. Their browser stores the current draft or delivery recei
 
 ## Reception controls and newspaper editor
 
-Apply the migrations through 20261214120000_reception_controls.sql before using automatic approval, projector counts, game votes or AI drafts. Review is the default. Automatic approval applies only to new photos. The gallery and broadsheet display up to 12 photos per slide. Single story, cinema and wedding album show one.
+Apply the migrations through 20261215110000_live_checkout.sql for the account-free rehearsal, AI drafts and Stripe checkout. Review is the default. Automatic approval applies only to new photos. The gallery and broadsheet display up to 12 photos per slide. Single story, cinema and wedding album show one.
 
 Under **Invitations & games**, hosts can write up to six questions and choose their answers. Guests can change a vote in the same browser. A new browser or cleared storage counts as another voter. The host sees totals in **Newspaper & album**.
 
-Choose **Design each page** for an editable A4 layout. Save the layout on the current device. The editor refreshes photo links when it opens. Print the result with the browser's PDF option. The automatic template PDF uses a separate layout. The optional AI draft action requires OPENAI_API_KEY and uses OPENAI_HEADLINE_MODEL if configured. It sends up to 24 approved photo headlines and captions per request and allows one request per room per minute.
+Choose **Design each page** for an editable A4 layout. Save the layout on the current device. The editor refreshes photo links when it opens. Print the result with the browser's PDF option. The automatic template PDF uses a separate layout. The optional AI draft action uses the configured AI provider. It sends up to 24 approved photo headlines and captions per request and allows one request per room per minute.
 
 The homepage demo keeps temporary photos in memory. The two-device QR demo uses a separate room with a 24-hour expiry.
 
 The browser re-encodes photos to discard metadata. The upload handler validates size and format and re-encodes again. The server checks publication status for each reader photo. Approved content is visible to anyone with the link. Signed inbox image URLs can last five minutes after access changes. Saved events remain until the owner deletes them. Event deletion invalidates access and queues stored photos for removal. Failed storage removals retry on subsequent cleanup requests. Monitor `retired_photos` and schedule retries before public launch. Previously downloaded files cannot be revoked.
 
-## Stripe test checkout
+## Stripe checkout
 
-The Wedding Edition costs US $39 once per wedding. Create a free rehearsal from a saved wedding and check the QR under **Invitations & games**. Then open **Projector**, check the preview, and choose **Go live for $39** beneath it. Stripe hosts the card form. Guestpaper creates the product and price as part of Checkout, so you can skip the Stripe product catalog. The integration uses test keys and test cards.
+The Wedding Edition costs US $39 once per wedding. Create a free rehearsal from a saved wedding and check the QR under **Invitations & games**. Then open **Projector**, check the preview, and choose **Go live for $39** beneath it. Stripe hosts the card form. Guestpaper creates the product and price as part of Checkout, so you can skip the Stripe product catalog. Use test keys and test cards during setup. To accept real payments, set `STRIPE_PAYMENT_MODE=live`, a live Stripe secret key, the signing secret for the live webhook, and your deployed HTTPS origin. Configure Supabase Auth email delivery and the deployed redirect URLs so new customers can sign in to keep their rehearsal.
 
 Stripe sends a signed webhook after payment. Guestpaper also checks with Stripe when the host returns. The server verifies the paid session, its line item and the saved order before it opens the live room. Retrying checkout reuses the open session. Repeated confirmations use the same order. Activation opens new guest, reader and venue screen links, allows 200 submissions and unlocks the full A4 PDF. The saved wedding opening carries over. Rehearsal stories stay in the archive until the owner deletes the wedding.
 

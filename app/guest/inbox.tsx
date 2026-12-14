@@ -32,8 +32,10 @@ export function StoryInbox({
   moderate,
   erase,
   capacity = rehearsalLimit,
+  noteCapacity,
 }: {
   capacity?: number;
+  noteCapacity?: number;
   stories: Story[];
   erase?: (id: string) => Promise<void>;
   refresh: () => Promise<void>;
@@ -67,7 +69,10 @@ export function StoryInbox({
         </button>
       </div>
       <p className="invite-count">
-        {queue.length} pending · {Math.max(0, capacity - stories.length)} of {capacity} submissions remaining
+        {queue.length} pending. {noteCapacity
+          ? Math.max(0, capacity-stories.filter(story=>!story.isMessage).length)+" photos and "+
+            Math.max(0,noteCapacity-stories.filter(story=>story.isMessage).length)+" notes left."
+          : Math.max(0, capacity-stories.length)+" of "+capacity+" submissions left."}
       </p>
       {queue.length > 0 && filter === "Pending" && (
         <button className="btn red queue-start" onClick={() => setSelected(queue[0])}>

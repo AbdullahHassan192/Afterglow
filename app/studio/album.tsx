@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import type { GuestRoom, Inbox } from "../guest/shared";
@@ -8,7 +8,7 @@ export function Album({
   stories,
   partners,
 }: {
-  room: GuestRoom;
+  room: Pick<GuestRoom, "questions" | "tallies">;
   stories: Inbox["stories"];
   partners: readonly string[];
 }) {

@@ -5,7 +5,7 @@ export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   const settings = stripeSettings();
-  if (!settings) return new Response("Stripe test checkout is unavailable.", { status: 503 });
+  if (!settings) return new Response("Stripe checkout is unavailable.", { status: 503 });
 
   const signature = request.headers.get("stripe-signature");
   if (!signature) return new Response("Missing Stripe signature.", { status: 400 });
@@ -17,12 +17,12 @@ export async function POST(request: Request) {
     return new Response("Invalid Stripe signature.", { status: 400 });
   }
 
-  if (event.livemode || (event.type !== "checkout.session.completed" && event.type !== "checkout.session.async_payment_succeeded")) {
+  if (event.livemode !== settings.live || (event.type !== "checkout.session.completed" && event.type !== "checkout.session.async_payment_succeeded")) {
     return Response.json({ received: true });
   }
 
   try {
-    await fulfillStripeEvent(stripe, event.data.object.id);
+    await fulfillStripeEvent(stripe, event.data.object.id, settings.live);
     return Response.json({ received: true });
   } catch (error) {
     console.error("Guestpaper Stripe fulfillment failed.", event.id, error instanceof Error ? error.name : undefined);

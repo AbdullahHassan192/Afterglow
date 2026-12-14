@@ -15,5 +15,5 @@ export const metadata = {
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <html lang="en"><body>{children}{analyticsConfigured && <AnalyticsPreferences />}</body></html>;
+  return <html lang="en" data-scroll-behavior="smooth"><body>{children}{analyticsConfigured && <AnalyticsPreferences />}</body></html>;
 }

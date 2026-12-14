@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { EmailLinkProblem, SignIn, useHost } from "./auth";
 import { del, get } from "idb-keyval";
+import { rehearsalKey, type RehearsalLink } from "./rehearsal";
 import type { Draft } from "./wedding";
 import { db, listWeddings, retireData } from "./supabase";
 import { couple, dateLine, title } from "./wedding";
@@ -16,10 +17,19 @@ export default function Library() {
     return (
       <div className="library">
         <SignIn />
+        <ResumeRehearsal />
         <LocalDraft />
       </div>
     );
   return <Papers owner={host.id} key={host.id} email={host.email} />;
+}
+
+function ResumeRehearsal() {
+  const [active, setActive] = useState(false);
+  useEffect(() => {
+    void get<RehearsalLink>(rehearsalKey).then(link => setActive(!!link && Date.parse(link.expiresAt)>Date.now())).catch(() => {});
+  }, []);
+  return active ? <p><Link className="link" href="/studio/rehearsal">Resume your rehearsal</Link></p> : null;
 }
 
 function LocalDraft({ owner }: { owner?: string }) {
@@ -91,6 +101,12 @@ function Papers({ email, owner }: { email?: string; owner: string }) {
       {papers?.map((w) => {
         const room = Array.isArray(w.guest_rooms) ? w.guest_rooms[0] : w.guest_rooms;
         const pending = room?.guest_stories?.filter((s: { status: string }) => s.status === "pending").length ?? 0;
+        const stories = room?.guest_stories ?? [];
+        const photoCount = stories.filter((story: {photo_path?: string | null}) => story.photo_path !== null).length;
+        const capacity = room?.capacity ?? 5;
+        const full = room?.note_capacity
+          ? photoCount >= capacity && stories.length - photoCount >= room.note_capacity
+          : stories.length >= capacity;
         const path = "/studio/" + w.id;
         return (
           <article key={w.id} className="issue">
@@ -111,7 +127,7 @@ function Papers({ email, owner }: { email?: string; owner: string }) {
                   ? "Draft"
                   : !room.open
                     ? "Paused"
-                    : room.guest_stories?.length >= (room.capacity ?? 5)
+                    : full
                       ? "Submissions full"
                       : room.capacity === 200
                         ? "Live"

@@ -84,7 +84,8 @@ test("the paid line item needs the Wedding Edition product and one copy", async 
 
 afterEach(() => vi.unstubAllEnvs());
 
-test("the webhook verifies the raw request and the app rejects live keys", async () => {
+test("the webhook checks signatures and only accepts the configured payment mode", async () => {
+  vi.stubEnv("STRIPE_PAYMENT_MODE", "test");
   const secret = "whsec_guestpaper_test";
   vi.stubEnv("STRIPE_SECRET_KEY", "sk_live_guestpaper");
   vi.stubEnv("STRIPE_WEBHOOK_SECRET", secret);
@@ -99,4 +100,23 @@ test("the webhook verifies the raw request and the app rejects live keys", async
   });
   expect((await webhook(request(payload + " "))).status).toBe(400);
   expect((await webhook(request(payload))).status).toBe(200);
+});
+
+test("live checkout requires opt-in and HTTPS, and verifies the paid live session", async () => {
+  vi.stubEnv("STRIPE_PAYMENT_MODE", "live");
+  vi.stubEnv("STRIPE_SECRET_KEY", "sk_live_guestpaper");
+  vi.stubEnv("STRIPE_WEBHOOK_SECRET", "whsec_live_guestpaper");
+  vi.stubEnv("STRIPE_CHECKOUT_ORIGIN", order.return_origin);
+  expect(stripeSettings()).toBeNull();
+  vi.stubEnv("STRIPE_CHECKOUT_ORIGIN", "https://guestpaper.example");
+  expect(stripeSettings()).toMatchObject({live:true});
+  const session = { ...paidSession, livemode:true, id:"cs_live_guestpaper" };
+  const liveOrder = { ...order, session_id:session.id };
+  const rpc = vi.fn().mockResolvedValue({ error: null });
+  const db = {rpc} as unknown as Parameters<typeof fulfillCheckout>[0];
+  const listLineItems = vi.fn().mockResolvedValue({data:[line],has_more:false});
+  const stripe = {checkout:{sessions:{listLineItems}}} as unknown as Stripe;
+  expect(await fulfillCheckout(db,stripe,liveOrder,session,true)).toBe(true);
+  await expect(fulfillCheckout(db,stripe,liveOrder,{...session,livemode:false},true)).rejects.toThrow(/did not match/);
+  expect(rpc).toHaveBeenCalledTimes(1);
 });

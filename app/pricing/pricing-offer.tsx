@@ -3,12 +3,11 @@
 import Link from "next/link";
 import { track, useAnalyticsView } from "../analytics/browser";
 import { editionBenefits, editionPrice, weddingEdition } from "../checkout/offer";
-import { rehearsalLimit } from "../guest/shared";
 
 const visitor = { actor_role: "visitor", surface: "home", mode: "marketing", placement: "pricing" } as const;
 
-export default function PricingOffer() {
-  useAnalyticsView("edition_offer_viewed", { ...visitor, offer_code: weddingEdition.code, payment_mode: "test",
+export default function PricingOffer({paymentMode,testCheckout}:{paymentMode:"test"|"live";testCheckout:boolean}) {
+  useAnalyticsView("edition_offer_viewed", { ...visitor, offer_code: weddingEdition.code, payment_mode: paymentMode,
     amount_minor: weddingEdition.amount, currency: weddingEdition.currency }, "pricing");
 
   return (
@@ -18,8 +17,8 @@ export default function PricingOffer() {
           <h2>Rehearsal</h2>
           <p className="plan-price">Free</p>
           <ul>
-            <li>{rehearsalLimit} guest submissions across photos and messages</li>
-            <li>A rehearsal guest QR code and venue screen preview</li>
+            <li>Five guest photos and three notes. No account needed.</li>
+            <li>A guest QR code, projector and guest voting</li>
             <li>A customizable newspaper with a rehearsal watermark</li>
             <li>A ZIP of the photos saved in the rehearsal</li>
           </ul>
@@ -35,7 +34,7 @@ export default function PricingOffer() {
         </section>
       </div>
       <div className="pricing-note">
-        <p>Checkout is in Stripe test mode. Test payments simulate the full unlock without charging you.</p>
+        {testCheckout && <p>Stripe test checkout does not charge you.</p>}
         <Link className="link" href="/demo">Try the demo without an account</Link>
       </div>
     </>

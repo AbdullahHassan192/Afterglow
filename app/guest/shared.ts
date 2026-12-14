@@ -46,6 +46,7 @@ export type GuestRoom = {
   guest_slug?:string|null;
   slug_join_token?:string|null;
   capacity?: number;
+  note_capacity?: number;
   helper_token?: string | null;
   editor_token: string | null;
   expires_at: string | null;
@@ -96,6 +97,7 @@ export function moderationParams(room: string, edit: Moderation) {
 export type ScreenChange = { p_layout: ScreenLayout } | { p_paused: boolean } | {p_count:number} | {p_auto:boolean};
 export type Inbox = {
   capacity?: number;
+  noteCapacity?: number;
   readerToken: string;
   analytics?: { room_id: string; wedding_id?: string; mode: "qr_demo" | "live" | "rehearsal" };
   screen: ScreenSettings;
@@ -110,6 +112,8 @@ export type GuestAvailability = "open" | "paused" | "full";
 export type GuestPage = {
   game?:{partners:string[];questions:Pick<Question,"id"|"prompt">[]};
   autoApprove?:boolean;
+  notesOpen?:boolean;
+  opening?:string;
   names: string;
   publication: string;
   date: string;

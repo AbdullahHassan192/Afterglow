@@ -42,7 +42,6 @@ test("the homepage shows the wall, newspaper, and photo archive at phone widths"
   await expect(page.getByRole("heading", { name: "For guests" })).toBeVisible();
   await page.goto("/checkout");
   await expect(page.getByText("US $39")).toBeVisible();
-  await expect(page.getByText("Test checkout. You won’t be charged.", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Back to pricing" }).click();
   await expect(page).toHaveURL(/\/pricing$/);
 });

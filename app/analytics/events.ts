@@ -19,7 +19,7 @@ const status = choice("open", "paused", "full", "expired", "invalid", "unavailab
 const layout = choice("single", "broadsheet", "cinema", "album", "gallery");
 const guestSource = choice("table_card", "projector_qr", "copied_link", "reminder", "reader_cta", "demo", "unknown");
 const placement = choice("nav", "hero", "walkthrough", "examples", "pricing", "footer", "demo", "studio", "checkout", "guest", "receipt", "screen", "reader", "invite", "print");
-const offer = { placement, offer_code: choice("wedding-edition"), payment_mode: choice("test"), amount_minor: integer, currency: choice("usd") };
+const offer = { placement, offer_code: choice("wedding-edition"), payment_mode: choice("test","live"), amount_minor: integer, currency: choice("usd") };
 const error = choice("unavailable", "conflict", "invalid", "decode_failed", "export_failed", "network", "offline", "timeout", "paused", "full", "expired", "auth_wrong_browser", "auth_invalid", "rate_limited", "unknown");
 
 const context = {
@@ -85,10 +85,10 @@ const browserEvents = {
   publication_unavailable_viewed: { error_code: error },
   edition_offer_viewed: offer,
   edition_upgrade_clicked: offer,
-  checkout_redirected: { payment_mode: choice("test") },
-  checkout_returned: { return_kind: choice("returned", "cancelled"), payment_mode: choice("test") },
-  checkout_confirmation_pending_viewed: { payment_mode: choice("test") },
-  checkout_failed: { stage: choice("status", "start"), error_code: error, payment_mode: choice("test") },
+  checkout_redirected: { payment_mode: choice("test","live") },
+  checkout_returned: { return_kind: choice("returned", "cancelled"), payment_mode: choice("test","live") },
+  checkout_confirmation_pending_viewed: { payment_mode: choice("test","live") },
+  checkout_failed: { stage: choice("status", "start"), error_code: error, payment_mode: choice("test","live") },
   print_section_viewed: { edition_type: choice("full", "proof"), approved_count: integer },
   pdf_generation_requested: { edition_type: choice("full", "proof"), design: choice("classic", "garden", "modern", "rose", "postcard", "gazette", "night") },
   pdf_preview_ready: { edition_type: choice("full", "proof"), page_count: integer, duration_ms: integer },

@@ -19,7 +19,7 @@ export async function listWeddings() {
   const { data, error } = await db!
     .from("weddings")
     .select(
-      "id,partner_one,partner_two,wedding_date,publication,updated_at,cover_path,guest_rooms(open,capacity,guest_stories(status))",
+      "id,partner_one,partner_two,wedding_date,publication,updated_at,cover_path,guest_rooms(open,capacity,note_capacity,guest_stories(status,photo_path))",
     )
     .order("updated_at", { ascending: false });
   if (error) throw new Error("We couldn't load your weddings. Check your connection and try again.");

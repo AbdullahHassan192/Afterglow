@@ -3,14 +3,14 @@
 import { useState } from "react";
 import { db } from "./supabase";
 
-export function DownloadPhotos({ weddingId }: { weddingId: string }) {
+export function DownloadPhotos({ weddingId, editorToken }: { weddingId: string; editorToken?: string }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   async function download() {
     setBusy(true);
     setStatus("");
     try {
-      const token = (await db!.auth.getSession()).data.session?.access_token;
+      const token = editorToken ?? (await db!.auth.getSession()).data.session?.access_token;
       const result = await fetch("/api/photos", {
         method: "POST",
         headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
