@@ -92,7 +92,7 @@ export default function Purchase({ weddingId, result }: { weddingId: string; res
   if (host === undefined) return <p role="status">Checking your sign-in…</p>;
   if (!host) return <>
     <p>{db ? "Sign in as the wedding owner to continue." : "Checkout is unavailable until the studio is connected."}</p>
-    <Link className="btn" href={studio}>{db ? "Sign in to your wedding" : "Return to wedding"}</Link>
+    <Link className="btn" href={studio + "#screen"}>{db ? "Sign in to your wedding" : "Return to rehearsal"}</Link>
   </>;
   if (state === "paid") return <>
     <p role="status">Wedding Edition is ready. Your live guest link, screen and full PDF are available in the studio.</p>
@@ -101,7 +101,7 @@ export default function Purchase({ weddingId, result }: { weddingId: string; res
   </>;
   if (state === "unavailable") return <>
     <p>Checkout is currently unavailable.</p>
-    <Link className="btn" href={studio}>Return to wedding</Link>
+    <Link className="btn" href={studio + "#screen"}>Return to rehearsal</Link>
   </>;
 
   const confirming = returned || state === "pending";
@@ -118,6 +118,6 @@ export default function Purchase({ weddingId, result }: { weddingId: string; res
     {(error || confirming) && !checking && <button className="btn" type="button" disabled={starting} onClick={() => setAttempt(attempt + 1)}>
       Check again
     </button>}
-    <Link className="btn" href={studio}>Return to wedding</Link>
+    <Link className="btn" href={studio + "#screen"}>Return to rehearsal</Link>
   </>;
 }

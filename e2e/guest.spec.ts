@@ -19,12 +19,33 @@ test("the homepage shows the wall, newspaper, and photo archive at phone widths"
   await page.getByRole("button", { name: "Garden", exact: true }).click();
   await expect(cover).toHaveClass(/garden/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-  await expect(page.locator("#pricing")).not.toContainText(/test mode|test card|test checkout/i);
-  await page.getByText("Preview checkout").click();
+  const nav = page.getByRole("navigation", { name: "Explore Guestpaper" });
+  const pricingLink = await nav.getByRole("link", { name: "Pricing" }).boundingBox();
+  const accountLink = await page.getByRole("link", { name: "My weddings" }).boundingBox();
+  expect(accountLink!.x - (pricingLink!.x + pricingLink!.width)).toBeGreaterThanOrEqual(6);
+  await nav.getByRole("link", { name: "Demo", exact: true }).click();
+  await expect(page).toHaveURL(/\/demo$/);
+  await expect(page.getByRole("button", { name: "Try the live demo" })).toBeVisible();
+  await nav.getByRole("link", { name: "Sample editions" }).click();
+  await expect(page).toHaveURL(/\/examples$/);
+  await expect(page.getByRole("article")).toHaveCount(3);
+  await expect(page.getByRole("link", { name: "Open the sample PDF" })).toHaveCount(3);
+  await nav.getByRole("link", { name: "Pricing" }).click();
+  await expect(page).toHaveURL(/\/pricing$/);
+  await expect(page.getByText("USD once per wedding")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Start a rehearsal" })).toBeVisible();
+  await expect(page.locator('main a[href^="/checkout"]')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const footer = page.getByRole("navigation", { name: "Guestpaper information" });
+  await footer.getByRole("link", { name: "Privacy" }).click();
+  await expect(page.getByRole("heading", { name: "Retention and removal" })).toBeVisible();
+  await footer.getByRole("link", { name: "Help" }).click();
+  await expect(page.getByRole("heading", { name: "For guests" })).toBeVisible();
+  await page.goto("/checkout");
   await expect(page.getByText("US $39")).toBeVisible();
   await expect(page.getByText("Test checkout. You won’t be charged.", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Back to pricing" }).click();
-  await expect(page).toHaveURL(/#pricing$/);
+  await expect(page).toHaveURL(/\/pricing$/);
 });
 
 test("the live demo follows one photo from guest to venue screen to newspaper", async ({ page }) => {

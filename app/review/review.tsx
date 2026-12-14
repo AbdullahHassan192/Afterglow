@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Brand } from "../brand";
 import { track, useAnalyticsView } from "../analytics/browser";
 import { trackModeration } from "../analytics/moderation";
 import { StoryInbox } from "../guest/inbox";
@@ -40,7 +41,7 @@ export default function Review() {
   }
   return (
     <main className="helper-review">
-      <div className="logo">Guestpaper</div>
+      <header className="review-identity"><Brand /></header>
       <h1>Review guest photos and messages</h1>
       {expired ? (
         <p>This link is no longer active. Ask the couple for a new review link.</p>

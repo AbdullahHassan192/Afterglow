@@ -1,248 +1,70 @@
-"use client";
+﻿"use client";
 
-import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { track, useAnalyticsAllowed, useAnalyticsView } from "./analytics/browser";
-import { editionPrice, weddingEdition } from "./checkout/offer";
+import { track, useAnalyticsView } from "./analytics/browser";
+import { editionPrice } from "./checkout/offer";
+import DemoLauncher from "./demo/launcher";
+import { liveDemoSample, liveDemoWedding } from "./demo/sample";
 import { imagePath } from "./editions";
-import "./home.css";
-import {
-  LiveDemo, SampleWall, liveDemoPaper, liveDemoSample, liveDemoWedding, startLiveDemo,
-} from "./home-live-demo";
+import { SampleWall } from "./home-live-demo";
 import { SampleNewspaper } from "./home-newspaper";
+import { SampleActions } from "./sample-actions";
+import { SiteFooter, SiteHeader } from "./site-chrome";
+import "./home.css";
 import "./guest/invite.css";
 
-const DemoInvite = dynamic(() => import("./guest/demo-invite"), {
-  loading: () => <p role="status" className="demo-loading">Loading the QR demo…</p>,
-});
-const Keepsake = dynamic(() => import("./keepsake/preview"), {
-  ssr: false,
-  loading: () => <button className="btn live-primary" disabled>Loading newspaper editor…</button>,
-});
-const questions = [
-  [
-    "Do guests need an account?",
-    "No. They scan a QR code or open your link in a browser. They can add a caption or a message with their photo.",
-  ],
-  [
-    "Who can see the photos?",
-    "Only the couple and their chosen reviewer see submissions before approval. Approved photos can appear on the venue screen and in the online newspaper. Standalone messages are included only in the printed newspaper when approved.",
-  ],
-  [
-    "Can a friend review stories?",
-    "You can give a friend a private review link to edit and approve stories. You control the layout and can revoke access at any time. A projector is optional.",
-  ],
-  [
-    "What if the Wi-Fi drops?",
-    "Guests can keep working on their photo in the open tab. If a send fails, reconnect and retry from the same browser. An open screen keeps its last edition while it reconnects.",
-  ],
-  [
-    "Can we collect stories the next day?",
-    "Yes. Keep the guest link open or reopen it later. Each submission counts, even if the same guest sends several stories. Rehearsals allow up to five submissions.",
-  ],
-  [
-    "How long are photos kept?",
-    "Sample rooms expire after 24 hours. Saved rehearsals stay in your account until you reset or delete them. To remove a submitted photo, ask the couple to archive and delete the story. Copies already downloaded stay with their recipients.",
-  ],
-  [
-    "Do you send printed copies?",
-    "You download an A4 PDF to print at home or take to a print shop. Printing and delivery are separate.",
-  ],
-];
-type Panel =
-  | { kind: "live"; attempt: ReturnType<typeof startLiveDemo> }
-  | { kind: "qr" };
+const visitor = { actor_role: "visitor", surface: "home", mode: "marketing" } as const;
 
 export default function Home() {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [panel, setPanel] = useState<Panel>();
-  const home = { actor_role: "visitor", surface: "home", mode: "marketing" } as const;
-  const pricing = useRef<HTMLElement>(null);
-  const measurementAllowed = useAnalyticsAllowed();
-  useAnalyticsView("home_viewed", home, "home");
-  useEffect(() => {
-    if (!measurementAllowed || !pricing.current) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const observer = new IntersectionObserver(([entry]) => {
-      clearTimeout(timer);
-      if (!entry.isIntersecting) return;
-      timer = setTimeout(() => {
-        if (document.hidden) return;
-        track("edition_offer_viewed", { actor_role: "visitor", surface: "home", mode: "marketing", placement: "pricing",
-          offer_code: weddingEdition.code, payment_mode: "test", amount_minor: weddingEdition.amount, currency: weddingEdition.currency }, { once: "pricing" });
-      }, 1000);
-    }, { threshold: 0.15 });
-    observer.observe(pricing.current);
-    return () => { observer.disconnect(); clearTimeout(timer); };
-  }, [measurementAllowed]);
-  useLayoutEffect(() => {
-    if (panel && dialog.current && !dialog.current.open) {
-      dialog.current.showModal();
-      dialog.current.scrollTop = 0;
-    }
-  }, [panel]);
-
-  function homeAction(cta: "solo_demo" | "qr_demo" | "create_wedding" | "sign_in" | "price", placement: "nav" | "hero" | "examples" | "walkthrough" | "pricing" | "footer" | "demo") {
-    track("home_cta_clicked", { ...home, cta, placement });
-  }
-  function openLiveDemo(placement: "nav" | "hero") {
-    homeAction("solo_demo", placement);
-    setPanel({ kind: "live", attempt: startLiveDemo() });
-  }
-
-  function openQrDemo() {
-    homeAction("qr_demo", "hero");
-    setPanel({ kind: "qr" });
-  }
-
-  function openSamplePaper(placement: "demo" | "examples") {
-    track("sample_pdf_opened", { ...home, placement, sample_id: liveDemoSample });
-  }
+  useAnalyticsView("home_viewed", visitor, "home");
 
   return (
-    <main className="shell landing">
-      <header className="nav flex items-center justify-between">
-        <div className="logo">Guestpaper</div>
-        <nav className="flex items-center">
-          <button className="desktop-nav" onClick={() => openLiveDemo("nav")}>
-            Demo
-          </button>
-          <a className="desktop-nav" href="#pricing">
-            Pricing
-          </a>
-          <Link href="/studio" onClick={() => homeAction("sign_in", "nav")}>My weddings</Link>
-          <Link className="btn" href="/studio/new" onClick={() => homeAction("create_wedding", "nav")}>
-            Create a wedding
-          </Link>
-        </nav>
-      </header>
-      <section className="live-hero">
-        <div className="live-intro">
-          <h1><span>A live photo wall.</span>{" "}<span>A newspaper to keep.</span></h1>
-          <p className="live-summary">
-            Guests scan a QR code to share photos or leave a note. Show your favorite photos at the reception and put them
-            in a print-ready wedding newspaper you can customize. Download the full guest photo album too.
-          </p>
-          <div className="live-actions">
-            <button className="btn live-primary" onClick={() => openLiveDemo("hero")}>
-              Try the live demo
-            </button>
-            <a
-              className="link"
-              href="#samples"
-              onClick={() => track("sample_issue_opened", { ...home, placement: "hero", sample_id: liveDemoSample })}
-            >
-              See a sample newspaper
-            </a>
+    <div className="shell site-shell">
+      <SiteHeader onAction={(cta) => track("home_cta_clicked", { ...visitor, cta, placement: "nav" })} />
+      <main>
+        <section className="live-hero">
+          <div className="live-intro">
+            <h1><span>A live photo wall.</span>{" "}<span>A newspaper to keep.</span></h1>
+            <p className="live-summary">
+              Guests scan a QR code to share photos or leave a note. Show your favorite photos at the reception and put them
+              in a print-ready wedding newspaper you can customize. Download the full guest photo album too.
+            </p>
+            <DemoLauncher homepage />
           </div>
-          <button className="link live-qr" onClick={openQrDemo}>Try on two devices</button>
-        </div>
-        <SampleWall />
-      </section>
-      <section className="morning" id="samples" aria-labelledby="sample-title" tabIndex={-1}>
-        <SampleNewspaper wedding={liveDemoWedding} />
-        <div>
-          <h2 id="sample-title">Your wedding newspaper, ready to make your own.</h2>
-          <p>Choose a cover, collect guest messages and add your own <em>Who’s more likely to…?</em> game. Try it on a sample wedding and download the finished A4 proof.</p>
-          <div className="live-actions">
-            <Keepsake sample={liveDemoSample} trigger="Make a sample newspaper" />
-            <a className="link" href={liveDemoPaper} target="_blank" rel="noreferrer" onClick={() => openSamplePaper("examples")}>Open the sample PDF</a>
-          </div>
-          <h3>The full photo album too</h3>
-          <p>
-            Download a ZIP of all the photos still saved for your wedding, including ones that never went on screen
-            or into print.
-          </p>
-          <div className="sample-album" aria-label="Sample wedding photos" role="group">
-            {liveDemoWedding.stories.map((story) => (
-              <Image key={story.photo} src={imagePath(story.photo)} alt={story.headline} width={112} height={76} unoptimized />
-            ))}
-          </div>
-        </div>
-      </section>
-      <section ref={pricing} id="pricing" className="plans">
-        <div>
-          <h2>
-            One wedding.
-            <br />
-            One price.
-          </h2>
-          <p>Guests always take part for free.</p>
-        </div>
-        <div>
-          <h3>Rehearsal</h3>
-          <strong>Free</strong>
-          <ul>
-            <li>Custom wedding newspaper</li>
-            <li>Up to 5 guest submissions</li>
-            <li>Live photo wall and customizable newspaper</li>
-            <li>Rehearsal QR card, venue screen and PDF proof</li>
-          </ul>
-          <Link className="btn" href="/studio/new" onClick={() => homeAction("create_wedding", "pricing")}>
-            Start a rehearsal
-          </Link>
-        </div>
-        <div>
-          <h3>Wedding Edition</h3>
-          <strong>
-            {editionPrice} <small>USD once</small>
-          </strong>
-          <ul>
-            <li>Up to 200 submissions</li>
-            <li>Guest QR and printable table cards</li>
-            <li>Live venue display and online reader</li>
-            <li>Print-ready A4 newspaper and full photo archive</li>
-          </ul>
-          <Link className="link" href="/checkout" onClick={() => homeAction("price", "pricing")}>
-            Preview checkout
-          </Link>
-        </div>
-      </section>
-      <section className="answers" id="questions">
-        <h2>Good to know</h2>
-        <div>
-          {questions.map(([q, a]) => (
-            <details key={q}>
-              <summary>{q}</summary>
-              <p>{a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-      <footer className="home-footer">
-        <div className="logo">Guestpaper</div>
-        <Link className="btn red" href="/studio/new" onClick={() => homeAction("create_wedding", "footer")}>
-          Create a wedding
-        </Link>
-      </footer>
-      <dialog
-        ref={dialog}
-        aria-label="Try a sample wedding"
-        className={panel?.kind === "live" ? "live-dialog" : undefined}
-        onClose={(event) => {
-          if (event.target === event.currentTarget) setPanel(undefined);
-        }}
-        onClick={(event) => {
-          if (event.target === event.currentTarget) event.currentTarget.close();
-        }}
-      >
-        {panel && (
-          <div className="panel">
-            <div className="sample-bar">
-              <strong>{liveDemoWedding.couple}</strong>
-              <button className="close" aria-label="Close" onClick={() => dialog.current?.close()}>
-                ×
-              </button>
+          <SampleWall />
+        </section>
+        <section className="morning" id="samples" aria-labelledby="sample-title" tabIndex={-1}>
+          <SampleNewspaper wedding={liveDemoWedding} />
+          <div>
+            <h2 id="sample-title">Your wedding newspaper, ready to make your own.</h2>
+            <p>Choose a cover, collect guest messages and add your own <em>Who’s more likely to…?</em> game. Try it on a sample wedding and download the finished A4 proof.</p>
+            <SampleActions sample={liveDemoSample} />
+            <h3>The full photo album too</h3>
+            <p>Download a ZIP of all the photos still saved for your wedding, including ones that never went on screen or into print.</p>
+            <div className="sample-album" aria-label="Sample wedding photos" role="group">
+              {liveDemoWedding.stories.map((story) => (
+                <Image key={story.photo} src={imagePath(story.photo)} alt={story.headline} width={112} height={76} unoptimized />
+              ))}
             </div>
-            {panel.kind === "live" && (
-              <LiveDemo attempt={panel.attempt} onOpenPaper={() => openSamplePaper("demo")} />
-            )}
-            {panel.kind === "qr" && <DemoInvite sample={liveDemoSample} />}
           </div>
-        )}
-      </dialog>
-    </main>
+        </section>
+        <section className="home-offer" id="pricing" aria-labelledby="home-offer-heading">
+          <div>
+            <h2 id="home-offer-heading">Rehearse free. Go live for {editionPrice}.</h2>
+            <p>One payment per wedding for the live guest QR, venue screen, and full newspaper PDF.</p>
+          </div>
+          <div className="site-actions">
+            <Link className="btn live-primary" href="/studio/new" onClick={() => {
+              track("home_cta_clicked", { ...visitor, cta: "create_wedding", placement: "pricing" });
+            }}>Start a rehearsal</Link>
+            <Link className="link" href="/pricing" onClick={() => {
+              track("home_cta_clicked", { ...visitor, cta: "price", placement: "pricing" });
+            }}>See what’s included</Link>
+          </div>
+        </section>
+      </main>
+      <SiteFooter />
+    </div>
   );
 }

@@ -13,9 +13,6 @@
   font-size: clamp(37px, 7vw, 67px);
   margin: 0.65em 0 0.3em;
 }
-.publication-brand {
-  font: 400 30px/1 var(--mast);
-}
 .edition-masthead {
   min-width: 0;
 }

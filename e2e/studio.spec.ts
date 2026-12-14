@@ -156,6 +156,7 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
   await expect(page).toHaveURL(/\/studio\/[^/]+#invite$/);
   await expect(page.getByRole("heading", { name: "Try a story with a friend" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Create rehearsal link" })).toBeEnabled();
+  await expect(page.getByRole("link", { name: "Go live for $39" })).toHaveCount(0);
   await page.getByRole("button", { name: "Wedding details", exact: true }).click();
   await expect(page.getByText("Wedding saved to your account.", { exact: true })).toBeVisible();
   expect(saved?.publication).toBe("The Garden Post");
@@ -170,6 +171,9 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
   const guestLink = new URL("/join/" + rehearsalToken, page.url());
   if (await page.getByText("Usage analytics", { exact: true }).count()) guestLink.searchParams.set("via", "copied_link");
   await expect(page.getByLabel("Guest link", { exact: true })).toHaveValue(guestLink.href);
+  await expect(page.getByRole("link", { name: "Go live for $39" })).toHaveCount(0);
+  await page.getByText("Customize table card").click();
+  await expect(page.locator(".print-card .printed-brand")).toHaveText("Guestpaper");
   await page.setViewportSize({ width: 1536, height: 776 });
   if(process.env.TEST_SCREENSHOT){
     await page.screenshot({path:"../invites.jpg"});
@@ -193,6 +197,15 @@ test("verify, retry an upload, preview a guest cover, edit, reopen and sign out"
   await expect(page.getByText("Photo taken off screen.")).toBeVisible();
   await page.getByRole("button",{name:"Venue screen"}).click();
   await expect(page.getByRole("link", { name: "Open venue screen" })).toHaveAttribute("href", "/screen/" + readerToken);
+  await expect(page.locator('iframe[title="Rehearsal venue preview"]')).toHaveAttribute("src", "/screen/" + readerToken);
+  const goLive = page.getByRole("link", { name: "Go live for $39" });
+  const weddingId = new URL(page.url()).pathname.split("/").at(-1);
+  await expect(goLive).toHaveAttribute("href", `/checkout?wedding=${weddingId}`);
+  await context.route("**/api/checkout", (route) => route.fulfill({ json: { state: "ready" } }));
+  await goLive.click();
+  await expect(page.getByRole("button", { name: /Continue to Stripe/ })).toBeVisible();
+  await page.getByRole("link", { name: "Return to rehearsal" }).click();
+  await expect(page).toHaveURL(/#screen$/);
   await page.getByRole("radio", { name: "Single story" }).check();
   await page.getByRole("button", { name: "Pause rotation" }).click();
   await expect(page.getByRole("button", { name: "Resume rotation" })).toBeVisible();

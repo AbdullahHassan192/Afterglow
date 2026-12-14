@@ -5,12 +5,9 @@ import dynamic from "next/dynamic";
 import { useLayoutEffect, useRef, useState } from "react";
 import { track, useAnalyticsView } from "./analytics/browser";
 import { imagePath, type Story } from "./editions";
-import { newId, sampleEdition } from "./guest/shared";
+import { newId } from "./guest/shared";
 import { SampleNewspaper, type SampleSubmission } from "./home-newspaper";
-
-export const liveDemoSample = "lahore";
-export const liveDemoWedding = sampleEdition(liveDemoSample);
-export const liveDemoPaper = "/api/sample/" + liveDemoSample;
+import { liveDemoPaper, liveDemoSample, liveDemoWedding } from "./demo/sample";
 
 const [opening, dance, courtyard, dessert] = liveDemoWedding.stories;
 const samplePhotos = [dance, courtyard];

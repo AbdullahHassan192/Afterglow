@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Brand } from "../brand";
 import QRCode from "qrcode";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { track, useAnalyticsAllowed, useAnalyticsView } from "../analytics/browser";
@@ -15,9 +16,7 @@ export function PaperNotice({ unavailable = false, screen = false }: { unavailab
     error_code: unavailable ? "unavailable" : "expired" }, "publication-unavailable");
   return (
     <main className="publication-notice">
-      <Link href="/" className="publication-brand">
-        Guestpaper
-      </Link>
+      <Brand />
       <h1>
         {unavailable ? "The newspaper is temporarily unavailable" : "This newspaper link is no longer active"}
       </h1>
@@ -252,9 +251,8 @@ export function Reader({
       )}
       </>}
       <footer className="edition-footer">
-        <Link className="publication-brand" href="/">
-          Guestpaper
-        </Link>
+        <Brand />
+        {example && <Link className="link" href="/examples">All sample editions</Link>}
         <a className="link" href="#top">
           Back to top
         </a>

@@ -8,7 +8,6 @@ import { downloadCover, loadType, paintCover } from "../cover";
 import { track, useAnalyticsView } from "../analytics/browser";
 import type { AnalyticsContext } from "../analytics/events";
 import { newId } from "../guest/shared";
-import { editionPrice, weddingEdition } from "../checkout/offer";
 
 import { EmailLinkProblem, SignIn, useHost } from "./auth";
 import { Conflict, readPhoto, readWedding, saveWedding } from "./supabase";
@@ -295,12 +294,6 @@ function Workspace({
               {draft.access_level === "paid" ? "Wedding Edition" : "Rehearsal"} · {dateLine(draft.wedding_date)}
             </p>
           </div>
-          {draft.access_level !== "paid" && (
-            <Link className="link" href={"/checkout?wedding=" + draft.id} onClick={() => track("edition_upgrade_clicked", { ...analytics,
-              placement: "studio", offer_code: weddingEdition.code, payment_mode: "test", amount_minor: weddingEdition.amount, currency: weddingEdition.currency })}>
-              Go live for {editionPrice}
-            </Link>
-          )}
           <nav aria-label="Wedding tools">
             {Object.entries(tabs).map(([key, label]) => (
               <button key={key} aria-pressed={tab === key} onClick={() => navigate(key)}>

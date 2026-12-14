@@ -4,6 +4,7 @@ import "@fontsource-variable/instrument-sans";
 import "@fontsource/unifrakturmaguntia/latin-400.css";
 import "@fontsource/noto-sans-arabic/arabic-400.css";
 import "./globals.css";
+import "./site.css";
 import AnalyticsPreferences from "./analytics/preferences";
 import { analyticsConfigured } from "./analytics/events";
 

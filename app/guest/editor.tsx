@@ -4,6 +4,7 @@ import {words,languageLabels,type Language} from "./languages";
 import {adjustPhoto,fitCombinedUpload} from "./photo-adjustment";
 import Image from "next/image";
 import Link from "next/link";
+import { Brand } from "../brand";
 import { del, get, set, setMany } from "idb-keyval";
 import { useEffect, useRef, useState } from "react";
 import { downloadCover, loadType, paintCover } from "../cover";
@@ -405,7 +406,7 @@ export default function GuestEditor({
   return (
     <div ref={top} lang={language} dir={language==="ur"?"rtl":"ltr"} className="guest-shell">
       <header className="guest-top">
-        <Link href="/" className="guest-logo">Guestpaper</Link>
+        <Brand />
         <span>{sample ? "Sample wedding" : wedding.live ? "Wedding Edition" : "Rehearsal"}</span>
       </header>
       <section className="guest-heading">
@@ -690,6 +691,10 @@ export default function GuestEditor({
           </button>
         </details>
       )}
+      <footer className="guest-page-links">
+        <Link className="link" href="/privacy">Privacy</Link>
+        <Link className="link" href="/help">Help</Link>
+      </footer>
     </div>
   );
 }

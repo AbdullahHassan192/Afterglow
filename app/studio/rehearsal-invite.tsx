@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
-import { editionPrice, weddingEdition } from "../checkout/offer";
+import { editionBenefits, editionPrice, weddingEdition } from "../checkout/offer";
 import { track, useAnalyticsView } from "../analytics/browser";
 import { trackModeration } from "../analytics/moderation";
 import { withGuestSource, type AnalyticsContext, type EventProperties } from "../analytics/events";
@@ -251,6 +251,7 @@ export default function RehearsalInvite({
                   names={names}
                   analytics={analytics}
                 />
+                {!live && <button className="btn" type="button" onClick={() => navigate("screen")}>Check the venue screen</button>}
                 {collection}
                 <details className="manage-links">
                   <summary>Replace links{!live && " or reset rehearsal"}</summary>
@@ -291,12 +292,8 @@ export default function RehearsalInvite({
                       path={withGuestSource(join, "copied_link")}
                       prefix={
                         live
-                          ? "Help write the wedding newspaper for " +
-                            names +
-                            "! Share a photo and the story behind it. "
-                          : "Help us try the wedding newspaper for " +
-                            names +
-                            "! Add a photo and a headline here. "
+                          ? "Share a photo or leave a message for " + names + ". "
+                          : "Help us rehearse for " + names + " by sharing a photo or a message. "
                       }
                       label="Copy invitation"
                       analytics={analytics} action="copy_invite"
@@ -324,14 +321,15 @@ export default function RehearsalInvite({
           {tab === "screen" && (
             <>
               <div>
-                <h2>Check the venue screen</h2>
+                <h2>{live ? "Check the venue screen" : "Preview your rehearsal screen"}</h2>
                 <p>
-                  Open the screen on the venue computer, then choose full screen. Layout changes here update it
-                  automatically.
+                  {live ? "Open the screen on the venue computer, then choose full screen. Layout changes here update it automatically."
+                    : "Scan your rehearsal QR in the preview or open the venue screen at full size. Try approving a photo to see it appear."}
                 </p>
                 <div className="venue-monitor">
-                  <iframe title="Live venue preview" src={screen} />
+                  <iframe title={live ? "Live venue preview" : "Rehearsal venue preview"} src={screen} />
                 </div>
+                {!live && <GoLiveOffer weddingId={weddingId} analytics={analytics} />}
               </div>
               <aside>
                 <ScreenControls inbox={data.inbox} update={updateScreen} />
@@ -397,19 +395,25 @@ export default function RehearsalInvite({
             {room && <CopyLink path={reader} label="Copy newspaper link" analytics={analytics} action="copy_reader" />}
             <DownloadPhotos weddingId={weddingId}/>
             <p className="sync">Includes stored photos from this wedding, including private submissions. Where available, the archive uses the uncropped photo.</p>
-            {!live && (
-              <>
-                <h3>Wedding Edition</h3>
-                <p>{editionPrice} once for 200 submissions, live links and the full PDF.</p>
-                <Link className="btn" href={"/checkout?wedding=" + weddingId} onClick={() => track("edition_upgrade_clicked", { ...analytics, surface: "print",
-                  placement: "print", offer_code: weddingEdition.code, payment_mode: "test", amount_minor: weddingEdition.amount, currency: weddingEdition.currency })}>
-                  Go live for {editionPrice}
-                </Link>
-              </>
-            )}
           </aside>
         </div>
       )}
+    </section>
+  );
+}
+
+function GoLiveOffer({ weddingId, analytics }: { weddingId: string; analytics: AnalyticsContext }) {
+  const offer = { ...analytics, surface: "screen", placement: "screen", offer_code: weddingEdition.code,
+    payment_mode: "test", amount_minor: weddingEdition.amount, currency: weddingEdition.currency } as const;
+  useAnalyticsView("edition_offer_viewed", offer, weddingId + ":screen");
+
+  return (
+    <section className="go-live-offer" aria-labelledby="go-live-title">
+      <h3 id="go-live-title">Go live with the Wedding Edition</h3>
+      <p><strong>{editionPrice} USD</strong> once per wedding.</p>
+      <ul>{editionBenefits.map((benefit) => <li key={benefit}>{benefit}</li>)}</ul>
+      <Link className="btn live-primary" href={`/checkout?wedding=${weddingId}`}
+        onClick={() => track("edition_upgrade_clicked", offer)}>Go live for {editionPrice}</Link>
     </section>
   );
 }

@@ -44,13 +44,15 @@ Set the server-only `OPENAI_API_KEY` and optionally `OPENAI_HEADLINE_MODEL` to e
 
 ## Guest privacy and storage
 
+The public [Privacy page](http://localhost:3000/privacy) covers upload visibility, retention, and removal. [Help](http://localhost:3000/help) explains the guest and host workflows.
+
 Guests need no account. After sending a photo, guests can choose **Save a keepsake** to download a private image. The current draft and up to five sent photos are kept in IndexedDB on the guest device. Use **Photos on this device** to clear them on shared devices. Reopening a guest link in the same browser restores the draft. A lost send response locks that version for an idempotent retry. The original guest cover stays local even after editorial changes.
 
 The browser re-encodes photos to discard metadata. The upload handler validates size and format and re-encodes again. The server checks publication status for each reader photo. Approved content is visible to anyone with the link. Signed inbox image URLs can last five minutes after access changes. Saved events remain until the owner deletes them. Event deletion invalidates access and queues stored photos for removal. Failed storage removals retry on subsequent cleanup requests. Monitor `retired_photos` and schedule retries before public launch. Previously downloaded files cannot be revoked.
 
 ## Stripe test checkout
 
-The Wedding Edition costs US $39 once per wedding. From a saved wedding, choose **Go live for $39**. Stripe hosts the card form. Guestpaper creates the product and price as part of Checkout, so you can skip the Stripe product catalog. The integration uses test keys and test cards.
+The Wedding Edition costs US $39 once per wedding. Create a free rehearsal from a saved wedding and check the QR under **Invitations**. Then open **Venue screen**, check the preview, and choose **Go live for $39** beneath it. Stripe hosts the card form. Guestpaper creates the product and price as part of Checkout, so you can skip the Stripe product catalog. The integration uses test keys and test cards.
 
 Stripe sends a signed webhook after payment. Guestpaper also checks with Stripe when the host returns. The server verifies the paid session, its line item and the saved order before it opens the live room. Retrying checkout reuses the open session. Repeated confirmations use the same order. Activation opens new guest, reader and venue screen links, allows 200 submissions and unlocks the full A4 PDF. The saved wedding opening carries over. Rehearsal stories stay in the archive until the owner deletes the wedding.
 
@@ -82,7 +84,7 @@ For a local test without a Stripe account, run `stripe sandbox create --email YO
 ### Verify a test purchase
 
 1. Sign in, save a wedding, and create a rehearsal link. Open **Print & share** and check that the PDF has a rehearsal watermark.
-2. Choose **Go live for $39** and **Continue to Stripe**. Use the back link in Stripe Checkout. Check that the draft and rehearsal are still available. Open checkout again.
+2. Open the rehearsal **Venue screen** and choose **Go live for $39**, then **Continue to Stripe**. Use the back link in Stripe Checkout. Check that the draft and rehearsal are still available. Open checkout again.
 3. Use `4242 4242 4242 4242`, any future expiry, any three-digit security code, and `90210` if Stripe asks for a postal code. Use `4000 0000 0000 0002` to try a declined card. [Stripe test cards](https://docs.stripe.com/testing#cards)
 4. After a successful test, open **Invitations** and check that the guest address is new and the studio shows 200 submissions available. Open the live venue screen and download the full PDF. The old rehearsal link should be closed. Refresh the studio and check that the same live links are still available.
 5. On the hosted test deployment, check for a successful delivery in Workbench. Resend the same event and check that the live links stay the same.

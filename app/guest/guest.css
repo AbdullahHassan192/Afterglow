@@ -9,14 +9,18 @@
   justify-content: space-between;
   gap: 16px;
 }
-.guest-top span {
+.guest-top > span {
   color: #565b59;
   font-size: 14px;
 }
-.guest-logo {
-  font: 34px/1 var(--mast);
-  letter-spacing: -0.045em;
+.guest-page-links {
+  max-width: 560px;
+  margin: 18px auto 0;
+  display: flex;
+  gap: 18px;
+  font-size: 14px;
 }
+.guest-page-links a { display: inline-flex; align-items: center; min-height: 44px; }
 .guest-heading {
   text-align: center;
   border-block: 1px solid #1e1c1840;

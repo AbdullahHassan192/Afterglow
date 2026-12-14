@@ -4,6 +4,8 @@
   --ink: #1e1c18;
   --paper: #faf8f1;
   --red: #ac2c27;
+  --reception: #302334;
+  --reception-accent: #e9c88e;
   --serif: "Newsreader Variable", Georgia, "Noto Sans Arabic", serif;
   --mast: UnifrakturMaguntia, var(--serif);
 }
@@ -16,7 +18,6 @@ button:hover, a:hover, .upload:hover { color: var(--red); }
 .shell { max-width: 1520px; margin: auto; padding: 0 4.7%; container-type: inline-size; }
 .nav { height: clamp(82px,8cqw,115px); border-bottom: 1px solid; position:relative; }
 .nav::after { content:""; height:1px; background:var(--ink); position:absolute; bottom:-5px; width:100%; }
-.logo { font: 4.3cqw/1 var(--mast); letter-spacing: -.045em; }
 .nav nav { gap: 3.6cqw; font-weight: 550; font-size: clamp(15px,1.45cqw,20px); }
 .btn { display:inline-flex; justify-content:center; align-items:center; gap: 1em; color:var(--paper); background:var(--ink); font-size:clamp(16px,1.56cqw,21px); padding:.95em 1.4em; border-radius:3px; font-weight:600; line-height:1.25; }
 .btn span { font:1.25em/1 Arial; }
@@ -32,7 +33,6 @@ dialog::backdrop {background:#18120ab0;backdrop-filter:blur(4px)}
 .panel {position:relative}
 .close {position:absolute;top:7px;right:8px;line-height:1;font-size:30px;width:44px;height:44px;background:var(--paper);border-radius:50%;z-index:1}
 .details {padding:clamp(26px,5vw,50px)}
-.details .logo {font-size:34px}
 .panel h2 {font:560 42px/1 var(--serif);letter-spacing:-.045em}
 .details h2 {margin-top:30px}
 .details p {font-size:18px;margin:20px 0 30px}
@@ -55,7 +55,6 @@ dialog::backdrop {background:#18120ab0;backdrop-filter:blur(4px)}
 }
 @media(max-width:760px){
  .nav {height:70px}
- .logo {font-size:clamp(27px,7.5cqw,42px)}
  .nav button:not(.btn) {display:none}
  .nav .btn {font-size:14px;gap:.6em;padding:.85em 1em}
  h1 {font-size:clamp(38px,14.45cqw,83px)}
@@ -71,7 +70,6 @@ dialog::backdrop {background:#18120ab0;backdrop-filter:blur(4px)}
  .nav nav {gap:10px;font-size:13px}
  .nav .btn {font-size:13px;padding:0 10px;min-height:44px}
  .nav .btn span {display:none}
- .nav .logo {font-size:clamp(23px,7vw,31px)}
 }
 @media(max-width:355px){.nav .btn {padding:0 6px;font-size:12px}.nav nav{font-size:12px;gap:6px}}
 button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible {outline:2px solid var(--red);outline-offset:2px}

@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { Brand } from "../brand";
 import { isUUID } from "../guest/shared";
-import { editionPrice } from "./offer";
+import { editionBenefits, editionPrice } from "./offer";
 import Purchase from "./purchase";
 import "./order.css";
 
@@ -10,27 +11,21 @@ export default async function Checkout({ searchParams }: { searchParams: Promise
   const { wedding, result } = await searchParams;
   return (
     <main className="order">
-      <Link className="logo" href="/">
-        Guestpaper
-      </Link>
+      <Brand className="order-brand" />
       <div className="order-sheet">
         <h1>Wedding Edition</h1>
-        <p>One wedding, up to 200 guest submissions. Everyone can make a front page for free.</p>
-        <ul>
-          <li>A new guest link and printable QR cards</li>
-          <li>A live venue screen and private newspaper link</li>
-          <li>A downloadable A4 PDF without rehearsal labels</li>
-        </ul>
-        <p>Your rehearsal stories stay in the rehearsal.</p>
+        <p>One payment for your wedding. Guests take part for free.</p>
+        <ul>{editionBenefits.map((benefit) => <li key={benefit}>{benefit}</li>)}</ul>
+        <p>Your rehearsal submissions stay in the rehearsal archive. Share the new QR code with your wedding guests.</p>
         <div>
           <strong>One-time total</strong>
           <strong>US {editionPrice}</strong>
         </div>
         <p>Test checkout. You won’t be charged.</p>
         {isUUID(wedding) ? <Purchase key={wedding} weddingId={wedding} result={result} /> : <>
-          <p>Open checkout from a wedding you saved in the studio.</p>
-          <Link href="/studio/new" className="btn red">Create a wedding</Link>
-          <Link href="/#pricing" className="btn">Back to pricing</Link>
+          <p>Start with a free rehearsal. Open checkout from your wedding’s venue preview when you’re ready to go live.</p>
+          <Link href="/studio/new" className="btn red">Start a rehearsal</Link>
+          <Link href="/pricing" className="btn">Back to pricing</Link>
         </>}
       </div>
     </main>

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Brand } from "../../brand";
 import { guestEntrySource } from "../../analytics/events";
 import { loadGuestPage } from "../../guest/server";
 import GuestEditor from "../../guest/editor";
@@ -29,7 +29,7 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
 function GuestNotice({ heading, copy, unavailable = false }: { heading: string; copy: string; unavailable?: boolean }) {
   return <main className="guest-shell">
     <GuestUnavailableEvent unavailable={unavailable} />
-    <Link href="/" className="guest-logo">Guestpaper</Link>
+    <Brand />
     <section className="guest-heading">
       <h1>{heading}</h1>
       <p>{copy}</p>

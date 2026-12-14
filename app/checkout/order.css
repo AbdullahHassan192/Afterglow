@@ -3,11 +3,10 @@
   margin: 5vh auto;
   container-type: inline-size;
 }
-.order .logo {
-  display: block;
-  font-size: 44px;
-  text-align: center;
-  margin-bottom: 30px;
+.order-brand {
+  display: flex;
+  width: fit-content;
+  margin: 0 auto 25px;
 }
 .order-sheet {
   background: var(--paper);

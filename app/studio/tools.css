@@ -33,6 +33,18 @@
   align-content: center;
   cursor: pointer;
 }
+.print-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 4px;
+}
+.print-card .printed-brand { color: inherit; font-size: 13px; }
+.print-card .printed-brand img { width: 1.12em; height: 1.12em; }
+.print-card-header strong { font-size: 11px; }
 @media screen {
   .stationery-design[open] + .print-card {
     display: grid;

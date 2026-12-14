@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
+import { PrintedBrand } from "../brand";
 import { track, useAnalyticsView } from "../analytics/browser";
 import { withGuestSource, type AnalyticsContext } from "../analytics/events";
 import { joinPath } from "./shared";
@@ -22,8 +23,8 @@ export function InviteCard({
   mode: "Demo" | "Rehearsal" | "Wedding Edition";
 }) {
   const [style,setStyle]=useState("press");
-  const [message,setMessage]=useState("Make the front page");
-  const [description,setDescription]=useState("Scan, choose a photo and tell us the story.");
+  const [message,setMessage]=useState("Share a photo or message");
+  const [description,setDescription]=useState("Scan to share a moment with the couple.");
   const [stationeryReady,setStationeryReady]=useState(false);
   const stationeryKey=weddingId?"guestpaper:stationery:"+weddingId:"";
   useEffect(()=>{
@@ -131,7 +132,7 @@ export function InviteCard({
         )}
         {names && qr && (
           <div className={"print-card card-"+style}>
-            <strong>{mode}</strong>
+            <div className="print-card-header"><PrintedBrand /><strong>{mode}</strong></div>
             <h2>{names}</h2>
             <p>{message}</p>
             <img src={qr} alt="" />
