@@ -1,4 +1,6 @@
 import "server-only";
+import {voteResults,type VoteRow} from "../vote-results";
+import type {GuestRoom} from "../guest/shared";
 import { printOptions, printText, sampleGame } from "./design";
 
 import { readFile } from "node:fs/promises";
@@ -14,7 +16,7 @@ import { coverPhotoHeight, insidePhotoHeight, insidePhotoWidth, paginateEdition,
 type Database = ReturnType<typeof guestDatabase>;
 export type PrintStory = Omit<PublishedStory, "photo"> & { image: Buffer | null; imageHeight: number };
 type PrintMessage = { caption: string; byline: string };
-type PrintContent = EditionContent & { messages: PrintMessage[]; partners: readonly [string, string] };
+type PrintContent = EditionContent & { messages: PrintMessage[]; resultRows?:VoteRow[]; partners: readonly [string, string] };
 
 async function approvedMessages(db: Database, room: string) {
   const { data, error } = await db.from("guest_stories").select("caption,byline")
@@ -38,15 +40,7 @@ async function loadContent(db: Database, credential: string, input: unknown): Pr
     if (!record) throw missing;
     const partners = record.sample ? samplePartners(record.sample)
       : [record.wedding!.partner_one, record.wedding!.partner_two] as const;
-    for(const question of room.questions ?? []) {
-      const [first,second] = room.tallies?.[question.id] ?? [0,0];
-      if(!first && !second) continue;
-      messages.push({
-        caption: question.prompt + " " + partners[0] + " got " + first + " votes. " + partners[1] + " got " + second + ".",
-        byline: "The couple picked " + partners[question.answer==="first"?0:1],
-      });
-    }
-    return { ...describeEdition(record, (_id, photo) => photo), partners, messages };
+    return { ...describeEdition(record, (_id, photo) => photo), partners, messages,resultRows:voteResults(room,partners) };
   }
 
   if (!("weddingId" in input) || !isUUID(input.weddingId)) throw missing;
@@ -63,17 +57,18 @@ async function loadContent(db: Database, credential: string, input: unknown): Pr
 
   const room = await db
     .from("guest_rooms")
-    .select("id,reader_token")
+    .select("id,reader_token,questions,tallies")
     .eq("archived", false)
     .eq("wedding_id", input.weddingId)
     .eq("capacity", wedding.access_level === "paid" ? 200 : 5)
-    .maybeSingle();
+    .maybeSingle<Pick<GuestRoom,"id"|"reader_token"|"questions"|"tallies">>();
   if (room.error) throw room.error;
   const [record, messages] = room.data ? await Promise.all([
     editionRecord(db, room.data.reader_token), approvedMessages(db, room.data.id),
   ]) : [null, []];
   const edition = describeEdition(record ?? { sample: null, wedding, stories: [] }, (_id, photo) => photo);
-  return { ...edition, messages, partners: [wedding.partner_one, wedding.partner_two], mode: wedding.access_level === "paid" ? "Wedding Edition" : "Rehearsal" };
+  const partners=[wedding.partner_one,wedding.partner_two] as const;
+  return { ...edition, messages, partners,resultRows:room.data?voteResults(room.data,partners):undefined, mode: wedding.access_level === "paid" ? "Wedding Edition" : "Rehearsal" };
 }
 
 async function readPhoto(db: Database | null, id: string, photo: string) {
@@ -170,7 +165,9 @@ async function renderIssue(
   const selected=options.order.flatMap(id=>{const story=byId.get(id);return story?[story]:[]});
   const ordered=[...selected,...stories.filter(story=>!options.order.includes(story.id))];
   const compact = options.design === "classic" && !options.solo;
-  const layout = paginateEdition({ ...issue, opening, stories:ordered }, compact);
+  const preserveCover=issue.mode!=="Demo wedding";
+  const coverStory=opening??(preserveCover?{id:"opening",headline:issue.names,caption:"",byline:"",crop:50,photo:null}:null);
+  const layout = paginateEdition({ ...issue, opening:coverStory, stories:ordered }, compact,preserveCover);
 
   if(options.solo)layout.pages=layout.pages.flat().map(story=>[story]);
   async function withPhoto(story: PublishedStory, pointsWide: number, imageHeight: number): Promise<PrintStory> {

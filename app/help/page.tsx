@@ -23,7 +23,7 @@ export default function HelpPage() {
         <section>
           <h2>Rehearsing with a phone and a screen</h2>
           <p>Choose <strong>Start free rehearsal</strong> in the wedding editor. Open <strong>Invitations &amp; games</strong> to find your QR code. Scan it, send a photo, then approve it under <strong>Review photos &amp; notes</strong>. Open <strong>Projector</strong> to see the photo on screen.</p>
-          <p>A QR code pointing to localhost works only on the computer running Guestpaper. To test with a phone, use the deployed address or a reachable address on the same local network. <Link className="link" href="/demo">Try the demo first</Link></p>
+          <p>Open the guest page before printing your cards. Guests can join by scanning the QR code or opening the link.</p>
         </section>
         <section>
           <h2>Games and the projector</h2>

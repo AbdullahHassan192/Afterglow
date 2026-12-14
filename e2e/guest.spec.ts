@@ -146,10 +146,10 @@ test("a lost receipt retries once, preserves a receipt and stops soliciting stor
   });
   await page.goto("/join/" + room.joinToken);
   await page.getByText("One last song turns into five").click();
-  await page.getByText("Send for review").click();
+  await page.getByText("Send photo").click();
   await expect(page.getByRole("textbox", { name: /Caption/ })).toBeDisabled();
   await page.getByRole("button", { name: "Retry delivery" }).click();
-  await expect(page.getByText("Sent for review")).toBeVisible();
+  await expect(page.getByText("Photo sent")).toBeVisible();
   const auth = { Authorization: "Bearer " + room.editorToken };
   const inbox = await (await request.get("/api/demo", { headers: auth })).json();
   expect(inbox.stories).toHaveLength(1);
@@ -173,5 +173,5 @@ test("a lost receipt retries once, preserves a receipt and stops soliciting stor
   await page.reload();
   await expect(page.getByText(/reached their submission limit/)).toBeVisible();
   await expect(page.locator(".guest-samples")).toHaveCount(0);
-  await expect(page.getByText("Send for review")).toHaveCount(0);
+  await expect(page.getByText("Send photo")).toHaveCount(0);
 });

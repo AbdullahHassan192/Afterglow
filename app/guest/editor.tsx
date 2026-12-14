@@ -1,5 +1,6 @@
 "use client";
 
+import {defaultGuest} from "./presentation";
 import {words,languageLabels,type Language} from "./languages";
 import {adjustPhoto,fitCombinedUpload} from "./photo-adjustment";
 import Image from "next/image";
@@ -63,6 +64,12 @@ export default function GuestEditor({
 
   const [language,setLanguage]=useState<Language>(wedding.language??"en");
   const labels=words(language);
+  const receipt = {
+    en:["Send photo","Photo sent","Thanks for sharing a photo with us."],
+    es:["Enviar foto","Foto enviada","Gracias por compartir una foto con nosotros."],
+    it:["Invia foto","Foto inviata","Grazie per aver condiviso una foto con noi."],
+    ur:["تصویر بھیجیں","تصویر بھیج دی گئی","ہمارے ساتھ تصویر شیئر کرنے کا شکریہ۔"],
+  }[language];
   const [suggested,setSuggested]=useState("");
   const [writing,setWriting]=useState(false);
   async function suggest(){
@@ -80,11 +87,11 @@ export default function GuestEditor({
   const headline = draftTitle(draft);
   const sample = wedding.sample ? sampleEdition(wedding.sample) : null;
 
+  const [appearance,setAppearance]=useState({...defaultGuest,...wedding.appearance});
   const [game,setGame]=useState(wedding.game);
   const [welcome,setWelcome]=useState(wedding.note);
   const [opening,setOpening]=useState(wedding.opening);
   const [notesOpen,setNotesOpen]=useState(wedding.notesOpen);
-  const [auto,setAuto]=useState(wedding.autoApprove);
   const [availability, setAvailability] = useState<string>(wedding.availability);
   const [reader, setReader] = useState(wedding.readerToken);
   const [storyId, setStoryId] = useState("");
@@ -158,8 +165,8 @@ export default function GuestEditor({
         if (!response.ok) return;
         const page = await response.json();
         if (active) {
-          setAvailability(page.availability);setAuto(page.autoApprove);setGame(page.game);
-          setWelcome(page.note);setOpening(page.opening);setNotesOpen(page.notesOpen);
+          setAvailability(page.availability);setGame(page.game);
+          setAppearance({...defaultGuest,...page.appearance});setWelcome(page.note);setOpening(page.opening);setNotesOpen(page.notesOpen);
           setReader(page.readerToken);
           setStoryId(page.storyId ?? "");
         }
@@ -349,20 +356,21 @@ export default function GuestEditor({
   );
   const readLink = availability !== "expired" && (
     <Link className="link" href={readerPath(reader) + (storyId ? "#story-" + storyId : "")} onClick={() => track("guest_reader_clicked", { ...eventContext, placement: draft?.sent ? "receipt" : "guest" })}>
-      {storyId ? "See my published story" : labels.read}
+      {labels.read}
     </Link>
   );
 
   return (
-    <div ref={top} lang={language} dir={language==="ur"?"rtl":"ltr"} className="guest-shell">
+    <div ref={top} lang={language} dir={language==="ur"?"rtl":"ltr"} className={"guest-shell guest-theme guest-theme-"+appearance.theme} style={{"--guest-accent":appearance.accent} as React.CSSProperties}>
       <header className="guest-top">
         <Brand />
         <span>{sample ? "Sample wedding" : wedding.live ? "Wedding Edition" : "Rehearsal"}</span>
       </header>
       <section className="guest-heading">
         <h1>{wedding.publication}</h1><strong>{wedding.names}</strong>
-        <p>{wedding.date}</p>
+        {appearance.showDate&&<p>{wedding.date}</p>}
       </section>
+      {appearance.showCover&&wedding.hasCover&&<img className="guest-banner" alt="" src={"/api/paper/"+reader+"/photo/opening"}/>}
       <label className="guest-language"><span className="sr-only">Guest language</span><select value={language} onChange={e=>{
         const next = e.target.value as Language;
         track("guest_language_changed", { ...eventContext, previous_language: language, ui_language: next });
@@ -454,8 +462,8 @@ export default function GuestEditor({
             {draft.sent ? (
               <>
                 <div className="guest-receipt" role="status">
-                  <h2>{storyId ? labels.published : auto?"Photo sent":labels.sent}</h2>
-                  <p>{storyId ? labels.publishedNote : auto?"Photos appear on the projector and in the online newspaper without review.":labels.sendForReview}</p>
+                  <h2>{receipt[1]}</h2>
+                  <p>{appearance.thanks || receipt[2]}</p>
                 </div>
                 {readLink}
                 <button hidden={!!closed} className="btn" onClick={another}>
@@ -465,7 +473,7 @@ export default function GuestEditor({
             ) : closed && !draft.uncertain ? readLink : !draft.photo ? (
               <>
                 <div className="guest-intro">
-                  <h2>{labels.make}</h2>
+                  <h2>{appearance.photoTitle||labels.make}</h2>
                   <p>{labels.intro}</p>
                 </div>
                 <div className="guest-pickers">
@@ -490,7 +498,7 @@ export default function GuestEditor({
               </>
             ) : (
               <>
-                <h2>{labels.make}</h2>
+                <h2>{appearance.photoTitle||labels.make}</h2>
                 <fieldset disabled={locked} className="guest-fields">
                     <label>
                       {labels.headline} <small>{labels.optional}</small>
@@ -531,18 +539,14 @@ export default function GuestEditor({
                 </fieldset>
                 {(!closed || draft.uncertain) && (
                   <>
-                    <p className="guest-status">
-                      {draft.uncertain
-                        ? "Your photo is locked until we confirm delivery. Retrying won’t send a duplicate."
-                        : auto?"Photos appear on the projector and in the online newspaper without review.":labels.sendForReview}
-                    </p>
+                    {draft.uncertain&&<p className="guest-status">Retry to confirm delivery. This will send only one copy.</p>}
                     <button className="btn red" disabled={!image || !!busy} onClick={() => {
                       if (!draft.uncertain) {
                         track("guest_writing_completed", { ...eventContext, has_byline: !!draft.byline.trim(), headline_source: draft.headline.trim() || draft.caption.trim() ? "edited" : "default" }, { once: attempt ?? "writing" });
                       }
                       void send();
                     }}>
-                      {busy === "send" ? "Sending…" : draft.uncertain ? "Retry delivery" : auto?"Share photo":labels.send}
+                      {busy === "send" ? "Sending…" : draft.uncertain ? "Retry delivery" : receipt[0]}
                     </button>
                   </>
                 )}
@@ -556,27 +560,6 @@ export default function GuestEditor({
             {storageNotice && <p role="status">{storageNotice}</p>}
           </div>
         </div>
-      )}
-      {draft && (
-        <details className="local-history"><summary>Clear this device</summary><p>This removes your draft or receipt. The couple keeps anything you sent.</p>
-          <button
-            className="link"
-            disabled={!!busy}
-            onClick={async () => {
-              if (!confirm("Clear the draft and receipt for this wedding from this browser?")) return;
-              try {
-                await Promise.all([del(key), del(historyKey)]);
-                setDraft(newDraft());
-                setStoryId("");
-                setError("");
-              } catch {
-                setError("Couldn't clear local photos. Try again.");
-              }
-            }}
-          >
-            Clear local photos
-          </button>
-        </details>
       )}
       <footer className="guest-page-links">
         <Link className="link" href="/privacy">Privacy</Link>

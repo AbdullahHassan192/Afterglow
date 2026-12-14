@@ -46,10 +46,13 @@ test("a real host can invite a reviewer, withdraw access and reset a rehearsal",
     await page.getByText("Create rehearsal link").click();
     await expect(page.getByAltText("Rehearsal guest QR code")).toBeVisible({ timeout: 15000 });
     await page.getByText("Customize table card").click();
-    await page.getByLabel("Card title").fill("A story from our table");
+    await page.getByLabel("Invitation heading").fill("A story from our table");
+    await page.getByRole("button",{name:"Save card"}).click();
+    await expect(page.getByText("Card saved.")).toBeVisible();
     await page.reload();
     await page.getByText("Customize table card").click();
-    await expect(page.getByLabel("Card title")).toHaveValue("A story from our table");
+    await expect(page.getByLabel("Invitation heading")).toHaveValue("A story from our table");
+    await page.getByRole("dialog",{name:"Table card"}).getByRole("button",{name:"Close"}).click();
     const join = new URL(await page.getByLabel("Guest link", { exact: true }).inputValue()).pathname;
     const endpoint = "/api" + join;
     const posted = await request.post(endpoint, {

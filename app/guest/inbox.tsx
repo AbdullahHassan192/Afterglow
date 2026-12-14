@@ -403,11 +403,12 @@ export function ScreenControls({
   return (
     <section className="screen-controls" aria-label="Screen">
       <h3>Venue display</h3>
+      {inbox.screen.projector_style?.custom&&<p>The custom layout is active. Turn it off below to use a preset.</p>}
       <fieldset disabled={!!pending}>
         <legend className="sr-only">Venue screen layout</legend>
         <label className="approval-mode"><input type="checkbox" checked={!!inbox.screen.auto_approve} onChange={e=>void change({p_auto:e.target.checked})}/> Show new photos without review</label>
         <p>{inbox.screen.auto_approve?"New photos go straight to the projector and online newspaper. Notes still need review.":"You or your moderator approve each photo before it appears."}</p>
-        {Object.entries(screenLayouts).map(([value, label]) => (
+        {!inbox.screen.projector_style?.custom&&Object.entries(screenLayouts).map(([value, label]) => (
           <label key={value} className={"layout-picker pick-"+value}>
             <input
               type="radio"
@@ -419,7 +420,7 @@ export function ScreenControls({
             <span>{label}<small>{({single:"One photograph beside its story",broadsheet:"Newspaper columns with headlines",cinema:"Dark screen with a headline overlay",album:"Framed print and an italic caption",gallery:"A rotating wall of guest photos"} as Record<string,string>)[value]}</small></span>
           </label>
         ))}
-        {(layout==="gallery"||layout==="broadsheet")&&<label>Photos per slide <select value={inbox.screen.screen_count??3} onChange={e=>void change({p_count:+e.target.value})}>{Array.from({length:12},(_,i)=><option key={i}>{i+1}</option>)}</select></label>}
+        {(!inbox.screen.projector_style?.custom&&(layout==="gallery"||layout==="broadsheet"))&&<label>Photos per slide <select value={inbox.screen.screen_count??3} onChange={e=>void change({p_count:+e.target.value})}>{Array.from({length:12},(_,i)=><option key={i}>{i+1}</option>)}</select></label>}
         {(
           <button type="button" className="link" onClick={() => void change({ p_paused: !paused })}>
             {paused ? "Resume rotation" : "Pause rotation"}

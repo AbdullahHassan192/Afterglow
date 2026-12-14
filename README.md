@@ -13,6 +13,12 @@ npm run dev
 
 Open [Guestpaper](http://127.0.0.1:3000). The homepage demo, sample newspaper and local wedding drafts work without Supabase. Two-device demo rooms, account-free rehearsals, and account saves need the Supabase settings below.
 
+## Deploy the rehearsal on Vercel
+
+Set the Guestpaper repository and production branch in Vercel. If the production branch is `main`, merging to it starts a production deployment. Configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and the server-only `SUPABASE_SECRET_KEY` for the deployed environment. Apply migrations to that same Supabase project through `20261215120000_presentation_settings.sql`. Add the server-only `GROQ_API_KEY` for AI features.
+
+Create new QR cards from the Vercel production address. A card always points to the address where it was created. Guests must be able to reach that URL without Vercel Deployment Protection. The free rehearsal uses no Supabase sign-in, SMTP, or Stripe. Those services are needed when someone saves to an account or checks out.
+
 ## First visit
 
 - Choose **Try the live demo**, pick a photo from Meher and Ali’s wedding, and keep or edit the caption. Choose **Send for review** and **Show on screen** to add the photo to the wall. Choose **See it in the newspaper** to try two designs with the same photo and caption. The walkthrough stays in the current tab and resets when closed.

@@ -7,23 +7,23 @@ const english = {
   caption: "Caption",
   byline: "Byline",
   optional: "Optional",
-  send: "Send for review",
-  sendForReview: "The couple will review your photo. They may share it on the venue screen or in their newspaper.",
+
+
   read: "Read the newspaper",
-  sent: "Sent for review",
-  gallery: "Photo gallery",
-  newspaper: "Newspaper",
+
+
+
   invite: "Share a photo",
   full: "The couple has reached their submission limit.",
   paused: "The couple has paused submissions.",
   another: "Share another photo",
   captionHint: "Add a caption or a message for the couple",
   adjustPhoto: "Adjust photo",
-  published: "Photo approved",
-  publishedNote: "Your photo is in the projector loop and online newspaper.",
+
+
   leaveMessage: "Leave a note",
   messageText: "Your message",
-  messageHelp: "The couple can approve your message for the printed newspaper.",
+
   messageSent: "Message sent for review.",
   sendMessage: "Send message for review",
   messageRetry: "We couldn’t confirm delivery. Retry to send the same message.",
@@ -41,23 +41,23 @@ const translations: Record<Language, typeof english> = {
     caption: "Pie de foto",
     byline: "Autoría",
     optional: "Opcional",
-    send: "Enviar para revisión",
-    sendForReview: "La pareja revisará tu foto. Podrá compartirla en la pantalla o en su periódico.",
+
+
     read: "Leer el periódico",
-    sent: "Enviada para revisión",
-    gallery: "Galería de fotos",
-    newspaper: "Periódico",
+
+
+
     invite: "Compartir una foto",
     full: "Este periódico está lleno.",
     paused: "La pareja ha pausado los envíos.",
     another: "Compartir otra foto",
     captionHint: "Añade un pie de foto o un mensaje para la pareja",
     adjustPhoto: "Ajustar foto",
-    published: "Foto aprobada",
-    publishedNote: "La pareja aprobó tu foto para la pantalla y el periódico.",
+
+
     leaveMessage: "Deja un mensaje para la pareja",
     messageText: "Tu mensaje",
-    messageHelp: "La pareja puede aprobar tu mensaje para el periódico impreso.",
+
     messageSent: "Mensaje enviado para revisión.",
     sendMessage: "Enviar mensaje para revisión",
     messageRetry: "No pudimos confirmar la entrega. Reintenta para enviar el mismo mensaje.",
@@ -72,23 +72,23 @@ const translations: Record<Language, typeof english> = {
     caption: "Didascalia",
     byline: "Firma",
     optional: "Facoltativo",
-    send: "Invia per la revisione",
-    sendForReview: "La coppia esaminerà la foto. Potrà condividerla sullo schermo o nel giornale.",
+
+
     read: "Leggi il giornale",
-    sent: "Inviata per la revisione",
-    gallery: "Galleria fotografica",
-    newspaper: "Giornale",
+
+
+
     invite: "Condividi una foto",
     full: "Questo giornale è al completo.",
     paused: "La coppia ha sospeso gli invii.",
     another: "Condividi un’altra foto",
     captionHint: "Aggiungi una didascalia o un messaggio per la coppia",
     adjustPhoto: "Regola la foto",
-    published: "Foto approvata",
-    publishedNote: "La coppia ha approvato la tua foto per lo schermo e il giornale.",
+
+
     leaveMessage: "Lascia un messaggio per la coppia",
     messageText: "Il tuo messaggio",
-    messageHelp: "La coppia può approvare il tuo messaggio per il giornale stampato.",
+
     messageSent: "Messaggio inviato per la revisione.",
     sendMessage: "Invia il messaggio per la revisione",
     messageRetry: "Non abbiamo potuto confermare l’invio. Riprova a inviare lo stesso messaggio.",
@@ -103,23 +103,23 @@ const translations: Record<Language, typeof english> = {
     caption: "تصویر کی تفصیل",
     byline: "لکھنے والے کا نام",
     optional: "اختیاری",
-    send: "جائزے کے لیے بھیجیں",
-    sendForReview: "جوڑا آپ کی تصویر دیکھے گا اور اسے تقریب کی اسکرین یا اخبار میں شامل کر سکتا ہے۔",
+
+
     read: "اخبار پڑھیں",
-    sent: "جائزے کے لیے بھیج دی گئی",
-    gallery: "تصویری گیلری",
-    newspaper: "اخبار",
+
+
+
     invite: "تصویر شیئر کریں",
     full: "یہ اخبار بھر چکا ہے۔",
     paused: "جوڑے نے کہانیاں وصول کرنا روک دی ہیں۔",
     another: "ایک اور تصویر شیئر کریں",
     captionHint: "تصویر کی تفصیل یا جوڑے کے لیے پیغام لکھیں",
     adjustPhoto: "تصویر درست کریں",
-    published: "تصویر منظور ہو گئی",
-    publishedNote: "جوڑے نے آپ کی تصویر اسکرین اور اخبار کے لیے منظور کر لی ہے۔",
+
+
     leaveMessage: "جوڑے کے لیے پیغام چھوڑیں",
     messageText: "آپ کا پیغام",
-    messageHelp: "جوڑا آپ کا پیغام چھپے ہوئے اخبار کے لیے منظور کر سکتا ہے۔",
+
     messageSent: "پیغام جائزے کے لیے بھیج دیا گیا۔",
     sendMessage: "پیغام جائزے کے لیے بھیجیں",
     messageRetry: "پیغام کی ترسیل کی تصدیق نہیں ہو سکی۔ وہی پیغام دوبارہ بھیجیں۔",

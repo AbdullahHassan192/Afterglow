@@ -42,7 +42,7 @@ dialog::backdrop {background:#18120ab0;backdrop-filter:blur(4px)}
 .fields {padding:44px 40px 24px;display:flex;flex-direction:column;gap:14px}
 .fields label {display:block;font-size:14px;font-weight:600}
 .fields input:not([type=file],[type=range]),.fields select,.fields textarea {font:400 16px/1.35 "Instrument Sans Variable",sans-serif;display:block;width:100%;margin-top:4px;padding:8px 10px;background:white;border:1px solid #1e1c1840;border-radius:3px}
-.fields textarea {resize:vertical}
+.fields textarea {resize: none}
 .fields label.crop {display:flex;gap:12px;align-items:center}
 .crop input {flex:1;min-width:40px;accent-color:var(--red)}
 .photos button {flex-shrink:0}

@@ -7,7 +7,9 @@ import { track, useAnalyticsView } from "../analytics/browser";
 import { trackModeration } from "../analytics/moderation";
 import { withGuestSource, type AnalyticsContext, type EventProperties } from "../analytics/events";
 import {DownloadPhotos} from "./download-photos";
+import {GuestSettings, ProjectorSettings} from "./presentation-settings";
 import {WeddingTools} from "./wedding-tools";
+import {voteResults} from "../vote-results";
 import {HostComposer} from "../playground";
 import {Album} from "./album";
 import {HostGame} from "./game";
@@ -30,14 +32,14 @@ import { db, retireData } from "./supabase";
 type Action = "create" | "pause" | "resume" | "replace" | "rotate" | "helper" | "revoke";
 
 export default function RehearsalInvite({
-  weddingId, publication,date,opening,cover,
+  weddingId, publication,date,opening,cover,crop,
   names,
   partners,
   tab,
   navigate,
   dirty,
 }: {
-  weddingId: string; publication:string; date:string;opening:string;cover:boolean;
+  weddingId: string; publication:string; date:string;opening:string;cover:boolean;crop:number;
   names: string;
   partners: readonly [string, string];
   tab: string;
@@ -73,7 +75,7 @@ export default function RehearsalInvite({
       room,
       inbox: {
         readerToken: room.reader_token, noteCapacity: room.note_capacity,
-        screen: { screen_count:room.screen_count,auto_approve:room.auto_approve,screen_layout: room.screen_layout, rotation_paused: room.rotation_paused },
+        screen: { projector_style:room.projector_style,screen_count:room.screen_count,auto_approve:room.auto_approve,screen_layout: room.screen_layout, rotation_paused: room.rotation_paused },
         stories: rows.data.map(({ photo_path, ...story }) => ({ ...story, isMessage: photo_path === null, photo: photo_path ? urls.get(photo_path) : undefined })),
       },
     };
@@ -129,6 +131,13 @@ export default function RehearsalInvite({
     if (data) trackModeration({ ...analytics, surface: "inbox" }, edit, list.find(story => story.id === edit.id));
     await refresh();
     if (!data) throw new Error("This story changed in another tab. Reopen it to see the latest version.");
+  }
+
+  async function savePresentation(kind:"guest"|"projector",settings:object) {
+    if(!room) return;
+    const {error}=await db!.rpc("save_presentation",{p_room:room.id,p_kind:kind,p_settings:settings});
+    if(error)throw error;
+    await refresh();
   }
 
   async function updateScreen(change: ScreenChange) {
@@ -257,6 +266,7 @@ export default function RehearsalInvite({
                   weddingId={weddingId}
                   mode={live ? "Wedding Edition" : "Rehearsal"}
                   names={names}
+                  newspaper={publication}
                   analytics={analytics}
                 />
                 {!live && <button className="btn" type="button" onClick={() => navigate("screen")}>Check the venue screen</button>}
@@ -342,6 +352,7 @@ export default function RehearsalInvite({
               </div>
               <aside>
                 <ScreenControls inbox={data.inbox} update={updateScreen} />
+                <ProjectorSettings key={room.id} value={room.projector_style} save={settings=>savePresentation("projector",settings)}/>
                 <WeddingTools room={room} kind="venue" refresh={refresh}/>
                 <CopyLink path={screen} label="Copy screen link" analytics={analytics} action="copy_screen" />
                 <p>
@@ -354,6 +365,9 @@ export default function RehearsalInvite({
           )}
         </div>
       )}
+      {tab === "guest"&&room&&<GuestSettings key={room.id} value={room.guest_style} title={publication} names={names}
+        date={date} guestUrl={join} cover={cover?"/api"+reader+"/photo/opening":undefined}
+        save={settings=>savePresentation("guest",settings)}/>}
       {tab === "print" && data !== undefined && (
         <div className="reception-grid">
           <div>
@@ -402,14 +416,10 @@ export default function RehearsalInvite({
             </p>
             <p>{approvedMessages} {approvedMessages === 1 ? "guest message" : "guest messages"} approved for print.</p>
             {room&&<>
-            <HostComposer pub={{title:publication,date,room:room.id,proof:!live}} entries={[
-              ...(cover||opening?[{id:"opening",headline:names,caption:opening,byline:"",photo:cover?"/api/paper/"+room.reader_token+"/photo/opening":undefined}]:[]),
-              ...list.filter(s=>s.status==="approved").sort((a,b)=>Number(!!b.featured)-Number(!!a.featured)),
-              ...(room.questions??[]).map(q=>{
-                const [a,b]=room.tallies?.[q.id]??[0,0];
-                return {id:q.id,headline:"Who is more likely to "+q.prompt,caption:partners[0]+" got "+a+" votes. "+partners[1]+" got "+b+". We picked "+partners[q.answer==="first"?0:1]+".",byline:"Guest vote"};
-              })
-            ]}/>
+            <HostComposer pub={{title:publication,date,room:room.id,proof:!live}}
+              cover={{id:"opening",headline:names,caption:opening,byline:"",crop,photo:cover?"/api"+reader+"/photo/opening":undefined}}
+              votes={voteResults(room,partners)} partners={partners}
+              entries={list.filter(s=>s.status==="approved").sort((a,b)=>Number(!!b.featured)-Number(!!a.featured))}/>
             <p className="sync">Arrange photos, notes and game results. Print your layout or save it as a PDF in your browser.</p>
             <h3>Automatic layout</h3><p>Use a template to make a separate PDF with your approved stories.</p>
             </>}

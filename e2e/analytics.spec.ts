@@ -179,9 +179,9 @@ test.describe("manual PostHog delivery", () => {
 
       await guest.getByLabel("Headline").fill("Private headline marker");
       await guest.getByLabel(/Caption/).fill("Private caption marker");
-      await guest.getByRole("button", { name: "Send for review" }).click();
+      await guest.getByRole("button", { name: "Send photo" }).click();
       await guest.getByRole("button", { name: "Retry delivery" }).click();
-      await expect(guest.getByRole("heading", { name: "Sent for review" })).toBeVisible();
+      await expect(guest.getByRole("heading", { name: "Photo sent" })).toBeVisible();
       await page.getByRole("button", { name: /Private headline marker/ }).first().click();
       await page.getByRole("button", { name: "Show on screen" }).click();
       await expect.poll(() => received.map(event => event.event), { timeout: 15000 }).toEqual(expect.arrayContaining([

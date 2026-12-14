@@ -43,3 +43,11 @@ test("download names preserve Unicode letters and remove path separators", () =>
   expect(editionFilename("Méher & Ali / لاہور")).toBe("Méher-Ali-لاہور.pdf");
   expect(editionFilename("..?")).toBe("Guestpaper.pdf");
 });
+
+test("a saved wedding keeps its own cover and puts every guest story inside", () => {
+  const stories = Array.from({length:7},(_,index)=>story("Guest photo "+(index+1)));
+  const result=paginateEdition({...issue,mode:"Rehearsal",stories},true,true);
+  expect(result.cover).toBe(issue.opening);
+  expect(result.briefs).toEqual([]);
+  expect(result.pages.flat()).toEqual(stories);
+});

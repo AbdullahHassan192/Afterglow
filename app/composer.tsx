@@ -1,6 +1,7 @@
 "use client";
-import { useState, useEffect, type CSSProperties } from "react";
+import { useState, useEffect, useRef, type CSSProperties } from "react";
 import { get, set, del } from "idb-keyval";
+import type { VoteRow } from "./vote-results";
 import { db } from "./studio/supabase";
 
 export type Entry = {
@@ -11,7 +12,16 @@ export type Entry = {
   byline: string;
   crop?: number;
 };
-export type Publication = { title: string; date: string; room?: string; proof?: boolean; editorToken?:string };
+export type Publication = { title: string; date: string; room?: string; proof?: boolean; editorToken?: string };
+export type ComposerProps = {
+  entries: Entry[];
+  pub: Publication;
+  cover?: Entry;
+  votes?: VoteRow[];
+  partners?: readonly string[];
+  addition?: Entry;
+};
+
 const formats = ["Classic broadsheet", "Wedding archive", "City desk", "Evening edition"];
 const layouts = ["Lead story", "Columns", "Rows", "Photo grid"];
 type Item = Omit<Entry, "photo"> & {
@@ -25,7 +35,7 @@ type Page = { layout: string; section: string; items: Item[] };
 function item({ id, headline, caption, byline, crop }: Entry): Item {
   return { id, headline, caption, byline, crop };
 }
-function initial(entries: Entry[], pub: Publication) {
+function initial(entries: Entry[], pub: Publication, cover = false) {
   const pages: Page[] = [];
   for (let i = 0; i < entries.length; i += 3)
     pages.push({
@@ -33,6 +43,7 @@ function initial(entries: Entry[], pub: Publication) {
       section: i ? "Inside the wedding" : "Wedding edition",
       items: entries.slice(i, i + 3).map(item),
     });
+  if (cover) pages.unshift({ layout: layouts[0], section: "Wedding edition", items: [] });
   if (!pages.length) pages.push({ layout: layouts[0], section: "Wedding edition", items: [] });
   return {
     title: pub.title,
@@ -42,9 +53,94 @@ function initial(entries: Entry[], pub: Publication) {
     mono: false,
     type: "Design default",
     pages,
+    protectedCover: cover,
+    seen: entries.map((entry) => entry.id),
   };
 }
 type Issue = ReturnType<typeof initial>;
+function syncStories(issue: Issue, entries: Entry[], results: boolean) {
+  const ids = new Set(entries.map((entry) => entry.id));
+  const seen = new Set(issue.seen ?? issue.pages.flatMap((page) => page.items.map((item) => item.id)));
+  const incoming = entries.filter((entry) => !seen.has(entry.id));
+  const pages = issue.pages.map((page, index) =>
+    index === 0
+      ? { ...page, items: [] }
+      : { ...page, items: page.items.filter((item) => item.id === "text" || ids.has(item.id)) },
+  );
+  for (const entry of incoming) {
+    const last = pages.at(-1)!;
+    if (pages.length === 1 || last.items.length >= 3)
+      pages.push({ layout: layouts[0], section: "Inside the wedding", items: [item(entry)] });
+    else last.items.push(item(entry));
+  }
+  if (results && pages.length === 1) pages.push({ layout: layouts[0], section: "Inside the wedding", items: [] });
+  if (
+    !incoming.length &&
+    pages.length === issue.pages.length &&
+    pages.every((page, index) => page.items.length === issue.pages[index].items.length)
+  )
+    return issue;
+  return { ...issue, pages, seen: [...new Set([...seen, ...incoming.map((entry) => entry.id)])] };
+}
+
+function CoverSheet({
+  cover,
+  title,
+  date,
+  proof,
+}: {
+  cover: Entry;
+  title: string;
+  date: string;
+  proof?: boolean;
+}) {
+  return (
+    <div className="sheet-holder">
+      <article className="sheet original-cover">
+        <header>
+          <strong>{title}</strong>
+          <div>
+            <b>Wedding edition</b>
+            <span>{date}</span>
+          </div>
+        </header>
+        {cover.photo && (
+          <img src={cover.photo} alt="" style={{ objectPosition: "50% " + (cover.crop ?? 50) + "%" }} />
+        )}
+        <h2>{cover.headline}</h2>
+        {cover.caption && <p>{cover.caption}</p>}
+        <footer>{proof ? "Rehearsal proof" : title}</footer>
+      </article>
+    </div>
+  );
+}
+function Results({ votes, partners }: { votes: VoteRow[]; partners: readonly string[] }) {
+  return (
+    <section className="press-results">
+      <h3>Game results</h3>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Question</th>
+            <th scope="col">{partners[0]}</th>
+            <th scope="col">{partners[1]}</th>
+            <th scope="col">The couple picked</th>
+          </tr>
+        </thead>
+        <tbody>
+          {votes.map((row, index) => (
+            <tr key={index}>
+              <th scope="row">{row.prompt}</th>
+              <td>{row.first}</td>
+              <td>{row.second}</td>
+              <td>{row.couple}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
 function Sheet({
   issue,
   page,
@@ -52,6 +148,12 @@ function Sheet({
   entries,
   select,
   proof,
+  votes,
+  partners,
+  drag,
+  drop,
+  selected,
+  dragEnd,
 }: {
   issue: Issue;
   page: Page;
@@ -59,6 +161,12 @@ function Sheet({
   entries: Entry[];
   select?: (index: number) => void;
   proof?: boolean;
+  votes?: VoteRow[];
+  partners?: readonly string[];
+  drag?: (index: number) => void;
+  drop?: (index: number) => void;
+  selected?: number;
+  dragEnd?: () => void;
 }) {
   const count = page.items.length;
   const layout = layouts.indexOf(page.layout);
@@ -93,6 +201,13 @@ function Sheet({
           </div>
         </header>
         <div
+          onDragOver={(event) => {
+            if (drop) event.preventDefault();
+          }}
+          onDrop={(event) => {
+            event.preventDefault();
+            drop?.(page.items.length);
+          }}
           className={"story-grid layout" + layout}
           style={{
             gridTemplateColumns: "repeat(" + cols + ",minmax(0,1fr))",
@@ -101,7 +216,7 @@ function Sheet({
               : "repeat(" + Math.max(1, rows) + ",minmax(0,1fr))",
           }}
         >
-          {!count && <p>Choose a photo or add a story to start this page.</p>}
+          {!count && !votes?.length && <p>Choose a photo or add a story to start this page.</p>}
           {page.items.map((block, i) => {
             const photo = entries.find((x) => x.id === block.id)?.photo;
             const wide = (lead && i === 0) || ((count - Number(lead)) % cols === 1 && i === count - 1);
@@ -110,6 +225,21 @@ function Sheet({
                 key={i}
                 type="button"
                 tabIndex={select ? 0 : -1}
+                draggable={!!drag}
+                onDragEnd={dragEnd}
+                aria-pressed={select ? i === selected : undefined}
+                onDragStart={(e) => {
+                  e.dataTransfer.setData("text/plain", String(i));
+                  drag?.(i);
+                }}
+                onDragOver={(e) => {
+                  if (drop) e.preventDefault();
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  drop?.(i);
+                }}
                 onClick={() => select?.(i)}
                 style={{ gridColumn: wide ? "1/-1" : undefined, textAlign: block.align }}
                 className={
@@ -140,6 +270,7 @@ function Sheet({
             );
           })}
         </div>
+        {!!votes?.length && partners && <Results votes={votes} partners={partners} />}
         <footer>
           <span>{proof ? "Rehearsal proof" : issue.title}</span>
           <span>
@@ -150,29 +281,51 @@ function Sheet({
     </div>
   );
 }
-export function Composer({ entries, pub, addition }: { entries: Entry[]; pub: Publication; addition?: Entry }) {
+export function Composer({ entries, pub, addition, cover, votes, partners }: ComposerProps) {
   const [issue, update] = useState(() =>
     initial(
       pub.room
         ? entries
         : entries.filter((e) => ["lahore", "dance", "courtyard", "chai", "note", "game"].includes(e.id)),
       pub,
+      !!cover,
     ),
   );
   const [n, go] = useState(0),
     [index, pick] = useState(0);
   const [status, say] = useState(""),
     [working, wait] = useState(false);
+  const grabbed = useRef<{ page: number; index: number } | null>(null);
+  const draggedEntry = useRef<Entry | null>(null);
+  function clearDrag() {
+    grabbed.current = null;
+    draggedEntry.current = null;
+  }
   const key = pub.room ? "guestpaper:pages:" + pub.room : "";
   useEffect(() => {
     if (key)
       void get<Issue>(key)
         .then((saved) => {
-          if (saved?.pages?.length) update(saved);
+          if (saved?.pages?.length) {
+            const current = initial([], pub, !!cover);
+            const pages = cover && !saved.protectedCover ? [current.pages[0], ...saved.pages] : saved.pages;
+            const restored = {
+              ...current,
+              ...saved,
+              pages,
+              protectedCover: !!cover,
+              seen: saved.seen ?? saved.pages.flatMap((page) => page.items.map((item) => item.id)),
+            };
+            update(cover ? syncStories(restored, entries, !!votes?.length) : restored);
+          }
         })
         .catch(() => say("Could not open your local draft."));
   }, [key]);
-  const page = issue.pages[n],
+  useEffect(() => {
+    if (cover) update((current) => syncStories(current, entries, !!votes?.length));
+  }, [cover, entries, votes]);
+  const lockedCover = !!cover && n === 0;
+  const page = issue.pages[n] ?? issue.pages[0],
     block = page.items[index];
   function change(patch: Partial<Issue>) {
     update({ ...issue, ...patch });
@@ -185,6 +338,10 @@ export function Composer({ entries, pub, addition }: { entries: Entry[]; pub: Pu
     edit({ items: page.items.map((s, i) => (i === index ? { ...s, ...patch } : s)) });
   }
   function add(source: Entry) {
+    if (lockedCover) {
+      newPage([item(source)]);
+      return;
+    }
     if (page.items.length >= 6) {
       newPage([item(source)]);
       return;
@@ -207,6 +364,25 @@ export function Composer({ entries, pub, addition }: { entries: Entry[]; pub: Pu
     const copy = [...array];
     copy.splice(to, 0, ...copy.splice(i, 1));
     return copy;
+  }
+  function drop(target: number, position?: number) {
+    const origin = grabbed.current;
+    const entry = draggedEntry.current;
+    clearDrag();
+    if ((!origin && !entry) || (cover && target === 0)) return;
+    if (target !== origin?.page && issue.pages[target].items.length >= 6) {
+      say("This page is full. Choose another page.");
+      return;
+    }
+    const story = entry ? item(entry) : issue.pages[origin!.page]?.items[origin!.index];
+    if (!story) return;
+    const pages = issue.pages.map((page) => ({ ...page, items: [...page.items] }));
+    if (origin) pages[origin.page].items.splice(origin.index, 1);
+    const index = Math.min(position ?? pages[target].items.length, pages[target].items.length);
+    pages[target].items.splice(index, 0, story);
+    change({ pages });
+    go(target);
+    pick(index);
   }
   async function draft() {
     if (!pub.room) return;
@@ -240,7 +416,11 @@ export function Composer({ entries, pub, addition }: { entries: Entry[]; pub: Pu
       say("A photo did not load. Check your connection or replace the photo.");
       return;
     }
-    if (issue.pages.some((p) => !p.items.length)) {
+    if (
+      issue.pages.some(
+        (p, i) => !p.items.length && !(cover && i === 0) && !(votes?.length && i === issue.pages.length - 1),
+      )
+    ) {
       say("Add a story to each page or remove empty pages before printing.");
       return;
     }
@@ -265,290 +445,356 @@ export function Composer({ entries, pub, addition }: { entries: Entry[]; pub: Pu
   return (
     <div className="compose">
       <div className="press-tools">
-        <div className="tool-line">
-          <label>
-            Newspaper name
-            <input value={issue.title} maxLength={55} onChange={(e) => change({ title: e.target.value })} />
-          </label>
-          <label>
-            Date and place
-            <input value={issue.date} maxLength={48} onChange={(e) => change({ date: e.target.value })} />
-          </label>
-        </div>
-        <div className="tool-line design-tools">
-          <label>
-            Design
-            <select value={issue.format} onChange={(e) => change({ format: e.target.value })}>
-              {formats.map((x) => (
-                <option key={x}>{x}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Ink
-            <input type="color" value={issue.accent} onChange={(e) => change({ accent: e.target.value })} />
-          </label>
-          <label>
-            <input type="checkbox" checked={issue.mono} onChange={(e) => change({ mono: e.target.checked })} />{" "}
-            B&amp;W
-          </label>
-        </div>
-        <details className="fine-type">
-          <summary>Title lettering</summary>
-          <label>
-            Typeface
-            <select value={issue.type} onChange={(e) => change({ type: e.target.value })}>
-              {["Design default", "Blackletter", "Serif", "Sans serif"].map((x) => (
-                <option key={x}>{x}</option>
-              ))}
-            </select>
-          </label>
-        </details>
         <div className="tool-line page-list">
           {issue.pages.map((_, i) => (
-            <button key={i} aria-pressed={n === i} onClick={() => visit(i)}>
-              Page {i + 1}
+            <button
+              key={i}
+              aria-pressed={n === i}
+              onClick={() => visit(i)}
+              onDragOver={(event) => {
+                if (!cover || i > 0) event.preventDefault();
+              }}
+              onDrop={(event) => {
+                event.preventDefault();
+                drop(i);
+              }}
+            >
+              {cover && i === 0 ? "Cover" : "Page " + (i + 1)}
             </button>
           ))}
           <button onClick={() => newPage()}>+ Page</button>
         </div>
-        <div className="tool-line">
-          <label>
-            Page heading
-            <input value={page.section} maxLength={40} onChange={(e) => edit({ section: e.target.value })} />
-          </label>
-          <label>
-            Layout
-            <select value={page.layout} onChange={(e) => edit({ layout: e.target.value })}>
-              {layouts.map((x) => (
-                <option key={x}>{x}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-        {issue.pages.length > 1 && (
-          <div className="tool-line">
-            <button
-              disabled={!n}
-              onClick={() => {
-                change({ pages: move(issue.pages, n, n - 1) });
-                go(n - 1);
-              }}
-            >
-              Page earlier
-            </button>
-            <button
-              disabled={n === issue.pages.length - 1}
-              onClick={() => {
-                change({ pages: move(issue.pages, n, n + 1) });
-                go(n + 1);
-              }}
-            >
-              Page later
-            </button>
-            <button
-              onClick={() => {
-                if (confirm("Remove this page and its stories?")) {
-                  change({ pages: issue.pages.filter((_, i) => i !== n) });
-                  visit(Math.max(0, n - 1));
-                }
-              }}
-            >
-              Remove page
-            </button>
-          </div>
-        )}
-        <h3>Photos and notes</h3>
-        <p>Choose one to add it. After six stories, a new page starts.</p>
-        <div className="film page-film">
-          {entries.map((e) => (
-            <button key={e.id} title={e.headline} onClick={() => add(e)}>
-              {e.photo ? <img src={e.photo} alt={e.headline} /> : e.caption}
-            </button>
-          ))}
-        </div>
-        <h3>Stories on page {n + 1}</h3>
-        <div className="tool-line">
-          {page.items.map((s, i) => (
-            <button key={i} aria-pressed={i === index} onClick={() => pick(i)}>
-              {i + 1}
-            </button>
-          ))}
-          <button onClick={() => add({ id: "text", headline: "New story", caption: "", byline: "" })}>
-            + Text
-          </button>
-        </div>
-        {block && (
+        {!lockedCover && (
           <>
-            <label>
-              Headline
-              <input
-                className="story-headline"
-                value={block.headline}
-                maxLength={80}
-                onChange={(e) => revise({ headline: e.target.value })}
-              />
-            </label>
-            <label>
-              Story
-              <textarea
-                rows={3}
-                maxLength={480}
-                value={block.caption}
-                onChange={(e) => revise({ caption: e.target.value })}
-              />
-            </label>
             <div className="tool-line">
               <label>
-                Byline
-                <input value={block.byline} maxLength={45} onChange={(e) => revise({ byline: e.target.value })} />
+                Newspaper name
+                <input value={issue.title} maxLength={55} onChange={(e) => change({ title: e.target.value })} />
               </label>
-              {entries.some((x) => x.id === block.id && x.photo) && (
-                <>
-                  <label>
-                    Crop
-                    <input
-                      type="range"
-                      min="0"
-                      max="100"
-                      value={block.crop ?? 50}
-                      onChange={(e) => revise({ crop: +e.target.value })}
-                    />
-                  </label>
-                  <button onClick={() => revise({ hidePhoto: !block.hidePhoto })}>
-                    {block.hidePhoto ? "Show" : "Hide"} photo
-                  </button>
-                </>
-              )}
-            </div>
-            {issue.pages.length > 1 && (
               <label>
-                Move story to
-                <select
-                  value={n}
-                  onChange={(e) => {
-                    const next = +e.target.value;
-                    change({
-                      pages: issue.pages.map((p, i) =>
-                        i === n
-                          ? { ...p, items: p.items.filter((_, k) => k !== index) }
-                          : i === next
-                            ? { ...p, items: [...p.items, block] }
-                            : p,
-                      ),
-                    });
-                    go(next);
-                    pick(issue.pages[next].items.length);
-                  }}
-                >
-                  {issue.pages.map((p, i) => (
-                    <option key={i} disabled={i !== n && p.items.length >= 6} value={i}>
-                      Page {i + 1}
-                      {p.items.length >= 6 ? " · Full" : ""}
-                    </option>
+                Date and place
+                <input value={issue.date} maxLength={48} onChange={(e) => change({ date: e.target.value })} />
+              </label>
+            </div>
+            <div className="tool-line design-tools">
+              <label>
+                Design
+                <select value={issue.format} onChange={(e) => change({ format: e.target.value })}>
+                  {formats.map((x) => (
+                    <option key={x}>{x}</option>
                   ))}
                 </select>
               </label>
-            )}
-            <div className="tool-line">
-              <button
-                disabled={!index}
-                onClick={() => {
-                  edit({ items: move(page.items, index, index - 1) });
-                  pick(index - 1);
-                }}
-              >
-                Move up
-              </button>
-              <button
-                disabled={index === page.items.length - 1}
-                onClick={() => {
-                  edit({ items: move(page.items, index, index + 1) });
-                  pick(index + 1);
-                }}
-              >
-                Move down
-              </button>
-              <button
-                onClick={() => {
-                  edit({ items: page.items.filter((_, i) => i !== index) });
-                  pick(0);
-                }}
-              >
-                Remove story
-              </button>
+              <label>
+                Ink
+                <input type="color" value={issue.accent} onChange={(e) => change({ accent: e.target.value })} />
+              </label>
+              <label>
+                <input type="checkbox" checked={issue.mono} onChange={(e) => change({ mono: e.target.checked })} />{" "}
+                B&amp;W
+              </label>
             </div>
+            <details className="fine-type">
+              <summary>Title lettering</summary>
+              <label>
+                Typeface
+                <select value={issue.type} onChange={(e) => change({ type: e.target.value })}>
+                  {["Design default", "Blackletter", "Serif", "Sans serif"].map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+                </select>
+              </label>
+            </details>
           </>
         )}
-        {block && (
-          <details className="fine-type">
-            <summary>Text and photo settings</summary>
+        {lockedCover ? (
+          <p className="cover-lock">
+            This is the cover you made for your wedding. Choose an inside page to arrange photos and notes.
+          </p>
+        ) : (
+          <>
             <div className="tool-line">
               <label>
-                Headline size
-                <select value={block.size ?? 0} onChange={(e) => revise({ size: +e.target.value })}>
-                  <option value={0}>Automatic</option>
-                  <option value={3}>Small</option>
-                  <option value={4.5}>Medium</option>
-                  <option value={6}>Large</option>
-                  <option value={8}>Extra large</option>
-                </select>
+                Page heading
+                <input value={page.section} maxLength={40} onChange={(e) => edit({ section: e.target.value })} />
               </label>
               <label>
-                Alignment
-                <select
-                  value={block.align ?? ""}
-                  onChange={(e) => revise({ align: (e.target.value || undefined) as Item["align"] })}
-                >
-                  <option value="">Automatic</option>
-                  <option value="left">Left</option>
-                  <option value="center">Center</option>
-                  <option value="right">Right</option>
+                Layout
+                <select value={page.layout} onChange={(e) => edit({ layout: e.target.value })}>
+                  {layouts.map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
                 </select>
               </label>
             </div>
-            {entries.some((e) => e.id === block.id && e.photo) && (
+            {issue.pages.length > 1 && (
+              <div className="tool-line">
+                <button
+                  disabled={n <= (cover ? 1 : 0)}
+                  onClick={() => {
+                    change({ pages: move(issue.pages, n, n - 1) });
+                    go(n - 1);
+                  }}
+                >
+                  Page earlier
+                </button>
+                <button
+                  disabled={n === issue.pages.length - 1}
+                  onClick={() => {
+                    change({ pages: move(issue.pages, n, n + 1) });
+                    go(n + 1);
+                  }}
+                >
+                  Page later
+                </button>
+                <button
+                  onClick={() => {
+                    if (confirm("Remove this page and its stories?")) {
+                      change({ pages: issue.pages.filter((_, i) => i !== n) });
+                      visit(Math.max(0, n - 1));
+                    }
+                  }}
+                >
+                  Remove page
+                </button>
+              </div>
+            )}
+            <h3>Photos and notes</h3>
+            <p>Click to add a story, or drag it onto the page or a page tab.</p>
+            <div className="film page-film">
+              {entries.map((e) => (
+                <button
+                  key={e.id}
+                  title={e.headline}
+                  onClick={() => add(e)}
+                  draggable
+                  onDragStart={(event) => {
+                    event.dataTransfer.setData("text/plain", e.headline);
+                    draggedEntry.current = e;
+                  }}
+                  onDragEnd={clearDrag}
+                >
+                  {e.photo ? <img src={e.photo} alt={e.headline} /> : e.caption}
+                </button>
+              ))}
+            </div>
+            <h3>Stories on page {n + 1}</h3>
+            {page.items.length > 0 && (
+              <p>Drag a story onto another story or a page tab. You can also use the move buttons.</p>
+            )}
+            <div className="tool-line">
+              {page.items.map((s, i) => (
+                <button
+                  key={i}
+                  aria-pressed={i === index}
+                  onClick={() => pick(i)}
+                  className="story-handle"
+                  draggable
+                  onDragStart={(event) => {
+                    event.dataTransfer.setData("text/plain", String(i));
+                    grabbed.current = { page: n, index: i };
+                  }}
+                  onDragEnd={clearDrag}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    drop(n, i);
+                  }}
+                >
+                  {s.headline || "Story " + (i + 1)}
+                </button>
+              ))}
+              <button onClick={() => add({ id: "text", headline: "New story", caption: "", byline: "" })}>
+                + Text
+              </button>
+            </div>
+            {block && (
               <>
                 <label>
-                  Horizontal crop
+                  Headline
                   <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={block.pan ?? 50}
-                    onChange={(e) => revise({ pan: +e.target.value })}
+                    className="story-headline"
+                    value={block.headline}
+                    maxLength={80}
+                    onChange={(e) => revise({ headline: e.target.value })}
                   />
                 </label>
                 <label>
-                  <input
-                    type="checkbox"
-                    checked={!!block.fit}
-                    onChange={(e) => revise({ fit: e.target.checked })}
-                  />{" "}
-                  Show the whole photo
+                  Story
+                  <textarea
+                    rows={3}
+                    maxLength={480}
+                    value={block.caption}
+                    onChange={(e) => revise({ caption: e.target.value })}
+                  />
                 </label>
+                <div className="tool-line">
+                  <label>
+                    Byline
+                    <input
+                      value={block.byline}
+                      maxLength={45}
+                      onChange={(e) => revise({ byline: e.target.value })}
+                    />
+                  </label>
+                  {entries.some((x) => x.id === block.id && x.photo) && (
+                    <>
+                      <label>
+                        Crop
+                        <input
+                          type="range"
+                          min="0"
+                          max="100"
+                          value={block.crop ?? 50}
+                          onChange={(e) => revise({ crop: +e.target.value })}
+                        />
+                      </label>
+                      <button onClick={() => revise({ hidePhoto: !block.hidePhoto })}>
+                        {block.hidePhoto ? "Show" : "Hide"} photo
+                      </button>
+                    </>
+                  )}
+                </div>
+                {issue.pages.length > 1 && (
+                  <label>
+                    Move story to
+                    <select
+                      value={n}
+                      onChange={(e) => {
+                        const next = +e.target.value;
+                        change({
+                          pages: issue.pages.map((p, i) =>
+                            i === n
+                              ? { ...p, items: p.items.filter((_, k) => k !== index) }
+                              : i === next
+                                ? { ...p, items: [...p.items, block] }
+                                : p,
+                          ),
+                        });
+                        go(next);
+                        pick(issue.pages[next].items.length);
+                      }}
+                    >
+                      {issue.pages.map((p, i) => (
+                        <option
+                          key={i}
+                          disabled={(!!cover && i === 0) || (i !== n && p.items.length >= 6)}
+                          value={i}
+                        >
+                          Page {i + 1}
+                          {p.items.length >= 6 ? " · Full" : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <div className="tool-line">
+                  <button
+                    disabled={!index}
+                    onClick={() => {
+                      edit({ items: move(page.items, index, index - 1) });
+                      pick(index - 1);
+                    }}
+                  >
+                    Move up
+                  </button>
+                  <button
+                    disabled={index === page.items.length - 1}
+                    onClick={() => {
+                      edit({ items: move(page.items, index, index + 1) });
+                      pick(index + 1);
+                    }}
+                  >
+                    Move down
+                  </button>
+                  <button
+                    onClick={() => {
+                      edit({ items: page.items.filter((_, i) => i !== index) });
+                      pick(0);
+                    }}
+                  >
+                    Remove story
+                  </button>
+                </div>
               </>
             )}
-          </details>
-        )}
-        {block && (
-          <label>
-            Replace photo
-            <select value={block.id} onChange={(e) => revise({ id: e.target.value, hidePhoto: false, crop: 50 })}>
-              <option value="text">Text only</option>
-              {entries
-                .filter((e) => e.photo)
-                .map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.headline}
-                  </option>
-                ))}
-            </select>
-          </label>
+            {block && (
+              <details className="fine-type">
+                <summary>Text and photo settings</summary>
+                <div className="tool-line">
+                  <label>
+                    Headline size
+                    <select value={block.size ?? 0} onChange={(e) => revise({ size: +e.target.value })}>
+                      <option value={0}>Automatic</option>
+                      <option value={3}>Small</option>
+                      <option value={4.5}>Medium</option>
+                      <option value={6}>Large</option>
+                      <option value={8}>Extra large</option>
+                    </select>
+                  </label>
+                  <label>
+                    Alignment
+                    <select
+                      value={block.align ?? ""}
+                      onChange={(e) => revise({ align: (e.target.value || undefined) as Item["align"] })}
+                    >
+                      <option value="">Automatic</option>
+                      <option value="left">Left</option>
+                      <option value="center">Center</option>
+                      <option value="right">Right</option>
+                    </select>
+                  </label>
+                </div>
+                {entries.some((e) => e.id === block.id && e.photo) && (
+                  <>
+                    <label>
+                      Horizontal crop
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={block.pan ?? 50}
+                        onChange={(e) => revise({ pan: +e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={!!block.fit}
+                        onChange={(e) => revise({ fit: e.target.checked })}
+                      />{" "}
+                      Show the whole photo
+                    </label>
+                  </>
+                )}
+              </details>
+            )}
+            {block && (
+              <label>
+                Replace photo
+                <select
+                  value={block.id}
+                  onChange={(e) => revise({ id: e.target.value, hidePhoto: false, crop: 50 })}
+                >
+                  <option value="text">Text only</option>
+                  {entries
+                    .filter((e) => e.photo)
+                    .map((e) => (
+                      <option key={e.id} value={e.id}>
+                        {e.headline}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
+          </>
         )}
         {key && (
           <>
-            <p>AI uses up to 24 approved captions. Guestpaper sends the text to the AI provider. Photos stay private.</p>
+            <p>
+              AI uses up to 24 approved captions. Guestpaper sends the text to the AI provider. Photos stay
+              private.
+            </p>
             <button className="link" disabled={working} onClick={draft}>
               Draft new pages with AI
             </button>
@@ -557,7 +803,7 @@ export function Composer({ entries, pub, addition }: { entries: Entry[]; pub: Pu
                 onClick={() => {
                   if (confirm("Discard this draft and start again?"))
                     void del(key).then(() => {
-                      update(initial(entries, pub));
+                      update(initial(entries, pub, !!cover));
                       visit(0);
                       say("Draft cleared.");
                     });
@@ -578,33 +824,58 @@ export function Composer({ entries, pub, addition }: { entries: Entry[]; pub: Pu
             <button
               onClick={() =>
                 set(key, issue)
-                  .then(() => say("Draft saved in this browser."))
+                  .then(() => say("Layout saved."))
                   .catch(() => say("Could not save this draft."))
               }
             >
-              Save on this device
+              Save layout
             </button>
           )}
           <button onClick={print}>Print or save PDF</button>
         </div>
         {status && <p role="status">{status}</p>}
-        <Sheet
-          issue={issue}
-          page={page}
-          n={n}
-          entries={entries}
-          select={(i) => {
-            pick(i);
-            document.querySelector<HTMLInputElement>(".story-headline")?.focus();
-          }}
-          proof={pub.proof}
-        />
-        <small>Select a story on the page to edit it.</small>
+        {lockedCover && cover ? (
+          <CoverSheet cover={cover} title={pub.title} date={pub.date} proof={pub.proof} />
+        ) : (
+          <Sheet
+            drag={(i) => {
+              grabbed.current = { page: n, index: i };
+            }}
+            drop={(i) => drop(n, i)}
+            selected={index}
+            dragEnd={clearDrag}
+            votes={n === issue.pages.length - 1 ? votes : undefined}
+            partners={partners}
+            issue={issue}
+            page={page}
+            n={n}
+            entries={entries}
+            select={(i) => {
+              pick(i);
+              document.querySelector<HTMLInputElement>(".story-headline")?.focus();
+            }}
+            proof={pub.proof}
+          />
+        )}
+        {!lockedCover && <small>Select a story to edit it or drag it to another position.</small>}
       </div>
       <div className="print-run">
-        {issue.pages.map((p, i) => (
-          <Sheet key={i} page={p} n={i} issue={issue} entries={entries} proof={pub.proof} />
-        ))}
+        {issue.pages.map((p, i) =>
+          i === 0 && cover ? (
+            <CoverSheet key={i} cover={cover} title={pub.title} date={pub.date} proof={pub.proof} />
+          ) : (
+            <Sheet
+              key={i}
+              page={p}
+              n={i}
+              issue={issue}
+              entries={entries}
+              proof={pub.proof}
+              votes={i === issue.pages.length - 1 ? votes : undefined}
+              partners={partners}
+            />
+          ),
+        )}
       </div>
     </div>
   );

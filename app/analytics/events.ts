@@ -58,7 +58,7 @@ const browserEvents = {
   host_wedding_updated: {},
   host_save_failed: { error_code: error },
   host_onboarding_step_viewed: { step: choice("rehearsal") },
-  studio_section_viewed: { section: choice("details", "invite", "inbox", "screen", "print") },
+  studio_section_viewed: { section: choice("details", "invite", "inbox", "screen", "print", "guest") },
   rehearsal_created: { capacity_limit: integer },
   invite_action_completed: { action: choice("copy_invite", "copy_reminder", "copy_reader", "copy_screen", "copy_moderator", "copy_guest_link", "download_qr", "open_table_card") },
   moderator_review_opened: {},

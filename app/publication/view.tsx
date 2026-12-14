@@ -1,5 +1,6 @@
 "use client";
 
+import {defaultProjector} from "../guest/presentation";
 import {Gallery} from "../wall";
 import Link from "next/link";
 import { Brand } from "../brand";
@@ -44,7 +45,9 @@ export function LiveEdition({
   return screen ? (
     <VenueScreen token={token} edition={edition} stories={stories} reconnecting={reconnecting} analytics={initial.analytics} initialGuestStory={initial.stories.length > 0} />
   ) : (
-    <Reader edition={edition} stories={stories} reconnecting={reconnecting} />
+    <Reader edition={edition}
+      stories={edition.opening && edition.mode!=="Demo wedding" ? [edition.opening,...edition.stories] : stories}
+      reconnecting={reconnecting} />
   );
 }
 
@@ -180,8 +183,6 @@ export function Reader({
   reconnecting: boolean;
 }) {
   const labels=words(edition.language);
-  const [photoGallery,setPhotoGallery]=useState(false);
-  const [activePhoto,setActivePhoto]=useState<PublishedStory>();
   const [query, setQuery] = useState("");
   const matches = stories.filter((s) =>
     [s.headline, s.caption, s.byline].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
@@ -200,11 +201,7 @@ export function Reader({
       <Masthead edition={edition} reconnecting={reconnecting} />
       {edition.editorNote && <p className="edition-note">{edition.editorNote}</p>}
       <div className="reader-tools">
-        <div role="group" aria-label="Edition view" className="edition-view-picker">
-          <button aria-pressed={!photoGallery} onClick={()=>setPhotoGallery(false)}>{labels.newspaper}</button>
-          <button aria-pressed={photoGallery} onClick={()=>{setPhotoGallery(true);setQuery("")}}>{labels.gallery}</button>
-        </div>
-        {stories.length > 3 && !photoGallery ? (
+        {stories.length > 3 ? (
           <input
             type="search"
             placeholder="Find a story or guest"
@@ -217,16 +214,6 @@ export function Reader({
         )}
         {invite}
       </div>
-      {photoGallery ? <section aria-label={labels.gallery} className="reader-gallery">
-        {stories.filter(story=>story.photo).map(story=><button key={story.id} className="enlarge" onClick={()=>setActivePhoto(story)}>
-          <img alt={story.headline} src={story.photo!} loading="lazy"/><span>{story.headline}</span>
-        </button>)}
-        {!stories.some(story=>story.photo)&&<p>No photos have been published yet.</p>}
-        {activePhoto && <dialog className="lightbox" aria-label={activePhoto.headline} ref={element=>{if(element&&!element.open)element.showModal()}} onClose={()=>setActivePhoto(undefined)}>
-          <button className="close" aria-label="Close photo" onClick={()=>setActivePhoto(undefined)}>×</button>
-          <img src={activePhoto.photo!} alt={activePhoto.headline}/>
-        </dialog>}
-      </section>:<>
       <div className={"reader-stories" + (support.length ? " has-support" : "")}>
         {lead ? (
           <StoryArticle key={lead.id} story={lead} reader />
@@ -250,7 +237,6 @@ export function Reader({
           ))}
         </section>
       )}
-      </>}
       <footer className="edition-footer">
         <Brand />
         {example && <Link className="link" href="/examples">All sample editions</Link>}
@@ -310,7 +296,9 @@ function VenueScreen({
   const [shown, setShown] = useState(lead?.id);
   const lastStep=useRef(edition.screen_step??0);
   const lastScene=useRef(edition.screen_scene);
-  const single = rotatesOne(edition.screen_layout);
+  const appearance = {...defaultProjector,...edition.projector_style};
+  const custom = appearance.custom;
+  const single = custom ? appearance.count === 1 : rotatesOne(edition.screen_layout);
   const gallery=edition.screen_layout==="gallery";
   const intermission=edition.screen_scene==="intermission";
   const paused = held || edition.rotation_paused || reconnecting || slide || intermission;
@@ -322,7 +310,7 @@ function VenueScreen({
   const current = stories[index];
   const open = edition.availability === "open";
   const path = open ? withGuestSource(joinPath(edition.joinToken), "projector_qr") : readerPath(token);
-  const groupSize = single?1:Math.min(stories.length||1,edition.screen_count??3);
+  const groupSize = single?1:Math.min(stories.length||1,custom ? appearance.count : edition.screen_count??3);
   useEffect(()=>{
     if(edition.screen_scene!==lastScene.current){
       lastScene.current=edition.screen_scene;
@@ -418,14 +406,17 @@ function VenueScreen({
   }
 
   return (
-    <main ref={screen} className={"live-edition venue-screen venue-" + edition.screen_layout+(single?" venue-single":" venue-broadsheet")}>
-      {gallery ? (
+    <main ref={screen} style={custom?{background:appearance.background,color:appearance.ink}:undefined}
+      className={"live-edition venue-screen venue-" + edition.screen_layout+(single?" venue-single":" venue-broadsheet")+
+        (custom?" venue-custom":"")+(custom&&!appearance.masthead?" no-masthead":"")}>
+      {custom&&!appearance.masthead ? null : gallery ? (
         <header className="photo-wall-header">
           <h1>{edition.names}</h1>
           {reconnecting && <span role="status">Reconnecting…</span>}
         </header>
       ) : <Masthead edition={edition} reconnecting={reconnecting} />}
-      <div className={"screen-body" + (slide || intermission ? " join-slide" : "")}>
+      <div className={"screen-body" + (slide || intermission ? " join-slide" : "")+
+        (custom&&!slide&&!intermission?" qr-"+appearance.qr:"")}>
         {intermission ? <div className="edition-empty"><h2>We’ll be right back</h2><p>{edition.names}</p></div> : slide ? (
           <div className="edition-empty">
             <h2>{open ? "Share a photo" : "Read our wedding newspaper"}</h2>
@@ -438,10 +429,10 @@ function VenueScreen({
         ) : !lead ? (
           gallery ? <div className="edition-empty"><h2>{open ? "Share a photo" : "Wedding photo wall"}</h2><p>Approved photos will appear here.</p></div> : <FirstEdition edition={edition} />
         ) : (
-          <Gallery layout={edition.screen_layout} stories={single?[current]:Array.from({length:groupSize},(_,i)=>stories[(index+i)%stories.length])}/>
+          <Gallery appearance={custom?appearance:undefined} layout={edition.screen_layout} stories={single?[current]:Array.from({length:groupSize},(_,i)=>stories[(index+i)%stories.length])}/>
         )}
         <aside className="screen-rail">
-          <JoinCode key={path} path={path} open={open} />
+          {(!custom || appearance.qr!=="hidden" || slide || intermission)&&<JoinCode key={path} path={path} open={open} />}
           <div className="project-controls">
             {!intermission && <button onClick={() => setSlide(!slide)}>{slide ? "Show stories" : "Enlarge QR"}</button>}
             {!slide && !intermission && single && stories.length > 1 && (

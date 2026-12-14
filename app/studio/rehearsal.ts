@@ -13,7 +13,7 @@ export type RehearsalDeskData = {
     | "reader_token"
     | "expires_at"
     | "open"
-    | "screen_interval"
+    | "guest_style" | "projector_style" | "screen_interval"
     | "screen_scene"
     | "questions"
     | "tallies"

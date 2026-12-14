@@ -21,19 +21,19 @@ export function insidePhotoHeight(story: PublishedStory, single: boolean) {
   return story.caption.length > 180 || longestWord(story.headline) >= 35 ? 285 : 360;
 }
 
-export function paginateEdition(edition: EditionContent, compact = false) {
+export function paginateEdition(edition: EditionContent, compact = false, preserveCover = false) {
   const [lead, ...rest] = edition.stories;
-  const cover = lead ?? edition.opening;
+  const cover = preserveCover ? edition.opening : lead ?? edition.opening;
   const briefs: PublishedStory[] = [];
-  if (compact && cover && edition.editorNote.length <= 120 && cover.caption.length <= 180
+  if (!preserveCover && compact && cover && edition.editorNote.length <= 120 && cover.caption.length <= 180
     && edition.names.length <= 76 && edition.masthead.length <= 55) {
     for (const story of rest.slice(0, 2)) {
       if (story.caption.length > 155) break;
       briefs.push(story);
     }
   }
-  const remaining = rest.slice(briefs.length);
-  const inside = lead && edition.opening ? [edition.opening, ...remaining] : remaining;
+  const remaining = preserveCover ? edition.stories : rest.slice(briefs.length);
+  const inside = !preserveCover && lead && edition.opening ? [edition.opening, ...remaining] : remaining;
   const pages: PublishedStory[][] = [];
   for (let index = 0; index < inside.length;) {
     const longer = inside.slice(index, index + 6).some(story => story.caption.length > 155 || longestWord(story.headline) > 30);

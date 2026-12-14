@@ -101,7 +101,7 @@
   color: var(--ink);
 }
 .settings textarea {
-  resize: vertical;
+  resize: none;
 }
 .host :is(input, textarea):focus-visible {
   outline: 2px solid var(--red);
@@ -249,8 +249,7 @@
   }
 }
 
-.workbench.tucked,
-.print-card {
+.workbench.tucked {
   display: none;
 }
 .workspace-head {
@@ -478,64 +477,5 @@
   }
   .reception {
     margin-top: 22px;
-  }
-}
-@media print {
-  body:has(.print-card) *:not(:has(.print-card), .print-card, .print-card *) {
-    display: none !important;
-  }
-  body:has(.print-card) *:has(.print-card) {
-    display: contents !important;
-  }
-  .host:has(.print-card) {
-    container-type: normal;
-  }
-  body .print-card,
-  body .print-card * {
-    visibility: visible;
-  }
-  .print-card {
-    display: grid;
-    justify-items: center;
-    align-content: center;
-    gap: 4mm;
-    width: 105mm;
-    min-height: 148mm;
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    top: 10mm;
-    border: 1px solid;
-    text-align: center;
-    padding: 8mm;
-    overflow-wrap: anywhere;
-  }
-  .print-card-header strong {
-    color: var(--red);
-    font-size: 9pt;
-    white-space: nowrap;
-  }
-  .print-card img {
-    width: 48mm;
-  }
-  .print-card small {
-    font-size: 9pt;
-    max-width: 88mm;
-  }
-  .print-card h2 {
-    font-size: 25pt;
-    max-width: 87mm;
-    text-wrap: balance;
-  }
-  .print-card p:first-of-type {
-    font: italic 17pt/1.15 var(--serif);
-  }
-  .print-card p {
-    margin: 0;
-    font-size: 12pt;
-  }
-  body:has(.print-card) {
-    overflow: hidden;
-    height: 150mm;
   }
 }

@@ -2,16 +2,14 @@
   margin: 18px 0;
   border-top: 1px solid #1e1c1845;
 }
-.wedding-tools label,
-.stationery-design label {
+.wedding-tools label {
   display: grid;
   gap: 6px;
   margin: 10px 0;
   font-size: 14px;
   font-weight: 600;
 }
-.wedding-tools :is(input, select),
-.stationery-design :is(select, input, textarea) {
+.wedding-tools :is(input, select) {
   width: 100%;
   min-height: 44px;
   border: 1px solid #1e1c1845;
@@ -23,71 +21,4 @@
   display: flex;
   flex-wrap: wrap;
   gap: 14px;
-}
-.stationery-design {
-  border-top: 1px solid #1e1c1845;
-  margin-top: 12px;
-}
-.stationery-design summary {
-  min-height: 44px;
-  align-content: center;
-  cursor: pointer;
-}
-.print-card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  border-bottom: 1px solid currentColor;
-  padding-bottom: 4px;
-}
-.print-card .printed-brand { color: inherit; font-size: 13px; }
-.print-card .printed-brand img { width: 1.12em; height: 1.12em; }
-.print-card-header strong { font-size: 11px; }
-@media screen {
-  .stationery-design[open] + .print-card {
-    display: grid;
-    justify-items: center;
-    text-align: center;
-    gap: 10px;
-    padding: 14px;
-    margin: 10px 0;
-    border: 1px solid currentColor;
-    overflow-wrap: anywhere;
-  }
-  .print-card p {
-    margin: 0;
-  }
-  .print-card img {
-    width: min(100%, 120px);
-  }
-  .print-card h2 {
-    font-size: 24px;
-  }
-}
-.print-card.card-botanical {
-  color: #224735;
-  border: 4px double #375e47;
-  background: #f2f5ea;
-}
-.print-card.card-ribbon {
-  color: #742d4a;
-  border: 3px double #742d4a;
-  border-radius: 20px;
-  background: #fff2ef;
-}
-.print-card.card-modern {
-  color: #142a62;
-  border: 0;
-  border-block: 6px solid #244cba;
-}
-.print-card.card-modern h2 {
-  font-family: inherit;
-  font-weight: 700;
-}
-@media print {
-  .print-card {
-    print-color-adjust: exact;
-  }
 }

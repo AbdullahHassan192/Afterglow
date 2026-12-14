@@ -32,8 +32,8 @@ test("a phone submission reaches the reader and projector only after approval", 
     await guest.goto(join);
     await guest.getByRole("button", { name: "Grandma steals the dance floor" }).click();
     await guest.getByRole("textbox", { name: /Caption/ }).fill("The best man joins the dance");
-    await guest.getByRole("button", { name: "Send for review" }).click();
-    await expect(guest.getByRole("heading", { name: "Sent for review" })).toBeVisible();
+    await guest.getByRole("button", { name: "Send photo" }).click();
+    await expect(guest.getByRole("heading", { name: "Photo sent" })).toBeVisible();
     await guest.getByRole("link", { name: "Read the newspaper" }).click();
     await expect(guest.getByRole("heading", { name: "Meher & Ali tie the knot" })).toBeVisible();
 
@@ -58,9 +58,7 @@ test("a phone submission reaches the reader and projector only after approval", 
     await expect(qr).toHaveAttribute("src", qrSource!);
     await expect(screen.getByRole("heading", { level: 2, name: "The best man learns a new step" })).toBeVisible();
     await expect(guest.getByRole("heading", { level: 2, name: "The best man learns a new step" })).toBeVisible();
-    await guest.getByRole("button",{name:"Photo gallery",exact:true}).click();
-    await expect(guest.getByRole("region",{name:"Photo gallery"}).getByAltText("The best man learns a new step")).toBeVisible();
-    await guest.getByRole("button",{name:"Newspaper",exact:true}).click();
+    await expect(guest.getByRole("button",{name:"Photo gallery",exact:true})).toHaveCount(0);
     await expect.poll(() => broadcasts.length).toBeGreaterThan(0);
     expect((await request.get(photo)).status()).toBe(200);
     const mobileFits = await guest.evaluate(() => document.documentElement.scrollWidth <= innerWidth);

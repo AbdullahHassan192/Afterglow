@@ -6,6 +6,12 @@ import { newId, storyTextLimits } from "./shared";
 
 export function GuestMessage({ token, open, language }: { token: string; open: boolean; language: Language }) {
   const labels = words(language);
+  const [example, setExample] = useState("");
+  const examples = [
+    "Wishing you a lifetime of slow Sundays together.",
+    "Thank you for letting us share this day with you.",
+    "May there always be room for one more dance.",
+  ];
   const [message, setMessage] = useState("");
   const [name, setName] = useState("");
   const [status, setStatus] = useState<"editing" | "sending" | "retry" | "sent">("editing");
@@ -43,26 +49,27 @@ export function GuestMessage({ token, open, language }: { token: string; open: b
 
   if (!open && !requestId.current) return null;
   return (
-    <details className="guest-message">
-      <summary>{labels.leaveMessage}</summary>
+    <details className="guest-message" onToggle={event=>{
+      if(event.currentTarget.open&&!message)setExample(examples[Math.floor(Math.random()*examples.length)]);
+    }}>
+      <summary>{language==="en"?"Leave a note for the couple":labels.leaveMessage}</summary>
       {status === "sent" ? (
-        <p role="status">{labels.messageSent}</p>
+        <p role="status">{language==="en"?"Thanks for leaving us a note.":labels.messageSent}</p>
       ) : (
         <form className="guest-fields" onSubmit={(event) => { event.preventDefault(); void send(); }}>
-          <p>{labels.messageHelp}</p>
           <label>
             {labels.messageText}
-            <textarea required rows={3} maxLength={storyTextLimits.caption} value={message}
+            <textarea placeholder={language==="en"?example:undefined} required rows={3} maxLength={storyTextLimits.caption} value={message}
               disabled={status !== "editing"} onChange={(event) => setMessage(event.target.value)} />
           </label>
           <label>
-            {labels.byline} <small>{labels.optional}</small>
-            <input maxLength={storyTextLimits.byline} value={name}
+            {language==="en"?"By":labels.byline}
+            <input placeholder={language==="en"?"Leave empty for an anonymous note":labels.optional} maxLength={storyTextLimits.byline} value={name}
               disabled={status !== "editing"} onChange={(event) => setName(event.target.value)} />
           </label>
           {error && <p role="alert">{error}</p>}
           <button type="submit" className="btn" disabled={status === "sending" || !message.trim() || (!open && status === "editing")}>
-            {status === "retry" ? labels.retryMessage : labels.sendMessage}
+            {status === "retry" ? labels.retryMessage : language==="en"?"Send note":labels.sendMessage}
           </button>
         </form>
       )}

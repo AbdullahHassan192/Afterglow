@@ -1,8 +1,10 @@
 import { type ScreenLayout, isUUID } from "./guest/shared";
+import type { ProjectorAppearance } from "./guest/presentation";
 import "./wall.css";
 export function Gallery({
   stories,
   layout,
+  appearance,
 }: {
   stories: {
     id: string;
@@ -13,13 +15,39 @@ export function Gallery({
     crop?: number;
   }[];
   layout: ScreenLayout;
+  appearance?: ProjectorAppearance;
 }) {
   const count = stories.length;
-  const cols = count < 3 ? count : count <= 4 ? 2 : count <= 9 ? 3 : 4;
+  const cols = appearance
+    ? Math.max(1, Math.min(count, appearance.columns))
+    : count < 3
+      ? count
+      : count <= 4
+        ? 2
+        : count <= 9
+          ? 3
+          : 4;
   return (
     <div
-      className={"projection frame-" + layout + (count > 4 ? " many" : "")}
-      style={{ gridTemplateColumns: "repeat(" + cols + ",minmax(0,1fr))", gridAutoRows: "minmax(0,1fr)" }}
+      className={
+        "projection " +
+        (appearance ? "custom-frame text-" + appearance.text : "frame-" + layout) +
+        (count > 4 ? " many" : "")
+      }
+      style={
+        {
+          gridTemplateColumns: "repeat(" + cols + ",minmax(0,1fr))",
+          gridAutoRows: "minmax(0,1fr)",
+          ...(appearance
+            ? {
+                gap: appearance.gap,
+                background: appearance.background,
+                color: appearance.ink,
+                "--screen-text": appearance.textSize / 100,
+              }
+            : {}),
+        } as React.CSSProperties
+      }
     >
       {stories.map((s, i) => (
         <figure
@@ -34,15 +62,15 @@ export function Gallery({
               data-guest-story={isUUID(s.id) ? s.id : undefined}
               src={s.photo}
               alt={s.headline}
-              style={{ objectPosition: "50% " + (s.crop ?? 50) + "%" }}
+              style={{ objectFit: appearance?.fit, objectPosition: "50% " + (s.crop ?? 50) + "%" }}
             />
           )}
           <figcaption>
             <strong role="heading" aria-level={2}>
               {s.headline}
             </strong>
-            {count === 1 && <p>{s.caption}</p>}
-            {count <= 4 && s.byline && <small>{s.byline}</small>}
+            {(appearance ? appearance.captions : count === 1) && s.caption && <p>{s.caption}</p>}
+            {(appearance ? appearance.bylines : count <= 4) && s.byline && <small>{s.byline}</small>}
           </figcaption>
         </figure>
       ))}

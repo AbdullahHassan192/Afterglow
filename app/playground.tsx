@@ -2,7 +2,7 @@
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { editions, imagePath } from "./editions";
-import { Composer, type Entry, type Publication } from "./composer";
+import { Composer, type Entry, type Publication, type ComposerProps } from "./composer";
 import { newId, screenLayouts, rotatesOne, type ScreenLayout } from "./guest/shared";
 import { Gallery } from "./wall";
 import "./workshop.css";
@@ -36,14 +36,14 @@ const start: Entry[] = [
 ];
 const samplePub = { title: "The Wedding Times", date: "12 December 2026, Lahore" };
 
-export function HostComposer({ entries, pub }: { entries: Entry[]; pub: Publication }) {
+export function HostComposer(props:ComposerProps) {
   const [mode, change] = useState<Mode>();
   return (
     <>
       <button className="btn red" onClick={() => change("Newspaper")}>
         Design each page
       </button>
-      {mode && <Playground mode={mode} change={change} host={{ entries, pub }} />}
+      {mode && <Playground mode={mode} change={change} host={props} />}
     </>
   );
 }
@@ -54,7 +54,7 @@ export function Playground({
 }: {
   mode?: Mode;
   change: (mode?: Mode) => void;
-  host?: { entries: Entry[]; pub: Publication };
+  host?: ComposerProps;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const screen = useRef<HTMLDivElement>(null);
@@ -151,6 +151,9 @@ export function Playground({
         <Composer
           entries={host?.entries ?? [...photos, ...start.slice(4)]}
           pub={host?.pub ?? samplePub}
+          cover={host?.cover}
+          votes={host?.votes}
+          partners={host?.partners}
           addition={added}
         />
       </div>

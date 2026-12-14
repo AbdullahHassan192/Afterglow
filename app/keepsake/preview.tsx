@@ -350,7 +350,7 @@ function KeepsakeDialog({ live, weddingId, editorToken, sample, samplePhoto, sto
         {ordered.length > 0 && (
           <details className="print-customize">
             <summary>Arrange stories for print</summary>
-            <p>The first story becomes the cover. Drag stories or use the arrow buttons.</p>
+            <p>Drag stories or use the arrow buttons to change their order.</p>
             {!!options.order.length && (
               <button className="link" onClick={() => customize({ order: [] })}>
                 Use publication order

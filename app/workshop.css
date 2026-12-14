@@ -101,7 +101,7 @@ dialog.workshop {
 }
 .press-tools textarea {
   height: auto;
-  resize: vertical;
+  resize: none;
 }
 .press-tools h3 {
   border-top: 1px solid var(--line);
@@ -485,3 +485,22 @@ dialog.workshop {
   height: 100dvh;
   background: #131410;
 }
+
+.original-cover{gap:3cqw;text-align:center;background:#fffef6}
+.original-cover>img{width:100%;height:62cqw;object-fit:cover}
+.original-cover h2{font:620 9cqw/1 var(--serif);text-wrap:balance}
+.original-cover p{font:440 4.6cqw/1.17 var(--serif)}
+.original-cover footer{margin-top:auto}
+.original-cover header>strong{overflow-wrap:anywhere;font-size:9cqw}
+.press-results{font-size:2.8cqw;flex:none;padding:2cqw 0;margin-top:auto}
+.press-results h3{font:620 5cqw/1 var(--serif);margin-bottom:1.5cqw}
+.press-results table{border-collapse:collapse;width:100%;table-layout:fixed}
+.press-results th,.press-results td{padding:.8cqw;text-align:left;border-bottom:1px solid color-mix(in srgb,currentColor 30%,transparent);overflow-wrap:anywhere}
+.press-results th:first-child{width:48%}
+.press-results th:nth-child(2),.press-results th:nth-child(3){width:13%}
+.press-results tbody th{font-weight:450}
+.sheet:has(.press-results) .story-grid:not(:has(button)){flex:0;margin:0}
+.story-handle{cursor:grab;text-align:left}
+.story-grid button[draggable=true]{cursor:grab}
+.workshop .story-grid button[aria-pressed=true]{outline:2px solid var(--spot);outline-offset:-2px;background:transparent!important;color:inherit!important}
+.cover-lock{border-block:1px solid var(--line);padding:16px 0}

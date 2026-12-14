@@ -169,12 +169,13 @@ test("verify, retry an upload, preview the guest invitation, edit, reopen and si
   await expect(page.getByLabel("Guest link", { exact: true })).toHaveValue(guestLink.href);
   await expect(page.getByRole("link", { name: "Go live for $39" })).toHaveCount(0);
   await page.getByText("Customize table card").click();
-  await expect(page.locator(".print-card .printed-brand")).toHaveText("Guestpaper");
+  await expect(page.getByRole("dialog",{name:"Table card"}).getByAltText("Guest QR code")).toBeVisible();
   await page.setViewportSize({ width: 1536, height: 776 });
   if(process.env.TEST_SCREENSHOT){
     await page.screenshot({path:"../invites.jpg"});
     await page.pdf({format:"A4",path:"../card-test.pdf"});
   }
+  await page.getByRole("dialog",{name:"Table card"}).getByRole("button",{name:"Close"}).click();
   await page.getByRole("button",{name:"Review photos & notes"}).click();
   await expect(page.locator(".print-desk")).toBeHidden();
   await page.getByRole("button", { name: "Refresh", exact: true }).click();

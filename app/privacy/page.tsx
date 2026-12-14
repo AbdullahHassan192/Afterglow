@@ -33,7 +33,7 @@ export default function PrivacyPage() {
         </section>
         <section>
           <h2>On this device</h2>
-          <p>Your browser keeps your current guest draft or receipt. Use <strong>Clear this device</strong> on the guest page to clear those copies. This leaves the host’s submitted copy in place. Host drafts and table card settings also use browser storage. The homepage demo keeps photos in memory until you refresh or close the tab. Games use a random identifier in your browser to let you change a vote. Guestpaper stores the votes with the wedding and shows totals to the couple.</p>
+          <p>Your browser keeps your current guest draft or receipt. Clear your browser’s site data to remove those copies. This leaves the host’s submitted copy in place. Host drafts and table card settings also use browser storage. The homepage demo keeps photos in memory until you refresh or close the tab. Games use a random identifier in your browser to let you change a vote. Guestpaper stores the votes with the wedding and shows totals to the couple.</p>
         </section>
         <section>
           <h2>Checkout and optional features</h2>

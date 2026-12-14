@@ -21,6 +21,26 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     expect((await created).status()).toBe(201);
     await expect(page).toHaveURL(/\/studio\/rehearsal$/);
     await expect(page.getByAltText("Rehearsal guest QR code")).toBeVisible();
+    await page.getByRole("button", { name: "Customize table card" }).click();
+    const card = page.getByRole("dialog", { name: "Table card" });
+    await card.getByLabel("Newspaper name").fill("The Lakeside Table Edition");
+    await card.getByLabel("Table name or number").fill("Table 4");
+    await card.getByLabel("Add a card photo").setInputFiles("public/weddings/tuscany.webp");
+    await expect(card.locator(".card-photo")).toBeVisible();
+    await card.getByRole("button", { name: "Save card" }).click();
+    await expect(card.getByText("Card saved.")).toBeVisible();
+    await page.emulateMedia({ media: "print" });
+    const printed = await page.pdf({ preferCSSPageSize: true });
+    expect(printed.toString("latin1").match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+    await page.emulateMedia({ media: "screen" });
+    await card.getByRole("button", { name: "Close" }).click();
+    await page.getByRole("button", { name: "Guest settings" }).click();
+    await page.getByRole("combobox", { name: "Theme", exact: true }).selectOption("garden");
+    await page.getByLabel("Show cover photo").check();
+    await page.getByLabel("Thank-you message").fill("Thanks for being part of our day.");
+    await page.getByRole("button", { name: "Save guest page" }).click();
+    await expect(page.getByText("Changes saved.")).toBeVisible();
+    await page.getByRole("button", { name: "Invitations & games" }).click();
     const guestUrl = await page.getByLabel("Guest link").inputValue();
     await page.getByLabel("Guest welcome").fill("Leave a note for us by the lake.");
     await page.getByLabel("Opening story").fill("We met by the lake in June.");
@@ -35,6 +55,7 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     await guest.goto(guestUrl);
     await expect(guest.getByRole("heading", { name: "The Lakeside Times" })).toBeVisible();
     await expect(guest.getByText("Leave a note for us by the lake.")).toBeVisible();
+    await expect(guest.locator(".guest-theme-garden .guest-banner")).toBeVisible();
     await guest.getByText("Read our story").click();
     await expect(guest.getByText("We met by the lake in June.")).toBeVisible();
     await guest.getByText("Play a game").click();
@@ -47,16 +68,23 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     await guest
       .getByRole("textbox", { name: /Caption/ })
       .fill("The guests gathered by the lake for Ava and Kai's first dance.");
-    await guest.getByRole("button", { name: "Send for review" }).click();
-    await expect(guest.getByRole("heading", { name: "Sent for review" })).toBeVisible();
-    await guest.getByText("Leave a note", { exact: true }).click();
+    await guest.getByRole("button", { name: "Send photo" }).click();
+    await expect(guest.getByRole("heading", { name: "Photo sent" })).toBeVisible();
+    await expect(guest.getByText("Thanks for being part of our day.")).toBeVisible();
+    await guest.getByText("Leave a note for the couple", { exact: true }).click();
     await guest.getByLabel("Your message").fill("Keep dancing together.");
-    await guest.getByRole("button", { name: "Send message for review" }).click();
-    await expect(guest.getByText("Message sent for review.")).toBeVisible();
+    await guest.getByRole("button", { name: "Send note" }).click();
+    await expect(guest.getByText("Thanks for leaving us a note.")).toBeVisible();
 
     await page.getByRole("button", { name: "Projector", exact: true }).click();
     const screenUrl = await page.getByRole("link", { name: "Open venue screen" }).getAttribute("href");
+    await page.getByLabel("Use custom layout").check();
+    await page.getByLabel("Columns", { exact: true }).fill("3");
+    await page.getByLabel("QR position").selectOption("left");
+    await page.getByRole("button", { name: "Save projector layout" }).click();
+    await expect(page.getByText("Changes saved.")).toBeVisible();
     await projector.goto(new URL(screenUrl!, page.url()).href);
+    await expect(projector.locator(".venue-custom .qr-left")).toBeVisible();
     await expect(projector.getByRole("heading", { name: "The first dance by the lake" })).toHaveCount(0);
     await page.getByRole("button", { name: "Review photos & notes", exact: true }).click();
     await page.getByRole("button", { name: "View story The first dance by the lake" }).click();
@@ -94,6 +122,21 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     ]);
 
     await page.getByRole("button", { name: "Design each page" }).click();
+    const editor = page.getByRole("dialog", { name: "Wedding studio" });
+    await expect(editor.locator(".desk-preview .original-cover")).toContainText("The Lakeside Times");
+    await editor.getByRole("button", { name: "Page 2", exact: true }).click();
+    await expect(editor.locator(".desk-preview")).toContainText("The first dance by the lake");
+    await expect(editor.locator(".desk-preview .press-results table")).toContainText(
+      "Start dancing before dinner?",
+    );
+    await editor.getByRole("button", { name: "+ Page", exact: true }).click();
+    await editor.getByRole("button", { name: "Page 2", exact: true }).click();
+    await editor.locator(".story-handle").filter({hasText:"The first dance by the lake"}).dragTo(
+      editor.getByRole("button", {name:"Page 3",exact:true})
+    );
+    await expect(editor.locator(".desk-preview")).toContainText("The first dance by the lake");
+    await editor.getByRole("button", { name: "Cover", exact: true }).click();
+    await expect(editor.locator(".desk-preview .original-cover")).toContainText("The Lakeside Times");
     const draft = page.waitForResponse((response) => response.url().endsWith("/api/draft"));
     await page.getByRole("button", { name: "Draft new pages with AI" }).click();
     const result = await draft;

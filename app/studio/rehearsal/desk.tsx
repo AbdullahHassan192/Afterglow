@@ -8,17 +8,19 @@ import { ScreenControls, screenRequest, StoryInbox } from "../../guest/inbox";
 import { joinPath, readerPath, screenPath } from "../../guest/shared";
 import { useInbox } from "../../guest/use-inbox";
 import Keepsake from "../../keepsake/preview";
+import {voteResults} from "../../vote-results";
 import { HostComposer } from "../../playground";
 import { editionPrice } from "../../checkout/offer";
 import { Album } from "../album";
 import { EmailLinkProblem, SignIn, useHost } from "../auth";
 import { DownloadPhotos } from "../download-photos";
+import {GuestSettings, ProjectorSettings} from "../presentation-settings";
 import { HostGame } from "../game";
 import { rehearsalKey, type RehearsalDeskData, type RehearsalLink } from "../rehearsal";
 import { db } from "../supabase";
 import { couple, dateLine, title } from "../wedding";
 
-const tabs = ["Invitations & games", "Review photos & notes", "Projector", "Newspaper & album"] as const;
+const tabs = ["Invitations & games", "Review photos & notes", "Projector", "Newspaper & album","Guest settings"] as const;
 
 async function send(url: string, editor: string, body: object, method = "PATCH") {
   const response = await fetch(url, {
@@ -172,7 +174,7 @@ export default function RehearsalDesk() {
                 Scan the QR code or open the guest page in a separate tab. This rehearsal accepts five photos and
                 three notes.
               </p>
-              <InviteCard token={room.join_token} names={names} mode="Rehearsal" />
+              <InviteCard token={room.join_token} names={names} newspaper={title(wedding)} weddingId={wedding.id} mode="Rehearsal" />
               <Welcome
                 key={wedding.id}
                 welcome={wedding.editor_note}
@@ -232,6 +234,7 @@ export default function RehearsalDesk() {
             </div>
             <aside>
               <ScreenControls inbox={inbox} update={(change) => update(screenRequest(change), "/api/demo")} />
+              <ProjectorSettings key={room.id} value={room.projector_style} save={settings=>update({action:"presentation",kind:"projector",settings})}/>
               <div className="wedding-tools">
                 <label>
                   Slide duration
@@ -261,6 +264,10 @@ export default function RehearsalDesk() {
             </aside>
           </div>
         )}
+        {tab === tabs[4]&&<GuestSettings key={room.id} value={room.guest_style} title={title(wedding)} names={names}
+          date={dateLine(wedding.wedding_date)} guestUrl={joinPath(room.join_token)}
+          cover={wedding.cover_path?"/api"+paper+"/photo/opening":undefined}
+          save={settings=>update({action:"presentation",kind:"guest",settings})}/>}
         {tab === tabs[3] && (
           <div className="reception-grid">
             <div>
@@ -294,40 +301,13 @@ export default function RehearsalDesk() {
                   proof: true,
                   editorToken: link.editor,
                 }}
-                entries={[
-                  ...(wedding.cover_path || wedding.opening_story
-                    ? [
-                        {
-                          id: "opening",
-                          headline: names,
-                          caption: wedding.opening_story,
-                          byline: "",
-                          crop: wedding.crop,
-                          photo: wedding.cover_path ? "/api" + paper + "/photo/opening" : undefined,
-                        },
-                      ]
-                    : []),
-                  ...approved,
-                  ...(room.questions ?? []).map((question) => {
-                    const [first, second] = room.tallies?.[question.id] ?? [0, 0];
-                    return {
-                      id: question.id,
-                      headline: question.prompt,
-                      caption:
-                        partners[0] +
-                        " got " +
-                        first +
-                        " votes. " +
-                        partners[1] +
-                        " got " +
-                        second +
-                        ". We picked " +
-                        partners[question.answer === "first" ? 0 : 1] +
-                        ".",
-                      byline: "Guest vote",
-                    };
-                  }),
-                ]}
+                cover={{
+                  id:"opening",headline:names,caption:wedding.opening_story,byline:"",crop:wedding.crop,
+                  photo:wedding.cover_path?"/api"+paper+"/photo/opening":undefined,
+                }}
+                votes={voteResults(room,partners)}
+                partners={partners}
+                entries={approved}
               />
             </aside>
           </div>

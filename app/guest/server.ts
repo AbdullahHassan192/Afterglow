@@ -70,7 +70,7 @@ export async function loadGuestPage(token: string): Promise<GuestPage | null> {
     .select("partner_one,partner_two,publication,wedding_date,opening_story,editor_note,cover_path").eq("id", room.wedding_id!).single();
   if (error) throw error;
   return { names: couple(data), publication: title(data), date: dateLine(data.wedding_date),
-    availability: status, notesOpen:notes===undefined?undefined:notes==="open", opening:data.opening_story, autoApprove:room.auto_approve,game:{partners:[data.partner_one,data.partner_two],questions:(room.questions??[]).map(({id,prompt})=>({id,prompt}))},language:room.guest_language, live:room.capacity===200, hasCover:!!data.cover_path, note: data.editor_note, sample: null, readerToken: room.reader_token, analytics };
+    availability: status, notesOpen:notes===undefined?undefined:notes==="open", appearance:room.guest_style, opening:data.opening_story, autoApprove:room.auto_approve,game:{partners:[data.partner_one,data.partner_two],questions:(room.questions??[]).map(({id,prompt})=>({id,prompt}))},language:room.guest_language, live:room.capacity===200, hasCover:!!data.cover_path, note: data.editor_note, sample: null, readerToken: room.reader_token, analytics };
 }
 
 export async function createDemo(sample: SampleName) {
@@ -132,7 +132,7 @@ export async function demoInbox(editorToken: string, db = guestDatabase(), exist
   return {
     readerToken: room.reader_token, capacity: room.capacity, noteCapacity: room.note_capacity,
     analytics: analyticsConfigured ? { room_id: room.id, wedding_id: room.wedding_id ?? undefined, mode: room.sample ? "qr_demo" : room.capacity === 200 ? "live" : "rehearsal" } : undefined,
-    screen: { screen_count:room.screen_count,auto_approve:room.auto_approve,screen_layout: room.screen_layout, rotation_paused: room.rotation_paused },
+    screen: { projector_style:room.projector_style, screen_count:room.screen_count,auto_approve:room.auto_approve,screen_layout: room.screen_layout, rotation_paused: room.rotation_paused },
     stories: data.map(({ photo_path, ...story }) => ({ ...story, isMessage: photo_path === null, photo: photo_path ? photos.get(photo_path) || undefined : undefined })),
   };
 }

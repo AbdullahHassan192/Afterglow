@@ -311,7 +311,21 @@ export function EditionDocument({ issue }: { issue: Issue }) {
   const messagesPerPage = 6;
   const messagePages = Array.from({ length: Math.ceil(issue.messages.length / messagesPerPage) }, (_, index) =>
     issue.messages.slice(index * messagesPerPage, (index + 1) * messagesPerPage));
-  const total = issue.pages.length + 1 + messagePages.length + Number(issue.options.game.length > 0);
+  const results=issue.resultRows??[];
+  const attachResults=results.length>0&&(messagePages.at(-1)?.length??7)<=2;
+  const resultTable=results.length>0&&<View style={{marginTop:18}}>
+    <Text style={[styles.sectionTitle,{fontSize:18,marginBottom:7}]}>Game results</Text>
+    <View style={{flexDirection:"row",fontSize:10,borderBottomWidth:1,paddingBottom:5}}>
+      <Text style={{width:"48%"}}>Question</Text><Text style={{width:"13%"}}>{copy(issue.partners[0])}</Text>
+      <Text style={{width:"13%"}}>{copy(issue.partners[1])}</Text><Text style={{width:"26%"}}>The couple picked</Text>
+    </View>
+    {results.map((row,index)=><View key={index} style={{flexDirection:"row",fontSize:10,borderBottomWidth:.4,paddingVertical:5}}>
+      <Text style={{width:"48%",paddingRight:8}}>{copy(row.prompt)}</Text><Text style={{width:"13%"}}>{row.first}</Text>
+      <Text style={{width:"13%"}}>{row.second}</Text><Text style={{width:"26%"}}>{copy(row.couple)}</Text>
+    </View>)}
+  </View>;
+  const total = issue.pages.length + 1 + messagePages.length + Number(issue.options.game.length > 0)
+    + Number(results.length>0&&!attachResults);
   const abbreviated = issue.partners.some(name => name.length > 24);
   const choices = abbreviated ? ["A", "B"] : issue.partners;
   const masthead = copy(issue.masthead);
@@ -471,10 +485,15 @@ export function EditionDocument({ issue }: { issue: Issue }) {
               <Text style={[styles.byline, { color: theme.accent }]}>{copy(byline) || "A wedding guest"}</Text>
             </View>
           ))}
+          {attachResults&&index===messagePages.length-1&&resultTable}
           <Footer design={design} label={label} number={2 + issue.pages.length + index} total={total} />
           {rehearsalMark}
         </Page>
       ))}
+      {!attachResults&&results.length>0&&<Page size={a4} style={sheet} wrap={false}>
+        {frame}{insideHeader}{resultTable}
+        <Footer design={design} label={label} number={1+issue.pages.length+messagePages.length+1} total={total}/>{rehearsalMark}
+      </Page>}
       {issue.options.game.length > 0 && (
         <Page size={a4} style={sheet} wrap={false}>
           {frame}

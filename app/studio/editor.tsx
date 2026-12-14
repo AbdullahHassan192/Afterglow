@@ -71,6 +71,7 @@ function Workspace({
     inbox: "Review photos & notes",
     screen: "Projector",
     print: "Newspaper & album",
+    guest: "Guest settings",
   };
   function navigate(next: string) {
     setTab(next);
@@ -597,7 +598,7 @@ function Workspace({
 
       </div>
       {draft.revision > 0 && tab !== "details" && (
-        <RehearsalInvite publication={title(draft)} date={dateLine(draft.wedding_date)} opening={draft.opening_story} cover={!!photo} weddingId={draft.id} names={names} partners={[draft.partner_one, draft.partner_two]} tab={tab} navigate={navigate} dirty={dirty} />
+        <RehearsalInvite publication={title(draft)} date={dateLine(draft.wedding_date)} opening={draft.opening_story} crop={draft.crop} cover={!!draft.cover_path} weddingId={draft.id} names={names} partners={[draft.partner_one, draft.partner_two]} tab={tab} navigate={navigate} dirty={dirty} />
       )}
     </>
   );

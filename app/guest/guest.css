@@ -145,7 +145,7 @@
   background: var(--paper);
 }
 .guest-fields textarea {
-  resize: vertical;
+  resize: none;
 }
 .guest-fields :is(input, textarea):focus-visible {
   outline: 2px solid var(--red);

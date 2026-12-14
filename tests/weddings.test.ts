@@ -475,3 +475,26 @@ test("an open rehearsal caps photos and notes separately and invalidates the edi
     .toEqual([{editor_token:null,expires_at:null}]);
   expect((await pg.query("select id from weddings where id=$1",[id])).rows).toEqual([{id}]);
 });
+
+test("a rehearsal editor can change the guest page and projector without exposing guest settings in the edition",async()=>{
+  await pg.exec("set role service_role");
+  const id=crypto.randomUUID(), editor=crypto.randomUUID();
+  const details={partner_one:"Zoya",partner_two:"Tariq",wedding_date:"2027-05-25",venue:"",opening_story:"",editor_note:"",crop:50};
+  const {room}=(await pg.query<{room:{id:string;reader_token:string}}>(
+    "select start_open_rehearsal($1,$2,$3,null) as room",[id,editor,JSON.stringify(details)]
+  )).rows[0];
+  const setting=(kind:string,value:object,key=editor)=>pg.query(
+    "select save_presentation($1,$2,$3,$4)",[room.id,kind,JSON.stringify(value),key]);
+  const guest={theme:"garden",accent:"#304b3f",showCover:true,showDate:false,photoTitle:"Reception photos",thanks:"Thanks for joining us."};
+  const projector={custom:true,count:8,columns:4,gap:8,background:"#121212",ink:"#ffffff",fit:"contain",
+    text:"below",textSize:110,captions:true,bylines:false,masthead:true,qr:"left"};
+  await expect(setting("guest",guest,crypto.randomUUID())).rejects.toThrow(/Room unavailable/);
+  await setting("guest",guest);
+  await setting("projector",projector);
+  await expect(setting("projector",{...projector,count:99})).rejects.toThrow(/Invalid projector settings/);
+  const {edition}=(await pg.query<{edition:Record<string,unknown>}>(
+    "select read_guest_edition($1) as edition",[room.reader_token]
+  )).rows[0];
+  expect(edition.projector_style).toEqual(projector);
+  expect(edition).not.toHaveProperty("guest_style");
+});

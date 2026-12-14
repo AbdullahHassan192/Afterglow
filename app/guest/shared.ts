@@ -1,3 +1,4 @@
+import type { GuestAppearance,ProjectorAppearance } from "./presentation";
 import { editions } from "../editions";
 
 export const sampleNames = ["lahore", "brooklyn", "tuscany"] as const;
@@ -33,6 +34,8 @@ export function newId() {
 
 export type Question = { id:string; prompt:string; answer:"first"|"second" };
 export type GuestRoom = {
+  guest_style?:Partial<GuestAppearance>;
+  projector_style?:Partial<ProjectorAppearance>;
   questions?:Question[];
   tallies?:Record<string,[number,number]>;
   screen_count?:number;
@@ -77,7 +80,7 @@ export const guestStoryColumns = "id,headline,caption,byline,created_at,status,p
 export const screenLayouts = { single: "Single story", broadsheet: "Multi-story broadsheet", cinema:"Cinema", album:"Wedding album",gallery:"Photo gallery" } as const;
 export type ScreenLayout = keyof typeof screenLayouts;
 export const rotatesOne=(layout:ScreenLayout)=>layout==="single"||layout==="cinema"||layout==="album";
-export type ScreenSettings = Pick<GuestRoom, "screen_count" | "auto_approve" | "screen_layout" | "rotation_paused" | "screen_interval" | "screen_scene" | "screen_step">;
+export type ScreenSettings = Pick<GuestRoom, "screen_count" | "auto_approve" | "screen_layout" | "rotation_paused" | "screen_interval" | "screen_scene" | "screen_step" | "projector_style">;
 
 export type StoryText = Pick<GuestStory, "headline" | "caption" | "byline">;
 export const storyTextLimits = { headline: 72, caption: 155, byline: 36 } as const;
@@ -110,6 +113,7 @@ export const joinPath = (token: string) => "/join/" + token;
 
 export type GuestAvailability = "open" | "paused" | "full";
 export type GuestPage = {
+  appearance?:Partial<GuestAppearance>;
   game?:{partners:string[];questions:Pick<Question,"id"|"prompt">[]};
   autoApprove?:boolean;
   notesOpen?:boolean;

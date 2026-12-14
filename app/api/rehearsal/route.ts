@@ -104,12 +104,12 @@ export async function GET(request: Request) {
       db.from("weddings").select(columns).eq("id", room.wedding_id).single<Wedding>(),
     ]);
     if (error) throw error;
-    const { id, join_token, reader_token, expires_at, open, screen_interval, screen_scene, questions, tallies } =
+    const { id, join_token, reader_token, expires_at, open, guest_style, projector_style, screen_interval, screen_scene, questions, tallies } =
       room;
     const desk: RehearsalDeskData = {
       wedding,
       inbox,
-      room: { id, join_token, reader_token, expires_at, open, screen_interval, screen_scene, questions, tallies },
+      room: { id, join_token, reader_token, expires_at, open, guest_style, projector_style, screen_interval, screen_scene, questions, tallies },
     };
     return Response.json(desk, { headers });
   } catch (error) {
@@ -124,7 +124,12 @@ export async function PATCH(request: Request) {
     const room = await editorRoom(db, editor);
     if (!room.wedding_id || room.sample) throw new GuestError("This rehearsal has expired.", 404);
     const { action, ...input } = await request.json();
-    if (action === "game") {
+    if (action === "presentation") {
+      const {error} = await db.rpc("save_presentation", {
+        p_room:room.id, p_editor:editor, p_kind:input.kind, p_settings:input.settings,
+      });
+      if(error) throw new GuestError("Could not save these settings.",400);
+    } else if (action === "game") {
       const { error } = await db.rpc("configure_reception", {
         p_room: room.id,
         p_editor: editor,

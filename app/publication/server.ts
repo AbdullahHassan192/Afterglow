@@ -36,9 +36,9 @@ export async function loadEdition(token: string, initial = false): Promise<Publi
       if (room) analytics = { room_id: room.id, wedding_id: room.wedding_id ?? undefined };
     } catch { /* A missing measurement context does not block the paper. */ }
   }
-  const { screen_layout, screen_count, rotation_paused, screen_interval, screen_scene, screen_step, guest_language, join_token: joinToken } = record;
+  const { screen_layout, projector_style, screen_count, rotation_paused, screen_interval, screen_scene, screen_step, guest_language, join_token: joinToken } = record;
   return { ...describeEdition(record, (id, path) => "/api/paper/" + token + "/photo/" + id +
-    (id === "opening" ? "?v=" + path.split("/").at(-1) : "")), screen_layout, screen_count, rotation_paused, screen_interval, screen_scene, screen_step, language:guest_language, joinToken, availability: record.availability, analytics };
+    (id === "opening" ? "?v=" + path.split("/").at(-1) : "")), screen_layout, projector_style, screen_count, rotation_paused, screen_interval, screen_scene, screen_step, language:guest_language, joinToken, availability: record.availability, analytics };
 }
 
 export function describeEdition(record: Pick<EditionRecord, "sample" | "wedding" | "stories" | "capacity">, photo: (id: string, path: string) => string) {
