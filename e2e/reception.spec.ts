@@ -43,7 +43,7 @@ test("a real host can invite a reviewer, withdraw access and reset a rehearsal",
       key: "sb-" + new URL(url).hostname.split(".")[0] + "-auth-token",
       value: JSON.stringify(login.data.session),
     });
-    await page.goto("/studio/" + id + "#invite");
+    await page.goto("/studio/" + id + "#card");
     await page.getByText("Create rehearsal link").click();
     await expect(page.getByAltText("Rehearsal guest QR code")).toBeVisible({ timeout: 15000 });
     await page.getByText("Customize table card").click();
@@ -94,7 +94,8 @@ test("a real host can invite a reviewer, withdraw access and reset a rehearsal",
     const shortLink = await request.get("/w/" + slug, { maxRedirects: 0 });
     expect(shortLink.headers().location).toBe(join);
     await expect.poll(async () => (await (await request.get(endpoint)).json()).language).toBe("it");
-    await page.getByRole("button", { name: "Review photos & notes" }).click();
+    await page.getByRole("button", { name: "During the reception" }).click();
+    await page.getByText("Ask a friend to review").click();
     await page.getByText("Create private review link").click();
     await expect(page.getByText("Revoke access")).toBeVisible({ timeout: 15000 });
     const { data: room } = await owner
@@ -121,16 +122,17 @@ test("a real host can invite a reviewer, withdraw access and reset a rehearsal",
     await page.getByText("Revoke access").click();
     await expect(helper.getByText(/link is no longer active/)).toBeVisible({ timeout: 15000 });
     await helper.close();
-    await page.getByRole("button", { name: "Projector", exact: true }).click();
-    await choose(page.getByRole("combobox", { name: "Time between stories", exact: true }), "20");
-    await expect(page.getByText("Display timing saved.")).toBeVisible();
+    // The projector sits beside the review queue.
+    await choose(page.getByRole("combobox", { name: "Slide duration", exact: true }), "20");
+    await expect(page.getByText("Slide duration saved.")).toBeVisible();
+    await page.getByText("More projector options").click();
     await choose(page.getByRole("combobox", { name: "On screen now", exact: true }), "intermission");
     await expect(page.frameLocator("iframe").getByText("We’ll be right back")).toBeVisible({ timeout: 18000 });
-    await page.getByRole("button", { name: "Next", exact: true }).click();
-    await expect(page.getByText("Stepped forward. Rotation paused.")).toBeVisible();
+    await page.getByRole("group", { name: "Move the slideshow" }).getByRole("button", { name: "Next" }).click();
+    await expect(page.getByText("Moved on. Rotation paused.")).toBeVisible();
     await page.goto("/studio");
     await expect(page.getByText("Open wedding")).toBeVisible({ timeout: 10000 });
-    await page.getByText("Invitations & games", { exact: true }).click();
+    await page.getByText("Table card", { exact: true }).click();
     await page.getByText("Replace links or reset rehearsal").click();
     page.once("dialog", (d) => d.accept());
     await page.getByRole("button", { name: "Reset rehearsal" }).click();

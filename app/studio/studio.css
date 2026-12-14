@@ -545,3 +545,210 @@
 .sample-switch .sync {
   margin: 8px 0 0;
 }
+
+/* Studio header and navigation: Before the wedding / During the reception / After the wedding. */
+.studio-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 36px 0 0;
+  overflow-wrap: anywhere;
+}
+.studio-head p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 10px;
+  color: #565b59;
+}
+.studio-badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #e9e3d6;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+.studio-badge.live {
+  background: #2e6b45;
+  color: white;
+}
+.studio-nav {
+  margin-top: 22px;
+  border-bottom: 1px solid #1e1c1840;
+}
+.studio-sections,
+.studio-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 30px;
+}
+.studio-sections button {
+  min-height: 52px;
+  border-bottom: 3px solid transparent;
+  font: 550 clamp(17px, 1.5cqw, 20px) / 1.1 var(--serif);
+  letter-spacing: -0.01em;
+}
+.studio-sections [aria-current] {
+  color: var(--red);
+  border-bottom-color: currentColor;
+}
+.studio-views {
+  gap: 6px;
+  padding: 12px 0 14px;
+  border-top: 1px solid #1e1c1820;
+}
+.studio-views button {
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 560;
+}
+.studio-views [aria-current] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.studio-views button:not([aria-current]):hover {
+  background: #e9e3d6;
+}
+
+/* During the reception: the review queue beside the projector. */
+.reception-grid.during {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4cqw;
+}
+.projector-panel {
+  background: var(--paper);
+  padding: clamp(18px, 3cqw, 32px);
+  border-top: 4px double;
+}
+.projector-panel h2 {
+  margin-bottom: 14px;
+}
+.projector-panel .screen-controls h3 {
+  font-size: 22px;
+}
+.projector-everyday {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px 22px;
+  margin: 14px 0 6px;
+}
+.projector-everyday label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+.projector-step {
+  display: flex;
+  gap: 16px;
+  min-height: 44px;
+  align-items: center;
+}
+.projector-status:empty {
+  display: none;
+}
+.reception .projector-status {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 14px;
+}
+.more-projector {
+  margin-top: 18px;
+  border-top: 1px solid #1e1c1838;
+}
+.more-projector summary {
+  cursor: pointer;
+  padding-block: 14px;
+  font-weight: 600;
+}
+.more-projector > label {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 14px;
+  font-weight: 600;
+}
+
+/* After the wedding */
+.view-intro {
+  margin-bottom: 20px;
+}
+.view-wide {
+  max-width: 1100px;
+}
+.reception .newspaper-inline + .manage-links {
+  margin-top: 18px;
+}
+
+/* Before → Details */
+.details-form fieldset {
+  display: grid;
+  gap: 14px;
+  border: 0;
+  padding: 0;
+  margin: 14px 0 18px;
+}
+.cover-photo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Before → Guest page: the preview looks like a phone. */
+.phone-frame {
+  width: min(100%, 340px);
+  margin: 0 auto 16px;
+  padding: 14px 10px 22px;
+  border: 10px solid #2a2925;
+  border-radius: 34px;
+  background: #2a2925;
+}
+.phone-frame .guest-theme {
+  border: 0 !important;
+  border-radius: 18px;
+  min-height: 460px;
+}
+.preview-welcome {
+  margin: 12px 0;
+  line-height: 1.45;
+}
+.guest-preview-panel > .link {
+  display: block;
+  text-align: center;
+}
+
+@media (max-width: 800px) {
+  .reception-grid.during {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .studio-head {
+    margin-top: 25px;
+  }
+  /* One line each on phones; the rows scroll sideways instead of wrapping. */
+  .studio-sections,
+  .studio-views {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: -16px;
+    padding-inline: 16px;
+  }
+  .studio-sections {
+    gap: 0 18px;
+  }
+  .studio-sections button,
+  .studio-views button {
+    flex: none;
+    white-space: nowrap;
+  }
+  .studio-sections button {
+    min-height: 46px;
+    font-size: 16px;
+  }
+}

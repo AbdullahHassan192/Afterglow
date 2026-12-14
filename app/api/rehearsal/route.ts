@@ -25,6 +25,20 @@ function field(value: unknown, limit: number) {
   return value.trim();
 }
 
+// Names, date, title and venue from Before → Details.
+function weddingDetails(input: Record<string, unknown>) {
+  const details = {
+    partner_one: field(input.partner_one, 36),
+    partner_two: field(input.partner_two, 36),
+    wedding_date: field(input.wedding_date, 10),
+    publication: field(input.publication ?? "", 60),
+    venue: field(input.venue ?? "", 64),
+  };
+  if (!details.partner_one || !details.partner_two || !/^\d{4}-\d{2}-\d{2}$/.test(details.wedding_date))
+    throw new GuestError("Enter both names and a valid wedding date.", 400);
+  return details;
+}
+
 export async function POST(request: Request) {
   try {
     const editor = credential(request);
@@ -132,6 +146,16 @@ export async function PATCH(request: Request) {
         p_room:room.id, p_editor:editor, p_kind:input.kind, p_settings:input.settings,
       });
       if(error) throw new GuestError("Could not save these settings.",400);
+    } else if (action === "details" || action === "step") {
+      const details = action === "details" ? weddingDetails(input) : null;
+      const step = action === "step" && (input.step === 1 || input.step === -1) ? input.step : null;
+      if (action === "step" && !step) throw new GuestError("Check your changes and try again.", 400);
+      const { data, error } = await db.rpc("edit_open_rehearsal", { p_editor: editor, p_details: details, p_step: step });
+      // The weddings table rejects blank names, long fields and dates out of range.
+      if (error && ["23514", "22007", "22008", "23502"].includes(error.code))
+        throw new GuestError("Enter both names and a valid wedding date.", 400);
+      if (error) throw error;
+      if (!data) throw new GuestError("This rehearsal has expired.", 404);
     } else if (action === "game") {
       const { error } = await db.rpc("configure_reception", {
         p_room: room.id,

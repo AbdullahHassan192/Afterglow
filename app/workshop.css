@@ -379,7 +379,35 @@ dialog.workshop {
     width: min(76%, 340px);
   }
 }
+/* The studio's newspaper editor sits in the page. */
+.newspaper-inline {
+  border: 1px solid var(--line);
+  font-size: 15px;
+}
+.newspaper-inline .compose {
+  min-height: 70dvh;
+}
 @media print {
+  /* Print only the newspaper: hide everything that neither holds the editor nor sits inside it,
+     and flatten the wrappers around it. */
+  body:has(.newspaper-inline) *:not(:has(.newspaper-inline)):not(.newspaper-inline):not(.newspaper-inline *) {
+    display: none !important;
+  }
+  body:has(.newspaper-inline),
+  body:has(.newspaper-inline) :has(.newspaper-inline) {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    max-width: none !important;
+    width: auto !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  .newspaper-inline {
+    page: weddingIssue;
+    border: 0;
+  }
   @page weddingIssue {
     size: A4;
     margin: 0;

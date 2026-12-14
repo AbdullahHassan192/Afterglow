@@ -12,6 +12,9 @@ import { EmailLinkProblem, SignIn, useHost } from "./auth";
 import { Conflict, readPhoto, readWedding, saveWedding } from "./supabase";
 import { rehearsalKey, type RehearsalLink } from "./rehearsal";
 import RehearsalInvite from "./rehearsal-invite";
+import { weddingEdition } from "../checkout/offer";
+import { viewFromHash } from "./sections";
+import { StudioHeader, StudioNav, useStudioView } from "./studio-chrome";
 import NewRehearsal from "./new-rehearsal";
 import { blankDraft, couple, dateLine, preparePhoto, suggestedTitle, title, type Draft } from "./wedding";
 
@@ -63,31 +66,13 @@ function Workspace({
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const [tab, setTab] = useState("details");
+  const [view, go, setView] = useStudioView("details", viewFromHash);
   const analytics = {
     actor_role: "host", surface: "studio", mode: draft?.access_level === "paid" ? "live" : "rehearsal",
     draft_key: draft?.id, wedding_id: draft?.revision ? draft.id : undefined, onboarding_version: "host_rehearsal_v1",
   } satisfies AnalyticsContext;
-  const tabs = {
-    details: "Wedding details",
-    invite: "Invitations & games",
-    inbox: "Review photos & notes",
-    screen: "Projector",
-    print: "Newspaper & album",
-    guest: "Guest settings",
-  };
-  function navigate(next: string) {
-    setTab(next);
-    history.replaceState(null, "", "#" + next);
-    window.scrollTo(0, 0);
-  }
-  useEffect(() => {
-    const next = location.hash.slice(1);
-    if (id !== "new" && Object.hasOwn(tabs, next)) setTab(next);
-  }, [id]);
   const [preview, setPreview] = useState(false);
-  const section = tab as keyof typeof tabs;
-  useAnalyticsView("studio_section_viewed", { ...analytics, section }, draft?.revision ? `${id}:${tab}` : false);
+  useAnalyticsView("studio_section_viewed", { ...analytics, section: view }, draft?.revision ? `${id}:${view}` : false);
   const form = useRef<HTMLFormElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const auth = useRef<HTMLDialogElement>(null);
@@ -114,7 +99,7 @@ function Workspace({
       }
       const cloud = id === "new" ? undefined : await readWedding(id);
       if (!active) return;
-      if (cloud?.access_level === "paid" && !location.hash && !stored) setTab("inbox");
+      if (cloud?.access_level === "paid" && !location.hash && !stored) setView("reception");
       const w: Draft = stored ? { ...stored, access_level: cloud?.access_level } : cloud ?? blankDraft();
       setDraft(w);
       if (stored) {
@@ -218,7 +203,7 @@ function Workspace({
       else track("host_wedding_saved", { ...confirmed, has_cover: !!saved.cover_path, has_opening_story: !!saved.opening_story.trim() }, { once: saved.id });
       await clearLocal().catch(() => setLocal("We couldn't clear the local copy."));
       if (saved.id !== id) {
-        location.replace("/studio/" + saved.id + (id === "new" ? "#invite" : ""));
+        location.replace("/studio/" + saved.id + (id === "new" ? "#card" : ""));
         return;
       }
       setSavedPhoto(photo || undefined);
@@ -319,29 +304,39 @@ function Workspace({
       </div>
     );
 
+  // Before → Guest page saves the welcome on its own, along with any other edits waiting here.
+  async function saveWelcome(note: string) {
+    if (!owner) throw new Error("Sign in to save your guest page.");
+    try {
+      const saved = await saveWedding({ ...draft!, editor_note: note, replacement: draft!.replacement }, owner);
+      await clearLocal().catch(() => {});
+      setSavedPhoto(photo || undefined);
+      setDraft(saved);
+      setDirty(false);
+      setLocal("");
+    } catch (e) {
+      if (e instanceof Conflict) setConflict(true);
+      throw e;
+    }
+  }
+  function goLive() {
+    track("edition_upgrade_clicked", { ...analytics, surface: "studio", placement: "studio", offer_code: weddingEdition.code,
+      amount_minor: weddingEdition.amount, currency: weddingEdition.currency });
+    location.assign("/checkout?wedding=" + draft!.id);
+  }
+
   const missingPhoto = !!draft.cover_path && draft.replacement === undefined && !savedPhoto;
   const savedToAccount = draft.revision > 0 && !dirty;
   const names = couple(draft);
   return (
     <>
       {draft.revision > 0 && (
-        <header className="workspace-head">
-          <div>
-            <h1>{names}</h1>
-            <p>
-              {draft.access_level === "paid" ? "Wedding Edition" : "Rehearsal"} · {dateLine(draft.wedding_date)}
-            </p>
-          </div>
-          <nav aria-label="Wedding tools">
-            {Object.entries(tabs).map(([key, label]) => (
-              <button key={key} aria-pressed={tab === key} onClick={() => navigate(key)}>
-                {label}
-              </button>
-            ))}
-          </nav>
-        </header>
+        <>
+          <StudioHeader names={names} live={draft.access_level === "paid"} date={dateLine(draft.wedding_date)} goLive={goLive} />
+          <StudioNav view={view} go={go} />
+        </>
       )}
-      <div className={"workbench" + (tab === "details" ? "" : " tucked") + (preview ? " previewing" : "")}>
+      <div className={"workbench" + (view === "details" ? "" : " tucked") + (preview ? " previewing" : "")}>
         <div className="view-toggle">
           <button aria-pressed={!preview} onClick={() => setPreview(false)}>
             Edit details
@@ -360,8 +355,8 @@ function Workspace({
                 "Start with two names and a date. Your draft stays in this browser until you save it. Try up to five stories in a free rehearsal."}
           </p>
           {draft.revision > 0 && (
-            <button type="button" className="link self-start" onClick={() => navigate("invite")}>
-              Set up guest invitations
+            <button type="button" className="link self-start" onClick={() => go("card")}>
+              Set up your table card
             </button>
           )}
           <fieldset disabled={busy}>
@@ -477,16 +472,18 @@ function Workspace({
                 onChange={(e) => change({ opening_story: e.target.value })}
               />
             </label>
+            {!draft.revision && (
             <label>
-              Guest welcome <small>Optional</small>
-              <textarea
-                rows={2}
-                maxLength={155}
-                value={draft.editor_note}
-                placeholder="What would you love your guests to share?"
-                onChange={(e) => change({ editor_note: e.target.value })}
-              />
-            </label>
+                Guest welcome <small>Optional</small>
+                <textarea
+                  rows={2}
+                  maxLength={155}
+                  value={draft.editor_note}
+                  placeholder="What would you love your guests to share?"
+                  onChange={(e) => change({ editor_note: e.target.value })}
+                />
+              </label>
+            )}
           </fieldset>
           {error && <p role="alert">{error}</p>}
           {conflict && (
@@ -514,9 +511,9 @@ function Workspace({
               type="button"
               className="link self-start"
               disabled={missingPhoto}
-              onClick={() => navigate("invite")}
+              onClick={() => go("card")}
             >
-              Try the guest invitation
+              Try the guest page
             </button>
           ) : (
             <button type="submit" className={draft.revision ? "btn red" : "btn outline-btn"} disabled={busy || missingPhoto}>
@@ -570,8 +567,8 @@ function Workspace({
                 Download cover PNG
               </button>
               {draft.revision > 0 && (
-                <button className="link" onClick={() => navigate("print")}>
-                  Newspaper &amp; album
+                <button className="link" onClick={() => go("newspaper")}>
+                  Newspaper
                 </button>
               )}
             </div>
@@ -600,8 +597,11 @@ function Workspace({
         </dialog>
 
       </div>
-      {draft.revision > 0 && tab !== "details" && (
-        <RehearsalInvite publication={title(draft)} date={dateLine(draft.wedding_date)} weddingDate={draft.wedding_date} opening={draft.opening_story} crop={draft.crop} cover={!!draft.cover_path} weddingId={draft.id} names={names} partners={[draft.partner_one, draft.partner_two]} tab={tab} navigate={navigate} dirty={dirty} />
+      {draft.revision > 0 && (
+        <RehearsalInvite publication={title(draft)} date={dateLine(draft.wedding_date)} weddingDate={draft.wedding_date}
+          opening={draft.opening_story} crop={draft.crop} cover={!!draft.cover_path} weddingId={draft.id} names={names}
+          partners={[draft.partner_one, draft.partner_two]} view={view} navigate={go} dirty={dirty}
+          welcome={{ value: draft.editor_note, save: saveWelcome }} />
       )}
     </>
   );

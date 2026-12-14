@@ -29,7 +29,7 @@ function rehearsal() {
   };
 }
 
-async function openRehearsal(page: Page) {
+async function openRehearsal(page: Page, hash = "") {
   let state = rehearsal();
   await page.addInitScript(() => { window.print = () => {}; });
   await page.route(/\/(auth|rest|storage|realtime)\/v1\//, (route) => route.abort());
@@ -40,6 +40,11 @@ async function openRehearsal(page: Page) {
     const body = request.postDataJSON();
     if (body.action === "welcome") state.wedding = { ...state.wedding, editor_note: body.note, opening_story: body.opening };
     if (body.action === "game") state.room = { ...state.room, questions: body.questions };
+    if (body.action === "details") {
+      const { action: _, ...details } = body;
+      state.wedding = { ...state.wedding, ...details, publication: details.publication || null };
+    }
+    if (body.action === "timing") state.room = { ...state.room, screen_interval: body.seconds };
     return route.fulfill({ json: {} });
   });
   await page.route("**/api/demo", async (route) => {
@@ -67,7 +72,7 @@ async function openRehearsal(page: Page) {
       }),
     [weddingId],
   );
-  await page.goto("/studio/rehearsal");
+  await page.goto("/studio/rehearsal" + hash);
   return {
     // A guest sends a real photo from their phone.
     guestSends: () => {
@@ -80,7 +85,7 @@ async function openRehearsal(page: Page) {
   };
 }
 
-test("the checklist walks a new couple from their table card to the projector", async ({ page }) => {
+test("the checklist walks a new couple through every studio section", async ({ page }) => {
   test.setTimeout(90000);
   const api = await openRehearsal(page);
 
@@ -100,10 +105,14 @@ test("the checklist walks a new couple from their table card to the projector", 
   await expect(page.getByRole("dialog", { name: "Customize your table card" })).toBeVisible();
   await expect(checklist.getByText("0 of 9 done")).toBeVisible();
 
-  // Saving an opening story ticks step 1 from the data.
+  // Before → Details: saving an opening story ticks step 1 from the data. Names can change too.
+  await checklist.getByRole("button", { name: "Show me: Add your cover photo and opening story" }).click();
+  await expect(page).toHaveURL(/#details$/);
+  await page.getByRole("textbox", { name: "Second partner" }).fill("Jamie");
   await page.getByRole("textbox", { name: "Opening story" }).fill("We met at a friend's barbecue.");
-  await page.getByRole("button", { name: "Save welcome and story" }).click();
+  await page.getByRole("button", { name: "Save details" }).click();
   await expect(checklist.getByText("1 of 9 done")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Emma & Jamie" })).toBeVisible();
 
   // The table card is saved and printed in its own dialog.
   await checklist.getByRole("button", { name: "Show me: Customize your table card" }).click();
@@ -114,10 +123,19 @@ test("the checklist walks a new couple from their table card to the projector", 
   await card.getByRole("button", { name: "Close" }).click();
   await expect(checklist.getByText("3 of 9 done")).toBeVisible();
 
+  // The pointer moved on to the guest page, where the welcome sits beside a phone preview.
+  await expect(page.getByRole("dialog", { name: "Write what guests see" })).toBeVisible();
+  await expect(page).toHaveURL(/#guest$/);
+  await page.getByRole("textbox", { name: "Guest welcome" }).fill("Send us your best dance floor shot!");
+  await expect(page.getByLabel("Guest page preview")).toContainText("Send us your best dance floor shot!");
+  await page.getByRole("button", { name: "Save guest page" }).click();
+  await expect(checklist.getByText("4 of 9 done")).toBeVisible();
+
   // The sample game doesn't count. Their own question does.
+  await expect(page.getByRole("dialog", { name: "Add a game question" })).toBeVisible();
   await page.getByRole("textbox", { name: "Question 1" }).fill("forget the rings?");
   await page.getByRole("button", { name: "Save game" }).click();
-  await expect(checklist.getByText("4 of 9 done")).toBeVisible();
+  await expect(checklist.getByText("5 of 9 done")).toBeVisible();
 
   // Be a guest: the pointer waits on the QR code, then jumps to review when the photo arrives.
   await checklist.getByRole("button", { name: "Show me: Be a guest: send a photo" }).click();
@@ -125,29 +143,58 @@ test("the checklist walks a new couple from their table card to the projector", 
   api.guestSends();
   const approve = page.getByRole("dialog", { name: "Approve your photo" });
   await expect(approve).toBeVisible({ timeout: 15000 });
-  await expect(page.getByRole("button", { name: "Review photos & notes" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "During the reception" })).toHaveAttribute("aria-current", "true");
+  // Review on the left, projector on the right, on one screen.
+  await expect(page.getByRole("heading", { name: "Projector", exact: true })).toBeVisible();
   const yours = page.locator('[data-tour="your-photo"]');
   await expect(yours).toContainText("Hello from my phone");
   await expect(page.locator(".invite-stories li").first()).toHaveAttribute("data-tour", "your-photo");
 
   await yours.getByRole("button").click();
   await page.getByRole("button", { name: "Show on screen" }).click();
-  await expect(checklist.getByText("6 of 9 done")).toBeVisible();
+  await expect(checklist.getByText("7 of 9 done")).toBeVisible();
+  // The review moves on to the next pending item. The pointer waits until it's closed.
+  await expect(page.getByRole("dialog", { name: "The cake survives (barely)" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "See it on the projector" })).toBeHidden();
+  await page.keyboard.press("Escape");
 
   // The projector step needs the venue screen opened and a new layout.
   await expect(page.getByRole("dialog", { name: "See it on the projector" })).toBeVisible();
   const screen = page.waitForEvent("popup");
   await page.getByRole("link", { name: "Open venue screen" }).click();
   await (await screen).close();
-  await expect(checklist.getByText("6 of 9 done")).toBeVisible();
-  await page.getByRole("radio", { name: /Cinema/ }).check();
   await expect(checklist.getByText("7 of 9 done")).toBeVisible();
+  // Slide duration is an everyday control; photos per slide and the custom layout wait under More.
+  await expect(page.getByRole("combobox", { name: "Slide duration" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Custom projector layout" })).toBeHidden();
+  await page.getByText("More projector options").click();
+  await expect(page.getByRole("heading", { name: "Custom projector layout" })).toBeVisible();
+  await page.getByRole("radio", { name: /Cinema/ }).check();
+  await expect(checklist.getByText("8 of 9 done")).toBeVisible();
+
+  // After → Newspaper opens the editor in the page. One edit finishes the checklist.
+  await expect(page.getByRole("dialog", { name: "Build your newspaper" })).toBeVisible();
+  await expect(page).toHaveURL(/#newspaper$/);
+  const editor = page.getByRole("region", { name: "Newspaper editor" });
+  await editor.getByRole("button", { name: "Page 2" }).click();
+  await editor.getByRole("textbox", { name: "Newspaper name" }).fill("The Barn Gazette");
+  await expect(checklist.getByText("9 of 9 done")).toBeVisible();
+  await expect(checklist.getByRole("button", { name: "Go live: $39" })).toBeVisible();
+
+  // Printing gives only the newspaper's A4 pages, not the studio around it.
+  await page.emulateMedia({ media: "print" });
+  const pdf = (await page.pdf({ preferCSSPageSize: true })).toString("latin1");
+  await page.emulateMedia({ media: "screen" });
+  const pages = pdf.match(/\/Type\s*\/Page\b/g)?.length ?? 0;
+  const sheets = await editor.locator(".print-run .sheet-holder").count();
+  expect(pages).toBe(sheets);
 
   // Collapsing keeps a pill, and progress survives a reload without the welcome again.
   await checklist.getByRole("button", { name: "Hide" }).click();
-  await expect(checklist.getByRole("button", { name: /7 of 9/ })).toBeVisible();
+  await expect(checklist.getByRole("button", { name: /9 of 9/ })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("complementary", { name: "Rehearsal checklist" }).getByRole("button", { name: /7 of 9/ })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Rehearsal checklist" }).getByRole("button", { name: /9 of 9/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Newspaper editor" })).toBeVisible();
   await expect(welcome).toBeHidden();
 });
 
@@ -158,4 +205,28 @@ test("I'll explore skips the tour but keeps the checklist", async ({ page }) => 
   await expect(page.getByRole("complementary", { name: "Rehearsal checklist" }).getByText("0 of 9 done")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: /Go live: \$39/ }).first()).toBeVisible();
+});
+
+test("the studio follows the wedding day, and old links still open the right place", async ({ page }) => {
+  await openRehearsal(page, "#inbox");
+  await page.getByRole("button", { name: "I’ll explore" }).click();
+  const nav = page.getByRole("navigation", { name: "Studio" });
+  await expect(nav.getByRole("button", { name: "During the reception" })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("heading", { name: "Review submissions" })).toBeVisible();
+
+  await nav.getByRole("button", { name: "Before the wedding" }).click();
+  await expect(page).toHaveURL(/#details$/);
+  for (const view of ["Details", "Table card", "Guest page", "Game"])
+    await expect(nav.getByRole("button", { name: view, exact: true })).toBeVisible();
+  await nav.getByRole("button", { name: "After the wedding" }).click();
+  for (const view of ["Newspaper", "Album", "Share"])
+    await expect(nav.getByRole("button", { name: view, exact: true })).toBeVisible();
+  await nav.getByRole("button", { name: "Share", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Copy newspaper link" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Read online" })).toBeVisible();
+
+  // The header: a rehearsal badge, a readable expiry and one Go live button.
+  await expect(page.getByText("Rehearsal", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(/expires (today|tomorrow) at/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Go live: $39" }).first()).toBeVisible();
 });

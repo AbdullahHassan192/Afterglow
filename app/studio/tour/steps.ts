@@ -1,7 +1,8 @@
 import type { Inbox, Question } from "../../guest/shared";
+import type { StudioView } from "../sections";
 
-// The rehearsal studio's tabs. The tour switches to a step's tab before pointing at it.
-export type TourSection = "invite" | "review" | "projector" | "newspaper";
+// The tour opens a step's studio view (Before → Table card, During → Review & projector…) before pointing.
+export type TourSection = StudioView;
 
 // Things that happen in the studio but are not saved in the database (the table card is kept in
 // this browser, and opening a tab or the newspaper editor leaves no record). Components announce
@@ -74,17 +75,17 @@ export const steps: TourStep[] = [
   {
     id: "details",
     title: "Add your cover photo and opening story",
-    body: "The first page of your newspaper.",
-    section: "invite",
+    body: "The first page of your newspaper. Before → Details.",
+    section: "details",
     target: "cover",
-    caption: "Add a photo of the two of you. Below it, write a few lines about how you met.",
+    caption: "Add a photo of the two of you here. Then write how you met under Opening story and save.",
     done: ({ wedding }) => !!wedding.cover_path || !!wedding.opening_story?.trim(),
   },
   {
     id: "card",
     title: "Customize your table card",
-    body: "Pick a design and wording, then save it.",
-    section: "invite",
+    body: "Pick a design and wording, then save it. Before → Table card.",
+    section: "card",
     target: "table-card",
     caption: "Open the card editor, choose a design and press Save card.",
     done: (state) => has(state, "card-saved"),
@@ -93,7 +94,7 @@ export const steps: TourStep[] = [
     id: "card-print",
     title: "Print or download your table card",
     body: "Use the card editor's print button, or download the QR code.",
-    section: "invite",
+    section: "card",
     target: "table-card",
     caption: "In the card editor, press Print or save PDF. You can also download the QR image.",
     done: (state) => has(state, "card-printed"),
@@ -101,17 +102,17 @@ export const steps: TourStep[] = [
   {
     id: "welcome",
     title: "Write what guests see",
-    body: "A short welcome at the top of the guest page.",
-    section: "invite",
+    body: "A short welcome at the top of the guest page. Before → Guest page.",
+    section: "guest",
     target: "welcome",
-    caption: "Write a line or two for your guests, then save.",
+    caption: "Write a line or two for your guests. The phone preview shows what they'll see. Then save.",
     done: ({ wedding }) => !!wedding.editor_note?.trim(),
   },
   {
     id: "game",
     title: "Add a game question",
-    body: "Guests vote on who is more likely to…",
-    section: "invite",
+    body: "Guests vote on who is more likely to… Before → Game.",
+    section: "game",
     target: "game",
     caption: "Write your own question, pick your answer and save the game.",
     done: ({ questions, baselineQuestions }) =>
@@ -121,7 +122,7 @@ export const steps: TourStep[] = [
     id: "guest",
     title: "Be a guest: send a photo",
     body: "Scan the QR code with your phone, or open the guest page, and send a photo.",
-    section: "invite",
+    section: "card",
     target: "guest-qr",
     caption: "Scan this with your phone, or use Open guest page. Send any photo and come back here.",
     done: ({ stories }) => !!firstRealPhoto(stories),
@@ -129,8 +130,8 @@ export const steps: TourStep[] = [
   {
     id: "approve",
     title: "Approve your photo",
-    body: "It waits for you at the top of the review list.",
-    section: "review",
+    body: "It waits at the top of the review list. During → Review & projector.",
+    section: "reception",
     target: "your-photo",
     caption: "This is the photo you sent. Open it and approve it.",
     done: ({ stories }) => firstRealPhoto(stories)?.status === "approved",
@@ -139,18 +140,18 @@ export const steps: TourStep[] = [
     id: "projector",
     title: "See it on the projector",
     body: "Open the venue screen, then try another layout.",
-    section: "projector",
+    section: "reception",
     target: "projector",
-    caption: "Open venue screen opens a new tab. Then pick another layout and watch it change.",
+    caption: "Open venue screen opens a new tab. Then pick another layout and watch the preview change.",
     done: (state) => has(state, "screen-opened") && has(state, "layout-changed"),
   },
   {
     id: "newspaper",
     title: "Build your newspaper",
-    body: "Find your photo, edit a headline, try Draft with AI and open print preview.",
+    body: "Find your photo, edit a headline, try Draft with AI and open print preview. After → Newspaper.",
     section: "newspaper",
     target: "newspaper",
-    caption: "Open the editor and change something: a headline, a layout or a page title.",
+    caption: "Your pages are laid out already. Change something: a headline, a layout or a page title.",
     done: (state) => has(state, "newspaper-opened") && has(state, "newspaper-edited"),
   },
 ];

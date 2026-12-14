@@ -20,10 +20,17 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     await page.getByRole("button", { name: "Start my rehearsal" }).click();
     expect((await created).status()).toBe(201);
     await expect(page).toHaveURL(/\/studio\/rehearsal$/);
-    await expect(page.getByAltText("Rehearsal guest QR code")).toBeVisible();
-    // The cover photo is added inside the studio now, not on the start screen.
+    await page.getByRole("button", { name: "I’ll explore" }).click();
+    const nav = page.getByRole("navigation", { name: "Studio" });
+    const open = (view: string) => nav.getByRole("button", { name: view, exact: true }).click();
+    // Before → Details: the cover photo is added inside the studio, not on the start screen.
     await page.getByLabel("Add a cover photo").setInputFiles("public/weddings/tuscany.webp");
     await expect(page.getByAltText("Your cover photo")).toBeVisible();
+    await page.getByLabel("Opening story").fill("We met by the lake in June.");
+    await page.getByRole("button", { name: "Save details" }).click();
+    await expect(page.getByText("Details saved.")).toBeVisible();
+    await open("Table card");
+    await expect(page.getByAltText("Rehearsal guest QR code")).toBeVisible();
     await page.getByRole("button", { name: "Customize table card" }).click();
     const card = page.getByRole("dialog", { name: "Table card" });
     await card.getByLabel("Newspaper name").fill("The Lakeside Table Edition");
@@ -37,18 +44,15 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     expect(printed.toString("latin1").match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
     await page.emulateMedia({ media: "screen" });
     await card.getByRole("button", { name: "Close" }).click();
-    await page.getByRole("button", { name: "Guest settings" }).click();
+    const guestUrl = await page.getByLabel("Guest link").inputValue();
+    await open("Guest page");
+    await page.getByLabel("Guest welcome").fill("Leave a note for us by the lake.");
     await choose(page.getByRole("combobox", { name: "Theme", exact: true }), "garden");
     await page.getByLabel("Show cover photo").check();
     await page.getByLabel("Thank-you message").fill("Thanks for being part of our day.");
     await page.getByRole("button", { name: "Save guest page" }).click();
     await expect(page.getByText("Changes saved.")).toBeVisible();
-    await page.getByRole("button", { name: "Invitations & games" }).click();
-    const guestUrl = await page.getByLabel("Guest link").inputValue();
-    await page.getByLabel("Guest welcome").fill("Leave a note for us by the lake.");
-    await page.getByLabel("Opening story").fill("We met by the lake in June.");
-    await page.getByRole("button", { name: "Save welcome and story" }).click();
-    await expect(page.getByText("Guest welcome and opening story saved.")).toBeVisible();
+    await open("Game");
     // Replace the two sample questions with the couple's own.
     await expect(page.getByLabel("Question 1")).toHaveValue("cry during the vows?");
     await page.getByRole("button", { name: "Remove", exact: true }).first().click();
@@ -83,8 +87,9 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     await guest.getByRole("button", { name: "Send note" }).click();
     await expect(guest.getByText("Thanks for leaving us a note.")).toBeVisible();
 
-    await page.getByRole("button", { name: "Projector", exact: true }).click();
+    await nav.getByRole("button", { name: "During the reception" }).click();
     const screenUrl = await page.getByRole("link", { name: "Open venue screen" }).getAttribute("href");
+    await page.getByText("More projector options").click();
     await page.getByLabel("Use custom layout").check();
     await page.getByLabel("Columns", { exact: true }).fill("3");
     await choose(page.getByRole("combobox", { name: "QR position", exact: true }), "left");
@@ -93,7 +98,6 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     await projector.goto(new URL(screenUrl!, page.url()).href);
     await expect(projector.locator(".venue-custom .qr-left")).toBeVisible();
     await expect(projector.getByRole("heading", { name: "The first dance by the lake" })).toHaveCount(0);
-    await page.getByRole("button", { name: "Review photos & notes", exact: true }).click();
     await page.getByRole("button", { name: "View story The first dance by the lake" }).click();
     await page.getByRole("button", { name: "Show on screen" }).click();
     await expect(projector.getByRole("heading", { name: "The first dance by the lake" })).toBeVisible({
@@ -101,25 +105,14 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     });
     await page.getByRole("button", { name: "Approve for print" }).click();
 
-    await page.getByRole("button", { name: "Newspaper & album", exact: true }).click();
+    await page.keyboard.press("Escape");
+    await nav.getByRole("button", { name: "After the wedding" }).click();
+    await open("Album");
     await expect(
       page.locator(".album").getByRole("img", { name: "The first dance by the lake" }).first(),
     ).toBeVisible();
     await page.getByRole("button", { name: /Games 1/ }).click();
     await expect(page.getByText("Ava got 0 votes. Kai got 1. You chose Kai.")).toBeVisible();
-    const reader = await page.getByRole("link", { name: "Read the online newspaper" }).getAttribute("href");
-    await guest.goto(new URL(reader!, page.url()).href);
-    await expect(guest.getByRole("heading", { name: "The first dance by the lake" })).toBeVisible();
-    await expect(guest.getByText("Keep dancing together.")).toHaveCount(0);
-    await page.getByRole("button", { name: "Preview and download PDF" }).click();
-    const download = page.getByRole("link", { name: "Download the edition" });
-    await expect(download).toBeVisible({ timeout: 30000 });
-    const proof = await page.evaluate(
-      async (url) => Array.from(new Uint8Array(await (await fetch(url)).arrayBuffer()).slice(0, 5)),
-      (await download.getAttribute("href"))!,
-    );
-    expect(Buffer.from(proof).toString()).toBe("%PDF-");
-    await page.keyboard.press("Escape");
 
     const archive = page.waitForResponse((response) => response.url().endsWith("/api/photos"));
     await page.getByRole("button", { name: "Download photos (.zip)" }).click();
@@ -128,8 +121,14 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
       "Guest photos/Photo-001.jpg",
     ]);
 
-    await page.getByRole("button", { name: "Design each page" }).click();
-    const editor = page.getByRole("dialog", { name: "Wedding studio" });
+    await open("Share");
+    const reader = await page.getByRole("link", { name: "Read online" }).getAttribute("href");
+    await guest.goto(new URL(reader!, page.url()).href);
+    await expect(guest.getByRole("heading", { name: "The first dance by the lake" })).toBeVisible();
+    await expect(guest.getByText("Keep dancing together.")).toHaveCount(0);
+    // After → Newspaper opens the editor in the page.
+    await open("Newspaper");
+    const editor = page.getByRole("region", { name: "Newspaper editor" });
     await expect(editor.locator(".desk-preview .original-cover")).toContainText("The Lakeside Times");
     await editor.getByRole("button", { name: "Page 2", exact: true }).click();
     await expect(editor.locator(".desk-preview")).toContainText("The first dance by the lake");
@@ -155,11 +154,10 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     } else {
       expect([200, 503]).toContain(result.status());
     }
-    await page.keyboard.press("Escape");
-    // Refreshing the host page opens the same rehearsal without a Supabase session.
+    // Refreshing the host page opens the same rehearsal, on the same view, without a Supabase session.
     await page.reload();
-    await expect(page.getByAltText("Rehearsal guest QR code")).toBeVisible();
-    await page.getByRole("button", { name: "Get the wedding edition for $39" }).click();
+    await expect(page.getByRole("region", { name: "Newspaper editor" })).toBeVisible();
+    await page.getByRole("button", { name: "Go live: $39" }).first().click();
     await expect(page.getByLabel("Email address")).toBeVisible();
 
     const unauthorized = await request.get("/api/rehearsal");

@@ -47,6 +47,7 @@ export function GuestSettings({
   names,
   date,
   cover,
+  welcome,
 }: {
   value?: Partial<GuestAppearance>;
   save: (value: GuestAppearance) => Promise<void>;
@@ -55,13 +56,30 @@ export function GuestSettings({
   names: string;
   date: string;
   cover?: string;
+  // The welcome at the top of the guest page is saved with the wedding, not with these settings.
+  welcome?: { value: string; save: (note: string) => Promise<void> };
 }) {
-  const { draft, change, submit, busy, status } = useSettings(defaultGuest, value, save);
+  const [note, setNote] = useState(welcome?.value ?? "");
+  const { draft, change, submit, busy, status } = useSettings(defaultGuest, value, async (settings) => {
+    await Promise.all([save(settings), welcome && note !== welcome.value ? welcome.save(note) : undefined]);
+  });
   return (
     <section className="reception-grid advanced-guest">
-      <form className="settings presentation-form" onSubmit={submit}>
+      <form className="settings presentation-form" onSubmit={submit} data-tour="welcome">
         <h2>Guest page</h2>
         <p>Choose what guests see when they scan your QR code.</p>
+        {welcome && (
+          <label>
+            Guest welcome
+            <textarea
+              rows={2}
+              maxLength={155}
+              value={note}
+              placeholder="Share your favorite moment from tonight. We'll print the best ones in our wedding newspaper!"
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </label>
+        )}
         <label>
           Theme
           <Select
@@ -113,7 +131,8 @@ export function GuestSettings({
         </button>
         <p role="status">{status}</p>
       </form>
-      <aside className="guest-preview-panel">
+      <aside className="guest-preview-panel" aria-label="Guest page preview">
+        <div className="phone-frame">
         <div
           className={"guest-theme guest-theme-" + draft.theme}
           style={{ "--guest-accent": draft.accent } as React.CSSProperties}
@@ -124,10 +143,17 @@ export function GuestSettings({
             {draft.showDate && <p>{date}</p>}
           </div>
           {draft.showCover && cover && <img src={cover} alt="Wedding cover" className="guest-banner" />}
+          {welcome && (
+            <p className="preview-welcome">
+              {note.trim() ||
+                "Share a photo or a note with " + names + ". The best ones go in their wedding newspaper."}
+            </p>
+          )}
           <div className="preview-copy">
             <strong>{draft.photoTitle || "Share a photo"}</strong>
             <p>{draft.thanks || "Thanks for sharing a photo with us."}</p>
           </div>
+        </div>
         </div>
         <a className="link" href={guestUrl} target="_blank" rel="noreferrer">
           Open guest page

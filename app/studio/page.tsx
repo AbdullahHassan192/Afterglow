@@ -136,19 +136,19 @@ function Papers({ email, owner }: { email?: string; owner: string }) {
                 {w.updated_at && " · Saved " + new Date(w.updated_at).toLocaleDateString()}
               </small>
               <div className="issue-links-row">
-                <Link className="link" href={room ? path + "#inbox" : path}>
+                <Link className="link" href={room ? path + "#reception" : path}>
                   Open wedding
                 </Link>
                 {room && (
-                  <Link className="link" href={path + "#inbox"}>
+                  <Link className="link" href={path + "#reception"}>
                     Review photos &amp; notes ({pending})
                   </Link>
                 )}
-                <Link className="link" href={path + "#invite"}>
-                  Invitations &amp; games
+                <Link className="link" href={path + "#card"}>
+                  Table card
                 </Link>
-                <Link className="link" href={path + "#print"}>
-                  Newspaper &amp; album
+                <Link className="link" href={path + "#newspaper"}>
+                  Newspaper
                 </Link>
                 <button
                   className="link"

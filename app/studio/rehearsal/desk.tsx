@@ -4,32 +4,23 @@ import Link from "next/link";
 import { del, get } from "idb-keyval";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { InviteCard } from "../../guest/invite";
-import { ScreenControls, screenRequest, StoryInbox } from "../../guest/inbox";
+import { screenRequest, StoryInbox } from "../../guest/inbox";
 import { joinPath, readerPath, screenPath } from "../../guest/shared";
 import { useInbox } from "../../guest/use-inbox";
-import Keepsake from "../../keepsake/preview";
-import {voteResults} from "../../vote-results";
-import { HostComposer } from "../../playground";
-import { editionPrice } from "../../checkout/offer";
+import { voteResults } from "../../vote-results";
 import { Album } from "../album";
 import { EmailLinkProblem, SignIn, useHost } from "../auth";
 import { DownloadPhotos } from "../download-photos";
-import {GuestSettings, ProjectorSettings} from "../presentation-settings";
+import { GuestSettings } from "../presentation-settings";
 import { HostGame } from "../game";
+import { NewspaperEditor } from "../newspaper";
+import { ProjectorPanel } from "../projector-panel";
 import { rehearsalKey, type RehearsalDeskData, type RehearsalLink } from "../rehearsal";
+import { viewFromHash, type StudioView } from "../sections";
+import { CopyLink, goLiveLabel, StudioHeader, StudioNav, useStudioView } from "../studio-chrome";
 import { db } from "../supabase";
-import { couple, dateLine, preparePhoto, title } from "../wedding";
-import { Select } from "../../ui/select";
+import { couple, dateLine, preparePhoto, suggestedTitle, title, type Wedding } from "../wedding";
 import { Tour } from "../tour/tour";
-import type { TourSection } from "../tour/steps";
-
-const tabs = ["Invitations & games", "Review photos & notes", "Projector", "Newspaper & album","Guest settings"] as const;
-const sectionTabs: Record<TourSection, (typeof tabs)[number]> = {
-  invite: tabs[0],
-  review: tabs[1],
-  projector: tabs[2],
-  newspaper: tabs[3],
-};
 
 async function send(url: string, editor: string, body: object, method = "PATCH") {
   const response = await fetch(url, {
@@ -46,16 +37,19 @@ async function send(url: string, editor: string, body: object, method = "PATCH")
 export default function RehearsalDesk() {
   const [link, setLink] = useState<RehearsalLink | null>();
   const [expired, setExpired] = useState(false);
-  const [tab, setTab] = useState<(typeof tabs)[number]>(tabs[0]);
+  const [view, go] = useStudioView("details", viewFromHash);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const claiming = useRef(false);
   const upgrade = useRef<HTMLDialogElement>(null);
   const { host, emailLink } = useHost();
-  const showSection = useCallback((section: TourSection) => {
-    setTab(sectionTabs[section]);
-    setNotice("");
-  }, []);
+  const open = useCallback(
+    (next: StudioView) => {
+      go(next);
+      setNotice("");
+    },
+    [go],
+  );
 
   useEffect(() => {
     void get<RehearsalLink>(rehearsalKey)
@@ -125,6 +119,7 @@ export default function RehearsalDesk() {
   const names = couple(wedding);
   const partners = [wedding.partner_one, wedding.partner_two] as const;
   const paper = readerPath(room.reader_token);
+  const cover = wedding.cover_path ? "/api" + paper + "/photo/opening?v=" + wedding.cover_path.split("/").at(-1) : undefined;
   const approved = inbox.stories.filter((story) => story.status === "approved");
   const goLive = () => (host ? void claim() : upgrade.current?.showModal());
   const update = async (input: object, endpoint = "/api/rehearsal") => {
@@ -143,33 +138,8 @@ export default function RehearsalDesk() {
 
   return (
     <>
-      <header className="workspace-head">
-        <div>
-          <h1>{names}</h1>
-          <p>Free rehearsal. Links expire {new Date(link.expiresAt).toLocaleString()}.</p>
-        </div>
-        <button
-          className="btn red"
-          disabled={busy}
-          onClick={goLive}
-        >
-          {busy ? "Opening checkout..." : "Get the wedding edition for " + editionPrice}
-        </button>
-        <nav aria-label="Rehearsal tools">
-          {tabs.map((name) => (
-            <button
-              key={name}
-              aria-pressed={name === tab}
-              onClick={() => {
-                setTab(name);
-                setNotice("");
-              }}
-            >
-              {name}
-            </button>
-          ))}
-        </nav>
-      </header>
+      <StudioHeader names={names} live={false} expiresAt={link.expiresAt} goLive={goLive} busy={busy} />
+      <StudioNav view={view} go={open} />
       <section className="reception">
         {error && (
           <p role="alert">
@@ -180,29 +150,52 @@ export default function RehearsalDesk() {
           </p>
         )}
         {notice && <p role="status">{notice}</p>}
-        {tab === tabs[0] && (
+
+        {view === "details" && (
+          <div className="reception-grid">
+            <Details key={wedding.id} wedding={wedding} save={update} />
+            <aside>
+              <CoverPhoto key={wedding.cover_path ?? "none"} photo={cover} editor={link.editor} refresh={refresh} />
+            </aside>
+          </div>
+        )}
+        {view === "card" && (
           <div className="reception-grid">
             <div>
-              <h2>Invite your guests</h2>
+              <h2>Table card</h2>
               <p>
-                Scan the QR code or open the guest page in a separate tab. This rehearsal accepts five photos and
-                three notes.
+                Print a card for each table. Guests scan the QR code to send photos and notes. Try it now: scan it with
+                your phone or open the guest page in another tab.
               </p>
               <InviteCard token={room.join_token} names={names} newspaper={title(wedding)} weddingId={wedding.id} mode="Rehearsal" />
-              <CoverPhoto
-                key={wedding.cover_path ?? "none"}
-                photo={wedding.cover_path ? "/api" + paper + "/photo/opening?v=" + wedding.cover_path.split("/").at(-1) : undefined}
-                editor={link.editor}
-                refresh={refresh}
-              />
-              <Welcome
-                key={wedding.id}
-                welcome={wedding.editor_note}
-                opening={wedding.opening_story}
-                save={update}
-              />
             </div>
-            <aside data-tour="game">
+            <aside>
+              <h3>Rehearsal limits</h3>
+              <p>
+                A rehearsal accepts five photos and three notes from guests. Sample content doesn&rsquo;t count.
+              </p>
+            </aside>
+          </div>
+        )}
+        {view === "guest" && (
+          <GuestSettings
+            key={room.id}
+            value={room.guest_style}
+            title={title(wedding)}
+            names={names}
+            date={dateLine(wedding.wedding_date)}
+            guestUrl={joinPath(room.join_token)}
+            cover={cover}
+            welcome={{
+              value: wedding.editor_note,
+              save: (note) => update({ action: "welcome", note, opening: wedding.opening_story }),
+            }}
+            save={(settings) => update({ action: "presentation", kind: "guest", settings })}
+          />
+        )}
+        {view === "game" && (
+          <div className="reception-grid">
+            <div data-tour="game">
               <HostGame
                 key={room.id}
                 room={room}
@@ -210,126 +203,97 @@ export default function RehearsalDesk() {
                 refresh={refresh}
                 saveQuestions={(questions) => send("/api/rehearsal", link.editor, { action: "game", questions })}
               />
+            </div>
+            <aside>
+              <h3>How the game works</h3>
+              <p>
+                Guests vote on the guest page. You see the votes here, and the results go on the last page of your
+                newspaper.
+              </p>
             </aside>
           </div>
         )}
-        {tab === tabs[1] && (
-          <div className="reception-grid">
-            <StoryInbox
-              stories={inbox.stories}
-              capacity={inbox.capacity}
-              noteCapacity={inbox.noteCapacity}
-              refresh={refresh}
-              moderate={(edit) => update(edit, "/api/demo")}
+        {view === "reception" && (
+          <div className="reception-grid during">
+            <div>
+              <StoryInbox
+                stories={inbox.stories}
+                capacity={inbox.capacity}
+                noteCapacity={inbox.noteCapacity}
+                refresh={refresh}
+                moderate={(edit) => update(edit, "/api/demo")}
+              />
+              <div className="collection">
+                <p>{room.open ? "Guests can send photos, leave a note and vote." : "Submissions and voting are paused."}</p>
+                <button className="link" onClick={() => void saveSetting({ action: "submissions", open: !room.open })}>
+                  {room.open ? "Pause submissions" : "Resume submissions"}
+                </button>
+              </div>
+            </div>
+            <ProjectorPanel
+              inbox={inbox}
+              preview={screenPath(room.reader_token)}
+              title={title(wedding)}
+              room={room}
+              update={(change) => update(screenRequest(change), "/api/demo")}
+              saveStyle={(settings) => update({ action: "presentation", kind: "projector", settings })}
+              setInterval={(seconds) => update({ action: "timing", seconds })}
+              setScene={(scene) => update({ action: "scene", scene })}
+              step={(step) => update({ action: "step", step })}
             />
-            <aside>
-              <h3>Guest submissions</h3>
-              <p>
-                {room.open
-                  ? "Guests can send photos, leave a note and vote."
-                  : "Submissions and voting are paused."}
-              </p>
-              <button
-                className="link"
-                onClick={() => void saveSetting({ action: "submissions", open: !room.open })}
-              >
-                {room.open ? "Pause submissions" : "Resume submissions"}
-              </button>
-              <p>
-                <a className="link" href={joinPath(room.join_token)} target="_blank" rel="noreferrer">
-                  Open guest page
-                </a>
-              </p>
-            </aside>
           </div>
         )}
-        {tab === tabs[2] && (
-          <div className="reception-grid">
-            <div>
-              <h2>Projector preview</h2>
-              <p>Open the venue screen on another display to see new approvals appear.</p>
-              <div className="venue-monitor">
-                <iframe title="Rehearsal venue preview" allowFullScreen src={screenPath(room.reader_token)} />
-              </div>
+        {view === "newspaper" && (
+          <>
+            <div className="view-intro">
+              <h2>Your newspaper</h2>
+              <p>
+                We&rsquo;ve laid out your pages from the approved photos and notes. Change anything, then print or save
+                a PDF. A rehearsal newspaper carries a watermark.
+              </p>
             </div>
-            <aside>
-              <ScreenControls inbox={inbox} update={(change) => update(screenRequest(change), "/api/demo")} />
-              <ProjectorSettings key={room.id} title={title(wedding)} value={room.projector_style} save={settings=>update({action:"presentation",kind:"projector",settings})}/>
-              <div className="wedding-tools">
-                <label>
-                  Slide duration
-                  <Select
-                    value={room.screen_interval ?? 12}
-                    onChange={(event) => void saveSetting({ action: "timing", seconds: +event.target.value })}
-                  >
-                    {[5, 8, 12, 20, 30, 45, 60].map((seconds) => (
-                      <option value={seconds} key={seconds}>
-                        {seconds} seconds
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-                <label>
-                  On screen now
-                  <Select
-                    value={room.screen_scene ?? "stories"}
-                    onChange={(event) => void saveSetting({ action: "scene", scene: event.target.value })}
-                  >
-                    <option value="stories">Photos</option>
-                    <option value="join">Guest QR code</option>
-                    <option value="intermission">Intermission</option>
-                  </Select>
-                </label>
-              </div>
-            </aside>
+            <NewspaperEditor
+              pub={{
+                title: title(wedding),
+                date: dateLine(wedding.wedding_date),
+                room: room.id,
+                proof: true,
+                editorToken: link.editor,
+              }}
+              cover={{
+                id: "opening",
+                headline: names,
+                caption: wedding.opening_story,
+                byline: "",
+                crop: wedding.crop,
+                photo: wedding.cover_path ? "/api" + paper + "/photo/opening" : undefined,
+              }}
+              votes={voteResults(room, partners, room.show_samples !== false)}
+              partners={partners}
+              entries={approved}
+            />
+          </>
+        )}
+        {view === "album" && (
+          <div className="view-wide">
+            <h2>Album</h2>
+            <p>Every photo and note from your guests, including the ones you declined.</p>
+            <Album room={room} stories={inbox.stories} partners={partners} />
+            <DownloadPhotos weddingId={wedding.id} editorToken={link.editor} />
           </div>
         )}
-        {tab === tabs[4]&&<GuestSettings key={room.id} value={room.guest_style} title={title(wedding)} names={names}
-          date={dateLine(wedding.wedding_date)} guestUrl={joinPath(room.join_token)}
-          cover={wedding.cover_path?"/api"+paper+"/photo/opening":undefined}
-          save={settings=>update({action:"presentation",kind:"guest",settings})}/>}
-        {tab === tabs[3] && (
+        {view === "share" && (
           <div className="reception-grid">
             <div>
-              <h2>Your wedding collection</h2>
-              <Album room={room} stories={inbox.stories} partners={partners} />
-              <DownloadPhotos weddingId={wedding.id} editorToken={link.editor} />
-            </div>
-            <aside>
-              <h3>Your newspaper</h3>
-              <p>
-                The online newspaper has your opening story and approved photos. The A4 proof also includes
-                approved notes and game results.
-              </p>
+              <h2>Share your newspaper</h2>
+              <p>Anyone with the link can read your opening story and the approved photos online.</p>
+              <CopyLink path={paper} label="Copy newspaper link" />
               <p>
                 <a className="link" href={paper} target="_blank" rel="noreferrer">
-                  Read the online newspaper
+                  Read online
                 </a>
               </p>
-              <Keepsake
-                editorToken={link.editor}
-                stories={approved.filter((story) => !story.isMessage)}
-                partners={partners}
-                trigger="Preview and download PDF"
-              />
-              <p>Choose a layout for each page and draft stories with AI.</p>
-              <HostComposer
-                pub={{
-                  title: title(wedding),
-                  date: dateLine(wedding.wedding_date),
-                  room: room.id,
-                  proof: true,
-                  editorToken: link.editor,
-                }}
-                cover={{
-                  id:"opening",headline:names,caption:wedding.opening_story,byline:"",crop:wedding.crop,
-                  photo:wedding.cover_path?"/api"+paper+"/photo/opening":undefined,
-                }}
-                votes={voteResults(room,partners,room.show_samples !== false)}
-                partners={partners}
-                entries={approved}
-              />
-            </aside>
+            </div>
           </div>
         )}
       </section>
@@ -340,9 +304,9 @@ export default function RehearsalDesk() {
         wedding={wedding}
         questions={room.questions ?? []}
         stories={inbox.stories}
-        show={showSection}
+        show={open}
         goLive={goLive}
-        goLiveLabel={busy ? "Opening checkout..." : "Go live: " + editionPrice}
+        goLiveLabel={busy ? "Opening checkout..." : goLiveLabel}
       />
       <dialog ref={upgrade} className="auth-dialog" aria-labelledby="sign-title">
         <button className="close" aria-label="Close" onClick={() => upgrade.current?.close()}>
@@ -355,56 +319,76 @@ export default function RehearsalDesk() {
   );
 }
 
-function Welcome({
-  welcome,
-  opening,
-  save,
-}: {
-  welcome: string;
-  opening: string;
-  save: (body: object) => Promise<void>;
-}) {
-  const [note, setNote] = useState(welcome);
-  const [story, setStory] = useState(opening);
+// Before → Details: who, when and where, and the opening story on the newspaper's first page.
+function Details({ wedding, save }: { wedding: Wedding; save: (body: object) => Promise<void> }) {
+  const [form, setForm] = useState({
+    partner_one: wedding.partner_one,
+    partner_two: wedding.partner_two,
+    wedding_date: wedding.wedding_date,
+    publication: wedding.publication ?? "",
+    venue: wedding.venue,
+    opening: wedding.opening_story,
+  });
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const edit = (patch: Partial<typeof form>) => {
+    setForm((current) => ({ ...current, ...patch }));
+    setNotice("");
+  };
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     try {
-      await save({ action: "welcome", note, opening: story });
-      setNotice("Guest welcome and opening story saved.");
+      const { opening, ...details } = form;
+      await save({ action: "details", ...details });
+      if (opening !== wedding.opening_story)
+        await save({ action: "welcome", note: wedding.editor_note, opening });
+      setNotice("Details saved.");
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Could not save your changes.");
+      setNotice(error instanceof Error ? error.message : "Could not save your details.");
     } finally {
       setBusy(false);
     }
   }
   return (
-    <form className="wedding-tools settings" onSubmit={submit} data-tour="welcome">
-      <h3>What guests see</h3>
-      <label>
-        Guest welcome
-        <textarea
-          maxLength={155}
-          rows={2}
-          value={note}
-          placeholder="Share your favorite moment from tonight. We'll print the best ones in our wedding newspaper!"
-          onChange={(event) => setNote(event.target.value)}
-        />
-      </label>
-      <label>
-        Opening story
-        <textarea
-          maxLength={280}
-          rows={3}
-          value={story}
-          placeholder="We met at a friend's barbecue in 2019…"
-          onChange={(event) => setStory(event.target.value)}
-        />
-      </label>
-      <button className="btn" disabled={busy}>
-        Save welcome and story
+    <form className="wedding-tools settings details-form" onSubmit={submit} data-tour="details">
+      <h2>Wedding details</h2>
+      <fieldset disabled={busy}>
+        <div className="pair">
+          <label>
+            First partner
+            <input required maxLength={36} pattern=".*\S.*" value={form.partner_one}
+              onChange={(e) => edit({ partner_one: e.target.value })} />
+          </label>
+          <label>
+            Second partner
+            <input required maxLength={36} pattern=".*\S.*" value={form.partner_two}
+              onChange={(e) => edit({ partner_two: e.target.value })} />
+          </label>
+        </div>
+        <label>
+          Wedding date
+          <input required type="date" min="1900-01-01" max="2200-12-31" value={form.wedding_date}
+            onChange={(e) => edit({ wedding_date: e.target.value })} />
+        </label>
+        <label>
+          Newspaper title <small>Optional</small>
+          <input maxLength={60} value={form.publication} placeholder={suggestedTitle(form)}
+            onChange={(e) => edit({ publication: e.target.value })} />
+        </label>
+        <label>
+          Venue <small>Optional</small>
+          <input maxLength={64} value={form.venue} placeholder="Venue or city"
+            onChange={(e) => edit({ venue: e.target.value })} />
+        </label>
+        <label>
+          Opening story <small>Optional</small>
+          <textarea maxLength={280} rows={3} value={form.opening} placeholder="We met at a friend's barbecue in 2019…"
+            onChange={(e) => edit({ opening: e.target.value })} />
+        </label>
+      </fieldset>
+      <button className="btn red" disabled={busy}>
+        {busy ? "Saving…" : "Save details"}
       </button>
       <p role="status">{notice}</p>
     </form>
@@ -437,7 +421,7 @@ function CoverPhoto({ photo, editor, refresh }: { photo?: string; editor: string
     }
   }
   return (
-    <div className="wedding-tools settings cover-photo" data-tour="cover">
+    <div className="cover-photo" data-tour="cover">
       <h3>Cover photo</h3>
       <p>The first photo in your newspaper. Guests can see it on their page too.</p>
       {photo && <img src={photo} alt="Your cover photo" />}

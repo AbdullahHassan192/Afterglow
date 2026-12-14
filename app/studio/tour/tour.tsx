@@ -148,8 +148,16 @@ export function Tour({
     [show],
   );
 
+  // Moving on can switch studio views. Wait until the table card or another dialog is closed, so the
+  // view it belongs to isn't swapped out from under it.
   useEffect(() => {
-    if (focus && done.has(focus)) point(nextStep(done, focus)?.id ?? null);
+    if (!focus || !done.has(focus)) return;
+    const next = nextStep(done, focus)?.id ?? null;
+    const move = () => !document.querySelector("dialog[open]:not(.tour-welcome)") && (point(next), true);
+    if (move()) return;
+    setPointing(false);
+    const timer = setInterval(() => move() && clearInterval(timer), 400);
+    return () => clearInterval(timer);
   }, [done, focus, point]);
 
   useEffect(() => {

@@ -585,3 +585,31 @@ test("going live hides sample content until the couple turns it on, and the firs
   expect((await pg.query("select set_sample_content($1,true) as ok", [live])).rows).toEqual([{ ok: false }]);
   await pg.exec("set role service_role");
 });
+
+test("a rehearsal editor can change the names, date, title and venue, and step the projector", async () => {
+  await pg.exec("set role service_role");
+  const id = crypto.randomUUID(), editor = crypto.randomUUID();
+  const details = { partner_one: "Emma", partner_two: "James", wedding_date: "2027-06-12", venue: "", opening_story: "",
+    editor_note: "", crop: 50 };
+  const { room } = (await pg.query<{ room: { id: string } }>("select start_open_rehearsal($1,$2,$3,null) as room",
+    [id, editor, JSON.stringify(details)])).rows[0];
+  const edit = async (change: object | null, step: number | null = null, key = editor) =>
+    (await pg.query<{ ok: boolean }>("select edit_open_rehearsal($1,$2,$3) as ok",
+      [key, change && JSON.stringify(change), step])).rows[0].ok;
+  const next = { partner_one: " Emily ", partner_two: "Jamie", wedding_date: "2027-09-04", publication: "", venue: "The Old Barn" };
+  expect(await edit(next, null, crypto.randomUUID())).toBe(false);
+  expect(await edit(next)).toBe(true);
+  expect((await pg.query("select partner_one,partner_two,wedding_date::text as date,publication,venue from weddings where id=$1", [id])).rows)
+    .toEqual([{ partner_one: "Emily", partner_two: "Jamie", date: "2027-09-04", publication: null, venue: "The Old Barn" }]);
+  await expect(edit({ ...next, partner_two: " " })).rejects.toThrow();
+  await expect(edit({ ...next, wedding_date: "2027-02-30" })).rejects.toThrow();
+  expect(await edit({ ...next, publication: "The Barn Times" })).toBe(true);
+  expect((await pg.query("select publication from weddings where id=$1", [id])).rows).toEqual([{ publication: "The Barn Times" }]);
+
+  const screen = async () => (await pg.query<{ screen_step: number; rotation_paused: boolean }>(
+    "select screen_step, rotation_paused from guest_rooms where id=$1", [room.id])).rows[0];
+  const before = (await screen()).screen_step;
+  expect(await edit(null, 1)).toBe(true);
+  expect(await screen()).toEqual({ screen_step: before + 1, rotation_paused: true });
+  await expect(edit(null, 3)).rejects.toThrow(/Invalid step/);
+});
