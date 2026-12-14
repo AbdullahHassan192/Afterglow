@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { db } from "./supabase";
 import type { GuestRoom } from "../guest/shared";
+import { Select } from "../ui/select";
 
 export function WeddingTools({
   room,
@@ -41,7 +42,7 @@ export function WeddingTools({
           <fieldset disabled={saving}>
             <label>
               Time between stories{" "}
-              <select
+              <Select
                 value={room.screen_interval ?? 12}
                 onChange={(e) => void save({ p_interval: +e.target.value }, "Display timing saved.")}
               >
@@ -50,18 +51,18 @@ export function WeddingTools({
                     {n} seconds
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label>
               On screen now{" "}
-              <select
+              <Select
                 value={room.screen_scene ?? "stories"}
                 onChange={(e) => void save({ p_scene: e.target.value }, "Display updated.")}
               >
                 <option value="stories">Show stories</option>
                 <option value="join">Show guest QR</option>
                 <option value="intermission">Intermission</option>
-              </select>
+              </Select>
             </label>
             <div className="wedding-tool-buttons">
               <button
@@ -84,7 +85,7 @@ export function WeddingTools({
           <h3>Guest link and language</h3>
           <label>
             Guest and newspaper controls{" "}
-            <select
+            <Select
               disabled={saving}
               value={room.guest_language ?? "en"}
               onChange={(e) => void save({ p_language: e.target.value }, "Guest language saved.")}
@@ -93,7 +94,7 @@ export function WeddingTools({
               <option value="es">Español</option>
               <option value="it">Italiano</option>
               <option value="ur">اردو</option>
-            </select>
+            </Select>
           </label>
           <form
             onSubmit={(e) => {

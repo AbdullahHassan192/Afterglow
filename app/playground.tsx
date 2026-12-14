@@ -6,6 +6,7 @@ import { Composer, type Entry, type Publication, type ComposerProps } from "./co
 import { newId, screenLayouts, rotatesOne, type ScreenLayout } from "./guest/shared";
 import { Gallery } from "./wall";
 import "./workshop.css";
+import { Select } from "./ui/select";
 
 const modes = ["Newspaper", "Projector", "Guest"] as const;
 export type Mode = (typeof modes)[number];
@@ -163,18 +164,18 @@ export function Playground({
             <h3>Projector settings</h3>
             <label>
               Layout
-              <select value={layout} onChange={(e) => style(e.target.value as ScreenLayout)}>
+              <Select value={layout} onChange={(e) => style(e.target.value as ScreenLayout)}>
                 {Object.entries(screenLayouts).map(([id, label]) => (
                   <option value={id} key={id}>
                     {label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <div className="tool-line">
               <label>
                 Photos per slide
-                <select
+                <Select
                   value={amount}
                   onChange={(e) => {
                     size(+e.target.value);
@@ -185,17 +186,17 @@ export function Playground({
                   {Array.from({ length: Math.min(12, active.length) }, (_, i) => (
                     <option key={i}>{i + 1}</option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label>
                 Slide duration
-                <select value={seconds} onChange={(e) => time(+e.target.value)}>
+                <Select value={seconds} onChange={(e) => time(+e.target.value)}>
                   {[5, 8, 12, 20, 30, 60].map((x) => (
                     <option value={x} key={x}>
                       {x} seconds
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             </div>
             <div className="tool-line">

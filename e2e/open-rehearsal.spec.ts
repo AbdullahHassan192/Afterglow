@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { choose } from "./choose";
 import { unzipSync } from "fflate";
 
 test("rehearse a wedding without an account", async ({ page, browser, request }) => {
@@ -35,7 +36,7 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     await page.emulateMedia({ media: "screen" });
     await card.getByRole("button", { name: "Close" }).click();
     await page.getByRole("button", { name: "Guest settings" }).click();
-    await page.getByRole("combobox", { name: "Theme", exact: true }).selectOption("garden");
+    await choose(page.getByRole("combobox", { name: "Theme", exact: true }), "garden");
     await page.getByLabel("Show cover photo").check();
     await page.getByLabel("Thank-you message").fill("Thanks for being part of our day.");
     await page.getByRole("button", { name: "Save guest page" }).click();
@@ -80,7 +81,7 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     const screenUrl = await page.getByRole("link", { name: "Open venue screen" }).getAttribute("href");
     await page.getByLabel("Use custom layout").check();
     await page.getByLabel("Columns", { exact: true }).fill("3");
-    await page.getByLabel("QR position").selectOption("left");
+    await choose(page.getByRole("combobox", { name: "QR position", exact: true }), "left");
     await page.getByRole("button", { name: "Save projector layout" }).click();
     await expect(page.getByText("Changes saved.")).toBeVisible();
     await projector.goto(new URL(screenUrl!, page.url()).href);

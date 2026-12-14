@@ -632,6 +632,4 @@ body:has(.guest-theme-evening.guest-shell),.guest-theme-evening{background:#2326
 .presentation-form input[type=color]{max-width:70px}
 .presentation-form .settings-check{display:flex;align-items:center;gap:8px;min-height:34px}
 .presentation-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.projector-settings{margin-top:20px;border-top:1px solid var(--line);padding-top:12px}
-.projector-settings-preview{aspect-ratio:16/9;overflow:hidden}
 .invite-actions+.table-card-trigger,.invite-link .table-card-trigger{margin-top:8px}

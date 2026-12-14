@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { choose } from "./choose";
 import { createClient } from "@supabase/supabase-js";
 import sharp from "sharp";
 import { unzipSync } from "fflate";
@@ -88,7 +89,7 @@ test("a real host can invite a reviewer, withdraw access and reset a rehearsal",
     await page.getByLabel("Custom guest link").fill(slug);
     await page.getByRole("button", { name: "Save custom link" }).click();
     await expect(page.getByText("Guest link saved.")).toBeVisible();
-    await page.getByLabel("Guest and newspaper controls").selectOption("it");
+    await choose(page.getByRole("combobox", { name: "Guest and newspaper controls", exact: true }), "it");
     await expect(page.getByText("Guest language saved.")).toBeVisible();
     const shortLink = await request.get("/w/" + slug, { maxRedirects: 0 });
     expect(shortLink.headers().location).toBe(join);
@@ -121,9 +122,9 @@ test("a real host can invite a reviewer, withdraw access and reset a rehearsal",
     await expect(helper.getByText(/link is no longer active/)).toBeVisible({ timeout: 15000 });
     await helper.close();
     await page.getByRole("button", { name: "Projector", exact: true }).click();
-    await page.getByLabel("Time between stories").selectOption("20");
+    await choose(page.getByRole("combobox", { name: "Time between stories", exact: true }), "20");
     await expect(page.getByText("Display timing saved.")).toBeVisible();
-    await page.getByLabel("On screen now").selectOption("intermission");
+    await choose(page.getByRole("combobox", { name: "On screen now", exact: true }), "intermission");
     await expect(page.frameLocator("iframe").getByText("We’ll be right back")).toBeVisible({ timeout: 18000 });
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.getByText("Stepped forward. Rotation paused.")).toBeVisible();

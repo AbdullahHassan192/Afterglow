@@ -9,6 +9,7 @@ import "./preview.css";
 import "./designer.css";
 import { designs, printOptions, printText, sampleGame, typefaces, type PrintType, type Design } from "./design";
 import { GameEditor } from "./game-editor";
+import { Select } from "../ui/select";
 
 type PrintableStory = { id: string; headline: string; photo?: string };
 type Source = { stories?: PrintableStory[]; partners?: readonly [string, string] } & (
@@ -186,10 +187,10 @@ function KeepsakeDialog({ live, weddingId, editorToken, sample, samplePhoto, sto
           <div className="sample-proof-cover">
             <label>
               Change the cover photo
-              <select value={options.order[0] ?? example.stories[0].photo}
+              <Select value={options.order[0] ?? example.stories[0].photo}
                 onChange={(event) => customize({ order: [event.target.value] })}>
                 {example.stories.map(story => <option key={story.photo} value={story.photo}>{story.headline}</option>)}
-              </select>
+              </Select>
             </label>
           </div>
         )}
@@ -304,7 +305,7 @@ function KeepsakeDialog({ live, weddingId, editorToken, sample, samplePhoto, sto
           <summary>Typography and ink</summary>
           <label>
             Headline type{" "}
-            <select
+            <Select
               value={options.typography}
               onChange={(e) => customize({ typography: e.target.value as PrintType })}
             >
@@ -313,7 +314,7 @@ function KeepsakeDialog({ live, weddingId, editorToken, sample, samplePhoto, sto
                   {name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label>
             Accent ink{" "}

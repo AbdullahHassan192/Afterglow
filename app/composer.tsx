@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, type CSSProperties } from "react";
 import { get, set, del } from "idb-keyval";
 import type { VoteRow } from "./vote-results";
 import { db } from "./studio/supabase";
+import { Select } from "./ui/select";
 
 export type Entry = {
   id: string;
@@ -479,11 +480,11 @@ export function Composer({ entries, pub, addition, cover, votes, partners }: Com
             <div className="tool-line design-tools">
               <label>
                 Design
-                <select value={issue.format} onChange={(e) => change({ format: e.target.value })}>
+                <Select value={issue.format} onChange={(e) => change({ format: e.target.value })}>
                   {formats.map((x) => (
                     <option key={x}>{x}</option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label>
                 Ink
@@ -498,11 +499,11 @@ export function Composer({ entries, pub, addition, cover, votes, partners }: Com
               <summary>Title lettering</summary>
               <label>
                 Typeface
-                <select value={issue.type} onChange={(e) => change({ type: e.target.value })}>
+                <Select value={issue.type} onChange={(e) => change({ type: e.target.value })}>
                   {["Design default", "Blackletter", "Serif", "Sans serif"].map((x) => (
                     <option key={x}>{x}</option>
                   ))}
-                </select>
+                </Select>
               </label>
             </details>
           </>
@@ -520,11 +521,11 @@ export function Composer({ entries, pub, addition, cover, votes, partners }: Com
               </label>
               <label>
                 Layout
-                <select value={page.layout} onChange={(e) => edit({ layout: e.target.value })}>
+                <Select value={page.layout} onChange={(e) => edit({ layout: e.target.value })}>
                   {layouts.map((x) => (
                     <option key={x}>{x}</option>
                   ))}
-                </select>
+                </Select>
               </label>
             </div>
             {issue.pages.length > 1 && (
@@ -658,7 +659,7 @@ export function Composer({ entries, pub, addition, cover, votes, partners }: Com
                 {issue.pages.length > 1 && (
                   <label>
                     Move story to
-                    <select
+                    <Select
                       value={n}
                       onChange={(e) => {
                         const next = +e.target.value;
@@ -685,7 +686,7 @@ export function Composer({ entries, pub, addition, cover, votes, partners }: Com
                           {p.items.length >= 6 ? " · Full" : ""}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                 )}
                 <div className="tool-line">
@@ -724,17 +725,17 @@ export function Composer({ entries, pub, addition, cover, votes, partners }: Com
                 <div className="tool-line">
                   <label>
                     Headline size
-                    <select value={block.size ?? 0} onChange={(e) => revise({ size: +e.target.value })}>
+                    <Select value={block.size ?? 0} onChange={(e) => revise({ size: +e.target.value })}>
                       <option value={0}>Automatic</option>
                       <option value={3}>Small</option>
                       <option value={4.5}>Medium</option>
                       <option value={6}>Large</option>
                       <option value={8}>Extra large</option>
-                    </select>
+                    </Select>
                   </label>
                   <label>
                     Alignment
-                    <select
+                    <Select
                       value={block.align ?? ""}
                       onChange={(e) => revise({ align: (e.target.value || undefined) as Item["align"] })}
                     >
@@ -742,7 +743,7 @@ export function Composer({ entries, pub, addition, cover, votes, partners }: Com
                       <option value="left">Left</option>
                       <option value="center">Center</option>
                       <option value="right">Right</option>
-                    </select>
+                    </Select>
                   </label>
                 </div>
                 {entries.some((e) => e.id === block.id && e.photo) && (
@@ -772,7 +773,7 @@ export function Composer({ entries, pub, addition, cover, votes, partners }: Com
             {block && (
               <label>
                 Replace photo
-                <select
+                <Select
                   value={block.id}
                   onChange={(e) => revise({ id: e.target.value, hidePhoto: false, crop: 50 })}
                 >
@@ -784,7 +785,7 @@ export function Composer({ entries, pub, addition, cover, votes, partners }: Com
                         {e.headline}
                       </option>
                     ))}
-                </select>
+                </Select>
               </label>
             )}
           </>

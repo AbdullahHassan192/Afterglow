@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import {
   defaultGuest,
   defaultProjector,
@@ -9,6 +9,8 @@ import {
 } from "../guest/presentation";
 import { editions, imagePath } from "../editions";
 import { Gallery } from "../wall";
+import { Select } from "../ui/select";
+import "./projector-settings.css";
 
 function useSettings<T extends object>(
   defaults: T,
@@ -62,14 +64,14 @@ export function GuestSettings({
         <p>Choose what guests see when they scan your QR code.</p>
         <label>
           Theme
-          <select
+          <Select
             value={draft.theme}
             onChange={(e) => change("theme", e.target.value as GuestAppearance["theme"])}
           >
             <option value="paper">Newsprint</option>
             <option value="garden">Garden</option>
             <option value="evening">Evening</option>
-          </select>
+          </Select>
         </label>
         <label>
           Accent color
@@ -146,105 +148,250 @@ const examples = editions.flatMap((edition) =>
   })),
 );
 
+const projectorThemes = [
+  { name: "Night", background: "#131410", ink: "#fcf9f2" },
+  { name: "Newsprint", background: "#faf8f1", ink: "#1e1c18" },
+  { name: "Ivory", background: "#f3ecdf", ink: "#3b2a1e" },
+  { name: "Wine", background: "#3a0d12", ink: "#f8efe6" },
+  { name: "Garden", background: "#1f3329", ink: "#eef3e8" },
+] as const;
+
+function Stepper({
+  label,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+}) {
+  const id = useId();
+  const clamp = (next: number) => Math.max(min, Math.min(max, Math.round(next) || min));
+  return (
+    <div className="pj-field">
+      <label htmlFor={id}>{label}</label>
+      <div className="pj-stepper">
+        <button type="button" aria-label={"Fewer " + label.toLowerCase()} disabled={value <= min}
+          onClick={() => onChange(clamp(value - 1))}>
+          −
+        </button>
+        <input id={id} type="number" inputMode="numeric" min={min} max={max} value={value}
+          onChange={(e) => onChange(clamp(+e.target.value))} />
+        <button type="button" aria-label={"More " + label.toLowerCase()} disabled={value >= max}
+          onClick={() => onChange(clamp(value + 1))}>
+          +
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Slider({
+  label,
+  value,
+  min,
+  max,
+  step = 1,
+  unit,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  unit: string;
+  onChange: (value: number) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="pj-field pj-slider">
+      <label htmlFor={id}>
+        {label}
+        <output htmlFor={id}>
+          {value}
+          {unit}
+        </output>
+      </label>
+      <input id={id} type="range" min={min} max={max} step={step} value={value}
+        style={{ "--fill": ((value - min) / (max - min)) * 100 + "%" } as React.CSSProperties}
+        onChange={(e) => onChange(+e.target.value)} />
+    </div>
+  );
+}
+
+function Segments<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: readonly (readonly [T, string])[];
+  onChange: (value: T) => void;
+}) {
+  const name = useId();
+  const index = Math.max(0, options.findIndex(([key]) => key === value));
+  return (
+    <fieldset className="pj-field">
+      <legend>{label}</legend>
+      <div className="pj-segments" style={{ "--count": options.length, "--index": index } as React.CSSProperties}>
+        <span className="pj-segment-thumb" aria-hidden="true" />
+        {options.map(([key, text]) => (
+          <label key={key}>
+            <input type="radio" name={name} checked={value === key} onChange={() => onChange(key)} />
+            <span>{text}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 export function ProjectorSettings({
   value,
   save,
+  title,
 }: {
   value?: Partial<ProjectorAppearance>;
   save: (value: ProjectorAppearance) => Promise<void>;
+  title?: string;
 }) {
   const { draft, change, submit, busy, status } = useSettings(defaultProjector, value, save);
-  const numbers = [
-    ["count", "Photos per slide", 1, 12],
-    ["columns", "Columns", 1, 6],
-    ["gap", "Space between photos", 0, 36],
-    ["textSize", "Text size", 70, 160],
-  ] as const;
+  const theme = projectorThemes.find((t) => t.background === draft.background && t.ink === draft.ink);
   return (
-    <form className="settings presentation-form projector-settings" onSubmit={submit}>
-      <h3>Custom projector layout</h3>
-      <label className="settings-check">
-        <input type="checkbox" checked={draft.custom} onChange={(e) => change("custom", e.target.checked)} /> Use
-        custom layout
-      </label>
-      {draft.custom && (
-        <>
-          <div className="projector-settings-preview">
-            <Gallery layout="gallery" appearance={draft} stories={examples.slice(0, draft.count)} />
+    <form className={"projector-settings" + (draft.custom ? " is-custom" : "")} onSubmit={submit}>
+      <header className="pj-head">
+        <div>
+          <h3>Custom projector layout</h3>
+          <p>{draft.custom ? "Your layout replaces the presets above." : "Design your own screen instead of using a preset."}</p>
+        </div>
+        <label className="pj-switch">
+          <input type="checkbox" checked={draft.custom} onChange={(e) => change("custom", e.target.checked)} />
+          <span className="sr-only">Use custom layout</span>
+          <span className="pj-switch-track" aria-hidden="true" />
+        </label>
+      </header>
+      <div className="pj-body" inert={!draft.custom} aria-hidden={!draft.custom}>
+        <div className="pj-body-inner">
+          <div
+            className={"pj-preview qr-" + draft.qr + (draft.masthead ? "" : " no-masthead")}
+            style={{ background: draft.background, color: draft.ink }}
+            aria-label="Layout preview"
+            role="img"
+          >
+            {draft.masthead && <div className="pj-preview-mast">{title || "The Wedding Times"}</div>}
+            <div className="pj-preview-body">
+              <div className="pj-preview-stage">
+                <Gallery layout="gallery" appearance={draft} stories={examples.slice(0, draft.count)} />
+              </div>
+              {draft.qr !== "hidden" && (
+                <div className="pj-preview-qr" aria-hidden="true">
+                  <svg viewBox="0 0 21 21">
+                    <path d="M0 0h7v7H0zM2 2v3h3V2zM14 0h7v7h-7zm2 2v3h3V2zM0 14h7v7H0zm2 2v3h3v-3zM9 0h2v2H9zm0 4h3v2H9zM8 8h3v2H8zm5 0h2v3h-2zm4 0h4v2h-4zM9 12h2v3H9zm4 1h3v2h-3zm5 1h3v2h-3zM9 17h2v4H9zm4 0h2v2h-2zm4 1h4v3h-4zM0 9h2v2H0zm4 0h3v2H4z" />
+                  </svg>
+                </div>
+              )}
+            </div>
           </div>
-          <div className="presentation-pair">
-            {numbers.map(([key, label, min, max]) => (
-              <label key={key}>
-                {label}
-                <input
-                  type="number"
-                  min={min}
-                  max={max}
-                  value={draft[key]}
-                  onChange={(e) => change(key, +e.target.value)}
-                />
+
+          <section className="pj-group">
+            <h4>Grid</h4>
+            <div className="pj-row">
+              <Stepper label="Photos per slide" value={draft.count} min={1} max={12} onChange={(v) => change("count", v)} />
+              <Stepper label="Columns" value={draft.columns} min={1} max={6} onChange={(v) => change("columns", v)} />
+            </div>
+            <Slider label="Space between photos" value={draft.gap} min={0} max={36} unit="px" onChange={(v) => change("gap", v)} />
+            <Segments
+              label="Photo fit"
+              value={draft.fit}
+              options={[["cover", "Fill the frame"], ["contain", "Whole photo"]] as const}
+              onChange={(v) => change("fit", v)}
+            />
+          </section>
+
+          <section className="pj-group">
+            <h4>Colours</h4>
+            <div className="pj-themes" role="group" aria-label="Colour presets">
+              {projectorThemes.map((t) => (
+                <button
+                  key={t.name}
+                  type="button"
+                  aria-pressed={theme?.name === t.name}
+                  onClick={() => {
+                    change("background", t.background);
+                    change("ink", t.ink);
+                  }}
+                >
+                  <span style={{ background: t.background, color: t.ink }}>Aa</span>
+                  {t.name}
+                </button>
+              ))}
+            </div>
+            <div className="pj-row">
+              <label className="pj-color">
+                <input type="color" value={draft.background} onChange={(e) => change("background", e.target.value)} />
+                <span>Background<small>{draft.background}</small></span>
               </label>
-            ))}
-            <label>
-              Background
-              <input
-                type="color"
-                value={draft.background}
-                onChange={(e) => change("background", e.target.value)}
-              />
-            </label>
-            <label>
-              Text color
-              <input type="color" value={draft.ink} onChange={(e) => change("ink", e.target.value)} />
-            </label>
-            <label>
-              Photo fit
-              <select
-                value={draft.fit}
-                onChange={(e) => change("fit", e.target.value as ProjectorAppearance["fit"])}
-              >
-                <option value="cover">Fill the frame</option>
-                <option value="contain">Show the whole photo</option>
-              </select>
-            </label>
-            <label>
-              Headlines
-              <select
-                value={draft.text}
-                onChange={(e) => change("text", e.target.value as ProjectorAppearance["text"])}
-              >
-                <option value="overlay">Over the photo</option>
-                <option value="below">Below the photo</option>
-                <option value="hidden">Hide text</option>
-              </select>
-            </label>
-            <label>
+              <label className="pj-color">
+                <input type="color" value={draft.ink} onChange={(e) => change("ink", e.target.value)} />
+                <span>Text color<small>{draft.ink}</small></span>
+              </label>
+            </div>
+          </section>
+
+          <section className="pj-group">
+            <h4>Text</h4>
+            <Segments
+              label="Headlines"
+              value={draft.text}
+              options={[["overlay", "On photo"], ["below", "Below"], ["hidden", "Hidden"]] as const}
+              onChange={(v) => change("text", v)}
+            />
+            <Slider label="Text size" value={draft.textSize} min={70} max={160} step={5} unit="%" onChange={(v) => change("textSize", v)} />
+            <div className="pj-toggles">
+              {(
+                [
+                  ["captions", "Captions"],
+                  ["bylines", "Guest names"],
+                  ["masthead", "Masthead"],
+                ] as const
+              ).map(([key, label]) => (
+                <label key={key} className="pj-chip">
+                  <input type="checkbox" checked={draft[key]} onChange={(e) => change(key, e.target.checked)} />
+                  <span>
+                    <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.4 5 8.8l4.6-5.3" /></svg>
+                    {"Show " + label.toLowerCase()}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </section>
+
+          <section className="pj-group">
+            <h4>QR code</h4>
+            <label className="pj-field">
               QR position
-              <select value={draft.qr} onChange={(e) => change("qr", e.target.value as ProjectorAppearance["qr"])}>
-                <option value="right">Right</option>
-                <option value="left">Left</option>
+              <Select value={draft.qr} onChange={(e) => change("qr", e.target.value as ProjectorAppearance["qr"])}>
+                <option value="right">Right of the photos</option>
+                <option value="left">Left of the photos</option>
                 <option value="hidden">Hidden during slides</option>
-              </select>
+              </Select>
             </label>
-          </div>
-          {(
-            [
-              ["captions", "Show captions"],
-              ["bylines", "Show names"],
-              ["masthead", "Show masthead"],
-            ] as const
-          ).map(([key, label]) => (
-            <label key={key} className="settings-check">
-              <input type="checkbox" checked={draft[key]} onChange={(e) => change(key, e.target.checked)} />{" "}
-              {label}
-            </label>
-          ))}
-        </>
-      )}
-      <button className="btn" disabled={busy}>
-        Save projector layout
-      </button>
-      <p role="status">{status}</p>
+          </section>
+        </div>
+      </div>
+      <div className="pj-save">
+        <button className="btn" disabled={busy}>
+          {busy ? "Saving…" : "Save projector layout"}
+        </button>
+        <p role="status">{status}</p>
+      </div>
     </form>
   );
 }

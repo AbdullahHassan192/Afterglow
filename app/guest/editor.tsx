@@ -15,6 +15,7 @@ import { preparePhoto } from "../studio/wedding";
 import { newId, readerPath, sampleEdition, storyTextLimits, type GuestPage } from "./shared";
 import {GuestGame} from "./game";
 import { GuestMessage } from "./message";
+import { Select } from "../ui/select";
 
 type Draft = {
   requestId: string;
@@ -371,13 +372,13 @@ export default function GuestEditor({
         {appearance.showDate&&<p>{wedding.date}</p>}
       </section>
       {appearance.showCover&&wedding.hasCover&&<img className="guest-banner" alt="" src={"/api/paper/"+reader+"/photo/opening"}/>}
-      <label className="guest-language"><span className="sr-only">Guest language</span><select value={language} onChange={e=>{
+      <label className="guest-language"><span className="sr-only">Guest language</span><Select value={language} onChange={e=>{
         const next = e.target.value as Language;
         track("guest_language_changed", { ...eventContext, previous_language: language, ui_language: next });
         setLanguage(next);
       }}>
         {Object.entries(languageLabels).map(([key,name])=><option key={key} value={key}>{name}</option>)}
-      </select></label>
+      </Select></label>
       {closed && !draft?.sent && (
         <p className="closed-note" role="status">
           {availability==="full" && notesOpen ? "This rehearsal has reached its photo limit. You can still leave a note." : closed}
@@ -442,9 +443,9 @@ export default function GuestEditor({
                           </button>
                           <label>
                             Zoom
-                            <select value={draft.zoom ?? 1} onChange={(e) => transformPhoto(draft.quarterTurns ?? 0, +e.target.value)}>
+                            <Select value={draft.zoom ?? 1} onChange={(e) => transformPhoto(draft.quarterTurns ?? 0, +e.target.value)}>
                               {[1, 1.25, 1.5, 1.75, 2].map((value) => <option key={value} value={value}>{value}×</option>)}
-                            </select>
+                            </Select>
                           </label>
                           <button className="link" disabled={!draft.quarterTurns && (!draft.zoom || draft.zoom === 1)}
                             onClick={() => transformPhoto(0, 1)}>Reset adjustments</button>

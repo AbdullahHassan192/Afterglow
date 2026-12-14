@@ -19,6 +19,7 @@ import { HostGame } from "../game";
 import { rehearsalKey, type RehearsalDeskData, type RehearsalLink } from "../rehearsal";
 import { db } from "../supabase";
 import { couple, dateLine, title } from "../wedding";
+import { Select } from "../../ui/select";
 
 const tabs = ["Invitations & games", "Review photos & notes", "Projector", "Newspaper & album","Guest settings"] as const;
 
@@ -234,11 +235,11 @@ export default function RehearsalDesk() {
             </div>
             <aside>
               <ScreenControls inbox={inbox} update={(change) => update(screenRequest(change), "/api/demo")} />
-              <ProjectorSettings key={room.id} value={room.projector_style} save={settings=>update({action:"presentation",kind:"projector",settings})}/>
+              <ProjectorSettings key={room.id} title={title(wedding)} value={room.projector_style} save={settings=>update({action:"presentation",kind:"projector",settings})}/>
               <div className="wedding-tools">
                 <label>
                   Slide duration
-                  <select
+                  <Select
                     value={room.screen_interval ?? 12}
                     onChange={(event) => void saveSetting({ action: "timing", seconds: +event.target.value })}
                   >
@@ -247,18 +248,18 @@ export default function RehearsalDesk() {
                         {seconds} seconds
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label>
                   On screen now
-                  <select
+                  <Select
                     value={room.screen_scene ?? "stories"}
                     onChange={(event) => void saveSetting({ action: "scene", scene: event.target.value })}
                   >
                     <option value="stories">Photos</option>
                     <option value="join">Guest QR code</option>
                     <option value="intermission">Intermission</option>
-                  </select>
+                  </Select>
                 </label>
               </div>
             </aside>

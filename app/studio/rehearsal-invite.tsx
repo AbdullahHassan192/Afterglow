@@ -352,7 +352,7 @@ export default function RehearsalInvite({
               </div>
               <aside>
                 <ScreenControls inbox={data.inbox} update={updateScreen} />
-                <ProjectorSettings key={room.id} value={room.projector_style} save={settings=>savePresentation("projector",settings)}/>
+                <ProjectorSettings key={room.id} title={publication} value={room.projector_style} save={settings=>savePresentation("projector",settings)}/>
                 <WeddingTools room={room} kind="venue" refresh={refresh}/>
                 <CopyLink path={screen} label="Copy screen link" analytics={analytics} action="copy_screen" />
                 <p>

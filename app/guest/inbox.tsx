@@ -12,6 +12,7 @@ import {
   type ScreenChange,
   type StoryText,
 } from "./shared";
+import { Select } from "../ui/select";
 
 type Story = Inbox["stories"][number];
 const filters = ["Pending", "Published", "Archived"] as const;
@@ -420,7 +421,7 @@ export function ScreenControls({
             <span>{label}<small>{({single:"One photograph beside its story",broadsheet:"Newspaper columns with headlines",cinema:"Dark screen with a headline overlay",album:"Framed print and an italic caption",gallery:"A rotating wall of guest photos"} as Record<string,string>)[value]}</small></span>
           </label>
         ))}
-        {(!inbox.screen.projector_style?.custom&&(layout==="gallery"||layout==="broadsheet"))&&<label>Photos per slide <select value={inbox.screen.screen_count??3} onChange={e=>void change({p_count:+e.target.value})}>{Array.from({length:12},(_,i)=><option key={i}>{i+1}</option>)}</select></label>}
+        {(!inbox.screen.projector_style?.custom&&(layout==="gallery"||layout==="broadsheet"))&&<label>Photos per slide <Select value={inbox.screen.screen_count??3} onChange={e=>void change({p_count:+e.target.value})}>{Array.from({length:12},(_,i)=><option key={i}>{i+1}</option>)}</Select></label>}
         {(
           <button type="button" className="link" onClick={() => void change({ p_paused: !paused })}>
             {paused ? "Resume rotation" : "Pause rotation"}

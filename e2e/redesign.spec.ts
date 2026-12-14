@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { choose } from "./choose";
 test("a temporary photo can appear on the projector and in a printable issue", async ({ page }) => {
   const sent: string[] = [];
   page.on("request", (req) => {
@@ -9,12 +10,13 @@ test("a temporary photo can appear on the projector and in a printable issue", a
   const dialog = page.locator("dialog.workshop");
   await dialog.locator("input[type=file]").setInputFiles("public/weddings/tuscany.webp");
   await expect(dialog.locator(".projection img").first()).toHaveAttribute("src", /^blob:/);
-  await dialog.getByLabel("Photos per slide").selectOption("7");
+  await choose(dialog.getByRole("combobox", { name: "Photos per slide", exact: true }), "7");
   await expect(dialog.locator(".projection figure")).toHaveCount(7);
   await dialog.getByRole("button", { name: "Pause" }).click();
   await dialog.getByRole("button", { name: "Newspaper", exact: true }).click();
   await dialog.getByLabel("Newspaper name").fill("The Friday Post");
-  await dialog.getByLabel("Replace photo").selectOption({ label: "Your wedding photo" });
+  await dialog.getByRole("combobox", { name: "Replace photo", exact: true }).click();
+  await page.getByRole("option", { name: "Your wedding photo", exact: true }).click();
   await expect(dialog.locator(".desk-preview img").first()).toHaveAttribute("src", /^blob:/);
   await dialog.getByRole("button", { name: "+ Page", exact: true }).click();
   await dialog.getByRole("button", { name: "+ Text" }).click();

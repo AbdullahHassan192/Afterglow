@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { PrintedBrand } from "../brand";
 import { preparePhoto } from "../studio/wedding";
 import "./table-card.css";
+import { Select } from "../ui/select";
 
 const templates = {
   press: { label: "Broadsheet", ink: "#25211c", paper: "#fffdf6", font: "var(--mast)" },
@@ -272,17 +273,17 @@ export function TableCard({
                     <div className="card-field-row">
                       <label>
                         Position
-                        <select value={card.position} onChange={(e) => change("position", e.target.value)}>
+                        <Select value={card.position} onChange={(e) => change("position", e.target.value)}>
                           <option value="top">Above QR</option>
                           <option value="bottom">Below QR</option>
-                        </select>
+                        </Select>
                       </label>
                       <label>
                         Crop
-                        <select value={card.fit} onChange={(e) => change("fit", e.target.value)}>
+                        <Select value={card.fit} onChange={(e) => change("fit", e.target.value)}>
                           <option value="cover">Fill frame</option>
                           <option value="contain">Show full photo</option>
-                        </select>
+                        </Select>
                       </label>
                       <button type="button" className="link" onClick={() => change("photo", undefined)}>
                         Remove
@@ -295,21 +296,21 @@ export function TableCard({
                   <div className="card-field-row">
                     <label>
                       Size
-                      <select value={card.size} onChange={(e) => change("size", e.target.value as Card["size"])}>
+                      <Select value={card.size} onChange={(e) => change("size", e.target.value as Card["size"])}>
                         <option value="a6">A6</option>
                         <option value="postcard">4 × 6 inches</option>
                         <option value="a5">A5</option>
-                      </select>
+                      </Select>
                     </label>
                     <label>
                       Orientation
-                      <select
+                      <Select
                         value={card.landscape ? "landscape" : "portrait"}
                         onChange={(e) => change("landscape", e.target.value === "landscape")}
                       >
                         <option value="portrait">Portrait</option>
                         <option value="landscape">Landscape</option>
-                      </select>
+                      </Select>
                     </label>
                     <label>
                       Ink

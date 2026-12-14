@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { choose } from "./choose";
 import { readFile } from "node:fs/promises";
 
 test("the homepage shows the wall, newspaper, and photo archive at phone widths", async ({ page, request }) => {
@@ -13,7 +14,7 @@ test("the homepage shows the wall, newspaper, and photo archive at phone widths"
   await expect(page.getByRole("heading",{level:1})).toContainText("Your wedding");
   await page.getByRole("button",{name:"Build a newspaper"}).click();
   const editor=page.locator(".workshop");
-  await editor.getByRole("combobox",{name:"Design",exact:true}).selectOption("Wedding archive");
+  await choose(editor.getByRole("combobox",{name:"Design",exact:true}), "Wedding archive");
   await expect(editor.locator(".desk-preview .sheet")).toHaveClass(/style1/);
   await page.keyboard.press("Escape");
   await expect(page.getByText(/Download the full album/)).toBeVisible();
@@ -101,7 +102,7 @@ test("the template newspaper editor downloads a customized A4 sample without sig
   const proof = page.getByRole("dialog", { name: "Make a sample newspaper" });
   await expect(proof.getByText("Page 1 of 4")).toBeVisible({ timeout: 25000 });
   const coverResponse = page.waitForResponse(response => response.url().endsWith("/api/sample/preview") && response.ok());
-  await proof.getByLabel("Change the cover photo").selectOption("dance");
+  await choose(proof.getByRole("combobox", { name: "Change the cover photo", exact: true }), "dance");
   const coverRequest = (await coverResponse).request();
   expect(coverRequest.headers().authorization).toBeUndefined();
   expect(coverRequest.postDataJSON().order).toEqual(["dance"]);
@@ -111,7 +112,7 @@ test("the template newspaper editor downloads a customized A4 sample without sig
   await proof.getByRole("button", { name: "Update sample" }).click();
   await proof.getByText("Who’s more likely to…?").click();
   await proof.getByLabel("Question 1", { exact: true }).fill("Start the midnight dance?");
-  await proof.getByLabel("Answer 1", { exact: true }).selectOption("second");
+  await choose(proof.getByRole("combobox", { name: "Answer 1", exact: true }), "second");
   await proof.getByRole("button", { name: "Update game" }).click();
 
   const download = page.waitForEvent("download");

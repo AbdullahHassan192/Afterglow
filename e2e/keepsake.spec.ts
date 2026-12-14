@@ -60,7 +60,8 @@ test("a demo editor can preview and download an A4 keepsake page by page", async
   await preview.getByText("Who’s more likely to…?").click();
   await preview.getByRole("button", { name: "Add a question" }).click();
   await preview.getByLabel("Question 1", { exact: true }).fill("Remember the first dance song?");
-  await preview.getByLabel("Answer 1", { exact: true }).selectOption({ label: "Ali" });
+  await preview.getByRole("combobox", { name: "Answer 1", exact: true }).click();
+  await page.getByRole("option", { name: "Ali", exact: true }).click();
   await preview.getByRole("button", { name: "Update game" }).click();
   await expect(preview.getByText("Page 1 of 2")).toBeVisible({ timeout: 20000 });
   await preview.getByRole("button", { name: "Close print preview" }).click();

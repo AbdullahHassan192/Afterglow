@@ -138,3 +138,85 @@
 
 .custom-frame :is(p,small){font-size:calc(min(1.65cqw,3cqh) * var(--screen-text))}
 .custom-frame.many :is(p,small){font-size:calc(min(1.15cqw,2.4cqh) * var(--screen-text))}
+
+/* Broadsheet: rows sized to each photo's own shape, so nothing is cropped. */
+.projection.bs {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: var(--paper);
+  color: var(--ink);
+}
+.bs-row {
+  display: flex;
+  justify-content: center;
+  flex: none;
+  min-width: 0;
+}
+.bs-row + .bs-row {
+  position: relative;
+}
+.bs-row + .bs-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--bs-font) * -0.9);
+  border-top: 1px solid #1e1c1833;
+}
+.projection.bs figure {
+  position: relative;
+  flex: none;
+  display: block;
+  overflow: visible;
+}
+.projection.bs figure + figure::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--bs-font) * -0.55);
+  border-left: 1px solid #1e1c1833;
+}
+.projection.bs figure img {
+  display: block;
+  width: 100%;
+  object-fit: cover;
+  background: #1e1c1808;
+}
+.projection.bs figcaption {
+  position: static;
+  padding: calc(var(--bs-font) * 0.4) 0 0;
+  background: none;
+  overflow: hidden;
+}
+.projection.bs strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font: 600 var(--bs-font) / 1.12 var(--serif);
+  letter-spacing: -0.015em;
+}
+.projection.bs small {
+  display: block;
+  margin-top: calc(var(--bs-font) * 0.12);
+  font: 500 calc(var(--bs-font) * 0.62) / 1.5 "Instrument Sans Variable", Arial, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #5d5a53;
+}
+.bs-note {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.6em;
+  margin: 0;
+  padding: 0 6%;
+  border-block: 3px double #1e1c1866;
+  overflow: hidden;
+}
+.bs-note p {
+  margin: 0;
+  font: italic 400 calc(var(--bs-font) * 1.05) / 1.3 var(--serif);
+}

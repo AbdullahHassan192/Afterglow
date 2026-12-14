@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { gamePromptLength, gameQuestionLimit, type GameQuestion } from "./design";
+import { Select } from "../ui/select";
 
 type Row = { prompt: string; answer: GameQuestion["answer"] | "" };
 
@@ -42,12 +43,12 @@ export function GameEditor({ game, partners, onSave }: {
             </label>
             <div>
               <label htmlFor={`${id}-answer-${index}`}>Answer {index + 1}</label>
-              <select id={`${id}-answer-${index}`} required value={row.answer}
+              <Select id={`${id}-answer-${index}`} required value={row.answer}
                 onChange={(event) => change(index, { answer: event.target.value as Row["answer"] })}>
                 <option value="">Choose an answer</option>
                 <option value="first">{partners[0]}</option>
                 <option value="second">{partners[1]}</option>
-              </select>
+              </Select>
             </div>
             <button type="button" className="link" onClick={() => {
               setRows(current => current.filter((_, position) => position !== index));
