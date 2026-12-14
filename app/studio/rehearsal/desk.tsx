@@ -92,10 +92,10 @@ export default function RehearsalDesk() {
         <p>
           {expired
             ? "Rehearsal links work for 24 hours. Start a new rehearsal to get a new guest QR code."
-            : "Open the rehearsal in the browser where you started it, or create a wedding to begin."}
+            : "Open the rehearsal in the browser where you started it, or start a new one."}
         </p>
         <Link href="/studio/new" className="btn red">
-          Create a wedding
+          Start a new rehearsal
         </Link>
       </section>
     );

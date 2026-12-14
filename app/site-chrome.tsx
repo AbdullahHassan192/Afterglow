@@ -1,30 +1,34 @@
 import Link from "next/link";
 import { Brand } from "./brand";
 
+// The rehearsal is how people try Guestpaper, so every "Try the demo" button starts one.
+export const demoHref = "/studio/new";
+
 const pages = [
-  { href: "/demo", label: "Demo" },
-  { href: "/examples", label: "Sample editions" },
+  { href: "/#how", label: "How it works" },
+  { href: "/examples", label: "Examples" },
   { href: "/pricing", label: "Pricing" },
 ] as const;
 
-type SitePath = (typeof pages)[number]["href"] | "/privacy" | "/help";
-type Action = "sign_in" | "create_wedding" | "price";
+type SitePath = Exclude<(typeof pages)[number]["href"], "/#how"> | "/privacy" | "/help";
+export type SiteAction = "try_demo" | "sign_in" | "price" | "examples";
 
-export function SiteHeader({ active, onAction }: { active?: SitePath; onAction?: (action: Action) => void }) {
+export function SiteHeader({ active, onAction }: { active?: SitePath; onAction?: (action: SiteAction) => void }) {
+  const tracked = (action: SiteAction) => (onAction ? () => onAction(action) : undefined);
   return (
     <header className="site-header">
       <Brand />
       <nav className="site-nav" aria-label="Explore Guestpaper">
         {pages.map(({ href, label }) => (
           <Link key={href} href={href} aria-current={active === href ? "page" : undefined}
-            onClick={href === "/pricing" && onAction ? () => onAction("price") : undefined}>
+            onClick={href === "/pricing" ? tracked("price") : href === "/examples" ? tracked("examples") : undefined}>
             {label}
           </Link>
         ))}
       </nav>
       <div className="site-account">
-        <Link href="/studio" onClick={onAction ? () => onAction("sign_in") : undefined}>My weddings</Link>
-        <Link className="btn" href="/studio/new" onClick={onAction ? () => onAction("create_wedding") : undefined}>Create a wedding</Link>
+        <Link href="/studio" onClick={tracked("sign_in")}>My weddings</Link>
+        <Link className="btn" href={demoHref} onClick={tracked("try_demo")}>Try the demo</Link>
       </div>
     </header>
   );

@@ -1,16 +1,5 @@
 export const editions = [
   {
-    city: "Lahore", couple: "Meher & Ali", date: "12 December 2026",
-    stories: [
-      { photo: "lahore", headline: "Meher & Ali tie the knot", by: "Noor", y: 25,
-        caption: "A shower of petals greeted the newlyweds as they stepped into the courtyard. Ali grinned, Meher laughed, and the band started up." },
-      { photo: "dance", headline: "Grandma steals the dance floor", by: "Zara", y: 33,
-        caption: "She taught the best man a step from 1962. By the second song, the whole table had joined in." },
-      { photo: "courtyard", headline: "The courtyard lights up", caption: "A hundred tiny lights came on just as the sun disappeared.", by: "Imaan", y: 45 },
-      { photo: "chai", headline: "The cousins sneak a second dessert", caption: "Someone found a tray of sweets while the tables were being cleared.", by: "Sana", y: 45 },
-    ],
-  },
-  {
     city: "Brooklyn", couple: "Rae & James", date: "10 October 2026",
     stories: [
       { photo: "brooklyn", headline: "Confetti stops traffic on the block", by: "Lou", y: 26,
@@ -30,6 +19,17 @@ export const editions = [
         caption: "Halfway through dinner, three generations raised their glasses to the couple who brought them together." },
       { photo: "accordion", headline: "An encore under the olive trees", caption: "The accordion player took one last request as the candles burned low.", by: "Pietro", y: 45 },
       { photo: "olive-dinner", headline: "Dinner lasts until the hills go dark", caption: "Guests moved their chairs closer as the conversation carried on.", by: "Martina", y: 45 },
+    ],
+  },
+  {
+    city: "Lahore", couple: "Meher & Ali", date: "12 December 2026",
+    stories: [
+      { photo: "lahore", headline: "Meher & Ali tie the knot", by: "Noor", y: 25,
+        caption: "A shower of petals greeted the newlyweds as they stepped into the courtyard. Ali grinned, Meher laughed, and the band started up." },
+      { photo: "dance", headline: "Grandma steals the dance floor", by: "Zara", y: 33,
+        caption: "She taught the best man a step from 1962. By the second song, the whole table had joined in." },
+      { photo: "courtyard", headline: "The courtyard lights up", caption: "A hundred tiny lights came on just as the sun disappeared.", by: "Imaan", y: 45 },
+      { photo: "chai", headline: "The cousins sneak a second dessert", caption: "Someone found a tray of sweets while the tables were being cleared.", by: "Sana", y: 45 },
     ],
   },
 ];

@@ -1,7 +1,7 @@
 import type { GuestAppearance,ProjectorAppearance } from "./presentation";
 import { editions } from "../editions";
 
-export const sampleNames = ["lahore", "brooklyn", "tuscany"] as const;
+export const sampleNames = ["brooklyn", "tuscany", "lahore"] as const;
 export type SampleName = (typeof sampleNames)[number];
 export const rehearsalLimit = 5;
 export const guestPhotoBucket = "guest-photos";

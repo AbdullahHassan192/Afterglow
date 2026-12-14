@@ -111,7 +111,8 @@ test.describe("manual PostHog delivery", () => {
 
   test.beforeEach(() => { received.length = 0; story = undefined; pending = undefined; claims = 0; });
 
-  test("opts in before capturing the solo funnel and rejects private event fields", async ({ page }) => {
+  // The /demo page and its two-device demo were removed. Port this to the rehearsal studio (first-run plan, section B).
+  test.fixme("opts in before capturing the solo funnel and rejects private event fields", async ({ page }) => {
     const browserRequests: string[] = [];
     page.on("request", request => { if (request.url().endsWith("/api/analytics")) browserRequests.push(request.url()); });
     await page.goto("/", { waitUntil: "networkidle" });
@@ -148,7 +149,8 @@ test.describe("manual PostHog delivery", () => {
     expect(browserRequests).toHaveLength(before);
   });
 
-  test("a retried guest submission and an independent display join the same room", async ({ browser, page }) => {
+  // The /demo page and its two-device demo were removed. Port this to the rehearsal studio (first-run plan, section B).
+  test.fixme("a retried guest submission and an independent display join the same room", async ({ browser, page }) => {
     test.setTimeout(90000);
     await page.goto("/", { waitUntil: "networkidle" });
     await page.getByRole("link",{name:"Demo",exact:true}).click();

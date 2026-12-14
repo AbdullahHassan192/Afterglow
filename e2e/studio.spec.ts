@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 test("phone draft survives refresh and saves the preview as a PNG", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/");
-  await page.getByRole("link", { name: /Create a wedding/ }).first().click();
+  await page.getByRole("link", { name: "Try the demo" }).first().click();
   await page.getByLabel("First partner").fill("Alex");
   await page.getByLabel("Second partner").fill("Sam");
   await page.getByLabel("Wedding date").fill("2027-01-30");
@@ -221,13 +221,13 @@ test("verify, retry an upload, preview the guest invitation, edit, reopen and si
   await page.getByText("Save changes").click();
   await expect(page.getByText("Wedding saved to your account.", { exact: true })).toBeVisible();
   expect(saved?.cover_path).toBeNull();
-  await page.getByRole("link", { name: /Create a wedding/ }).click();
+  await page.getByRole("link", { name: "Try the demo" }).first().click();
   await expect(page.getByLabel("First partner")).toHaveValue("");
   await page.getByLabel("First partner").fill("Private");
   await expect(page.getByRole("status")).toHaveText("Draft saved in this browser.");
   await page.getByRole("link", { name: "My weddings" }).click();
   await page.getByText("Sign out").click();
   await expect(page.getByLabel("Email address")).toBeVisible();
-  await page.getByRole("link", { name: /Create a wedding/ }).click();
+  await page.getByRole("link", { name: "Try the demo" }).first().click();
   await expect(page.getByLabel("First partner")).toHaveValue("");
 });

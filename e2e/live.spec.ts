@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test";
 
 test.skip(!process.env.TEST_LIVE || !process.env.TEST_URL, "Start the app with Supabase and set TEST_LIVE and TEST_URL.");
 
-test("a phone submission reaches the reader and projector only after approval", async ({ browser, page, request }) => {
+// The /demo page and its two-device demo were removed. Port this to the rehearsal studio (first-run plan, section B).
+test.fixme("a phone submission reaches the reader and projector only after approval", async ({ browser, page, request }) => {
   test.setTimeout(90000);
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const projector = await browser.newContext({ viewport: { width: 1536, height: 864 } });

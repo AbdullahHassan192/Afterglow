@@ -14,5 +14,9 @@ const config: NextConfig = {
     "/api/edition": printAssets,
     "/api/sample/preview": printAssets,
   },
+  async redirects() {
+    // The old demo page is replaced by the rehearsal, which is how people try Guestpaper now.
+    return [{ source: "/demo", destination: "/studio/new", permanent: false }];
+  },
 };
 export default config;

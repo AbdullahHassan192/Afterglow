@@ -35,7 +35,7 @@ export default function PricingOffer({paymentMode,testCheckout}:{paymentMode:"te
       </div>
       <div className="pricing-note">
         {testCheckout && <p>Stripe test checkout does not charge you.</p>}
-        <Link className="link" href="/demo">Try the demo without an account</Link>
+        <Link className="link" href="/studio/new">Try the demo without an account</Link>
       </div>
     </>
   );

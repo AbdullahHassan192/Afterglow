@@ -1,17 +1,17 @@
 import Image from "next/image";
+import Link from "next/link";
 import { imagePath } from "../editions";
 import { sampleEdition, sampleNames, samplePublication } from "../guest/shared";
-import { SampleActions } from "../sample-actions";
-import { SitePage } from "../site-chrome";
+import { demoHref, SitePage } from "../site-chrome";
 
-export const metadata = { title: "Sample editions | Guestpaper", description: "Read three sample wedding newspapers and edit your own A4 proof." };
+export const metadata = { title: "Examples | Guestpaper", description: "Read three sample wedding newspapers made from guests' photos and notes." };
 
 export default function SampleEditions() {
   return (
     <SitePage active="/examples">
       <header className="site-intro">
-        <h1>Sample editions</h1>
-        <p>Browse three weddings, read their stories, or make one of these newspapers your own.</p>
+        <h1>Examples</h1>
+        <p>Read three wedding newspapers made from guests' photos and notes. <Link className="link" href={demoHref}>Try the demo</Link> to make one with your own names.</p>
       </header>
       <div className="sample-editions">
         {sampleNames.map((sample) => {
@@ -29,7 +29,9 @@ export default function SampleEditions() {
                 <h2>{couple}</h2>
                 <p>{city}</p>
               </div>
-              <SampleActions sample={sample} read />
+              <div className="site-actions">
+                <Link className="link" href={`/examples/${sample}`}>Read online</Link>
+              </div>
             </article>
           );
         })}

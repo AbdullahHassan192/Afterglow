@@ -35,7 +35,7 @@ const context = {
 
 const browserEvents = {
   home_viewed: {},
-  home_cta_clicked: { cta: choice("solo_demo", "qr_demo", "create_wedding", "sign_in", "price"), placement },
+  home_cta_clicked: { cta: choice("try_demo", "examples", "solo_demo", "qr_demo", "create_wedding", "sign_in", "price"), placement },
   sample_issue_opened: { sample_id: sample, placement },
   sample_pdf_opened: { sample_id: sample, placement },
   solo_demo_started: { sample_id: sample },
