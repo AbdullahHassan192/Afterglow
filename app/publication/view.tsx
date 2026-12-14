@@ -40,7 +40,7 @@ export function LiveEdition({
 }) {
   const { edition, reconnecting } = useEdition(token, initial, samples);
   useAnalyticsView("reader_viewed", { ...initial.analytics, actor_role: "reader", surface: "reader",
-    mode: analyticsMode(initial.mode === "Demo wedding", initial.mode === "Wedding Edition"),
+    mode: analyticsMode(initial.mode === "Demo wedding", initial.mode === "Live"),
     approved_count: edition?.stories.length, ui_language: edition?.language }, !screen && !!edition && (initial.analytics?.room_id ?? "reader"));
   if (!edition) return <PaperNotice screen={screen} />;
   const stories = edition.opening ? [...edition.stories, edition.opening] : edition.stories;
@@ -59,7 +59,7 @@ function Masthead({ edition, reconnecting }: { edition: PublishedEdition; reconn
       <div className="edition-topline">
         <span>{edition.names}</span>
         <span className="edition-live" role="status">
-          {reconnecting ? "Reconnecting…" : edition.mode === "Demo wedding" ? "Sample wedding" : edition.mode}
+          {reconnecting ? "Reconnecting…" : edition.mode === "Demo wedding" ? "Example" : edition.mode}
         </span>
       </div>
       <h1 style={edition.masthead.length > 30 ? { fontSize: "min(4.15vw,7vh)" } : undefined}>
@@ -168,7 +168,7 @@ function FirstEdition({ edition }: { edition: PublishedEdition }) {
   return (
     <section className="edition-empty">
       <h2>Celebrating {edition.names}</h2>
-      <p>Guest stories will appear here as the editors publish them.</p>
+      <p>Guest photos will appear here as the couple approves them.</p>
     </section>
   );
 }
@@ -190,7 +190,7 @@ export function Reader({
     [s.headline, s.caption, s.byline].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
   );
   const [lead, ...support] = matches;
-  const invite = example ? <a className="link" href={"/api/sample/"+example}>Open sample PDF</a> :
+  const invite = example ? <Link className="link" href="/studio/new">Try the demo</Link> :
     edition.availability === "open" ? (
       <Link className="link" href={withGuestSource(joinPath(edition.joinToken), "reader_cta")}>
         {labels.invite}
@@ -354,7 +354,7 @@ function VenueScreen({
   const [iframe, setIframe] = useState<boolean>();
   const measurementAllowed = useAnalyticsAllowed();
   const screenAnalytics = { ...analytics, actor_role: "display", surface: "screen", screen_session_id: screenSession,
-    mode: analyticsMode(edition.mode === "Demo wedding", edition.mode === "Wedding Edition"), iframe_preview: iframe, layout: edition.screen_layout } as const;
+    mode: analyticsMode(edition.mode === "Demo wedding", edition.mode === "Live"), iframe_preview: iframe, layout: edition.screen_layout } as const;
   useEffect(() => { setIframe(window.parent !== window); }, []);
   useAnalyticsView("screen_ready", { ...screenAnalytics, approved_count: edition.stories.length, has_opening_story: !!edition.opening }, iframe !== undefined && screenSession);
   const observeLoadedStories = useEffectEvent(() => {
@@ -432,7 +432,7 @@ function VenueScreen({
             </p>
           </div>
         ) : !lead ? (
-          gallery ? <div className="edition-empty"><h2>{open ? "Share a photo" : "Wedding photo wall"}</h2><p>Approved photos will appear here.</p></div> : <FirstEdition edition={edition} />
+          gallery ? <div className="edition-empty"><h2>{open ? "Share a photo" : "Wedding photos"}</h2><p>Approved photos will appear here.</p></div> : <FirstEdition edition={edition} />
         ) : (
           <Gallery appearance={custom?appearance:undefined} layout={edition.screen_layout} stories={single?[current]:Array.from({length:groupSize},(_,i)=>stories[(index+i)%stories.length])}/>
         )}

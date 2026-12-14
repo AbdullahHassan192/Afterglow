@@ -178,7 +178,7 @@ function Papers({ email, owner }: { email?: string; owner: string }) {
           </article>
         );
       })}
-      {papers?.length === 0 && <p>Create a wedding to collect photos, review stories and print your newspaper.</p>}
+      {papers?.length === 0 && <p>Try the demo to start a rehearsal. Weddings you keep by going live appear here.</p>}
     </section>
   );
 }

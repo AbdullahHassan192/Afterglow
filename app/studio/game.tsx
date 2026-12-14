@@ -85,7 +85,7 @@ export function HostGame({
       >
         Add question
       </button>
-      <button className="btn red" disabled={busy} onClick={save}>
+      <button className="btn" disabled={busy} onClick={save}>
         Save game
       </button>
       <p role="status">{status}</p>

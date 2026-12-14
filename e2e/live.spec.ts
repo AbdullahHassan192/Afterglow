@@ -20,7 +20,7 @@ test.fixme("a phone submission reaches the reader and projector only after appro
     screen.on("websocket", socket => socket.on("framereceived", frame => {
       if (String(frame.payload).includes("changed")) broadcasts.push(String(frame.payload));
     }));
-    await screen.goto(new URL((await page.getByRole("link", { name: "Open venue screen" }).getAttribute("href"))!, page.url()).href);
+    await screen.goto(new URL((await page.getByRole("link", { name: "Open projector" }).getAttribute("href"))!, page.url()).href);
     await expect(screen.getByRole("heading", { name: "Meher & Ali tie the knot" })).toBeVisible();
     await expect(screen.locator(".venue-gallery .projection")).toBeVisible();
     const qr = screen.getByAltText("Guest join QR code");
@@ -38,7 +38,7 @@ test.fixme("a phone submission reaches the reader and projector only after appro
     await guest.getByRole("link", { name: "Read the newspaper" }).click();
     await expect(guest.getByRole("heading", { name: "Meher & Ali tie the knot" })).toBeVisible();
 
-    const inbox = page.getByRole("region", { name: "Review submissions" });
+    const inbox = page.getByRole("region", { name: "Review photos & notes" });
     const review = inbox.getByRole("button", { name: "View story The best man joins the dance" });
     await expect(review).toBeVisible({ timeout: 10000 });
     const readerToken = new URL(guest.url()).pathname.split("/").at(-1);

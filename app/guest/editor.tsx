@@ -299,14 +299,14 @@ export default function GuestEditor({
         if (response.status < 500) change({ uncertain: false, submittedHeadline: undefined });
         if (response.status === 409) setAvailability(result.error?.includes("paused") ? "paused" : "full");
         if (response.status === 404) setAvailability("expired");
-        setError(result.error || "Couldn't send your story. Try again.");
+        setError(result.error || "Couldn't send your photo or note. Try again.");
         return;
       }
       await store({ ...draft, photo: undefined, sourcePhoto: undefined, sent: true, uncertain: false, submittedHeadline: headline });
       focusTop();
     } catch {
       track("guest_submit_failed", { ...eventContext, attempt_number: attemptNumber, failure_origin: "transport", outcome_known: false, error_code: navigator.onLine ? "network" : "offline" });
-      setError("We couldn't confirm delivery. Retry this same story when you're back online.");
+      setError("We couldn't confirm delivery. Send it again when you're back online.");
     } finally {
       setBusy(undefined);
     }
@@ -335,7 +335,7 @@ export default function GuestEditor({
       : availability === "full"
         ? labels.full
         : availability === "expired"
-          ? "This invitation has expired."
+          ? "This guest link has expired."
           : "";
   const picker = (label: string, capture?: "environment") => (
     <label className={"btn guest-picker" + (capture ? " camera-picker" : "")}>
@@ -365,20 +365,22 @@ export default function GuestEditor({
     <div ref={top} lang={language} dir={language==="ur"?"rtl":"ltr"} className={"guest-shell guest-theme guest-theme-"+appearance.theme} style={{"--guest-accent":appearance.accent} as React.CSSProperties}>
       <header className="guest-top">
         <Brand />
-        <span>{sample ? "Sample wedding" : wedding.live ? "Wedding Edition" : "Rehearsal"}</span>
+        <div className="guest-top-end">
+          <span>{sample ? "Example" : wedding.live ? "Live" : "Rehearsal"}</span>
+          <label className="guest-language"><span className="sr-only">Guest language</span><Select value={language} onChange={e=>{
+            const next = e.target.value as Language;
+            track("guest_language_changed", { ...eventContext, previous_language: language, ui_language: next });
+            setLanguage(next);
+          }}>
+            {Object.entries(languageLabels).map(([key,name])=><option key={key} value={key}>{name}</option>)}
+          </Select></label>
+        </div>
       </header>
       <section className="guest-heading">
         <h1>{wedding.publication}</h1><strong>{wedding.names}</strong>
         {appearance.showDate&&<p>{wedding.date}</p>}
       </section>
       {appearance.showCover&&wedding.hasCover&&<img className="guest-banner" alt="" src={"/api/paper/"+reader+"/photo/opening"}/>}
-      <label className="guest-language"><span className="sr-only">Guest language</span><Select value={language} onChange={e=>{
-        const next = e.target.value as Language;
-        track("guest_language_changed", { ...eventContext, previous_language: language, ui_language: next });
-        setLanguage(next);
-      }}>
-        {Object.entries(languageLabels).map(([key,name])=><option key={key} value={key}>{name}</option>)}
-      </Select></label>
       {closed && !draft?.sent && (
         <p className="closed-note" role="status">
           {availability==="full" && notesOpen ? "This rehearsal has reached its photo limit. You can still leave a note." : closed}
@@ -541,7 +543,7 @@ export default function GuestEditor({
                 {(!closed || draft.uncertain) && (
                   <>
                     {draft.uncertain&&<p className="guest-status">Retry to confirm delivery. This will send only one copy.</p>}
-                    <button className="btn red" disabled={!image || !!busy} onClick={() => {
+                    <button className="btn" disabled={!image || !!busy} onClick={() => {
                       if (!draft.uncertain) {
                         track("guest_writing_completed", { ...eventContext, has_byline: !!draft.byline.trim(), headline_source: draft.headline.trim() || draft.caption.trim() ? "edited" : "default" }, { once: attempt ?? "writing" });
                       }

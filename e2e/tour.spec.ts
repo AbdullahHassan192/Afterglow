@@ -161,7 +161,7 @@ test("the checklist walks a new couple through every studio section", async ({ p
   // The projector step needs the venue screen opened and a new layout.
   await expect(page.getByRole("dialog", { name: "See it on the projector" })).toBeVisible();
   const screen = page.waitForEvent("popup");
-  await page.getByRole("link", { name: "Open venue screen" }).click();
+  await page.getByRole("link", { name: "Open projector" }).click();
   await (await screen).close();
   await expect(checklist.getByText("7 of 9 done")).toBeVisible();
   // Slide duration is an everyday control; photos per slide and the custom layout wait under More.
@@ -212,7 +212,7 @@ test("the studio follows the wedding day, and old links still open the right pla
   await page.getByRole("button", { name: "I’ll explore" }).click();
   const nav = page.getByRole("navigation", { name: "Studio" });
   await expect(nav.getByRole("button", { name: "During the reception" })).toHaveAttribute("aria-current", "true");
-  await expect(page.getByRole("heading", { name: "Review submissions" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Review photos & notes" })).toBeVisible();
 
   await nav.getByRole("button", { name: "Before the wedding" }).click();
   await expect(page).toHaveURL(/#details$/);

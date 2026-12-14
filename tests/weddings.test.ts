@@ -613,3 +613,37 @@ test("a rehearsal editor can change the names, date, title and venue, and step t
   expect(await screen()).toEqual({ screen_step: before + 1, rotation_paused: true });
   await expect(edit(null, 3)).rejects.toThrow(/Invalid step/);
 });
+
+test("the newspaper layout saves with the rehearsal key, then only for the owner after going live", async () => {
+  const wedding = crypto.randomUUID(), editor = crypto.randomUUID();
+  const details = {partner_one:"Emma",partner_two:"James",wedding_date:"2027-06-14",publication:null,
+    venue:"",opening_story:"",editor_note:"",crop:50};
+  const layout = JSON.stringify({ title: "The Emma & James Times", pages: [{ layout: "Lead story", section: "Front page", items: [] }] });
+  await pg.exec("set role service_role");
+  await pg.query("select start_open_rehearsal($1,$2,$3,null)", [wedding, editor, JSON.stringify(details)]);
+  const saveWithKey = async (key: string) =>
+    (await pg.query<{ saved: boolean }>("select save_open_rehearsal_layout($1,$2) as saved", [key, layout])).rows[0].saved;
+  expect(await saveWithKey(crypto.randomUUID())).toBe(false);
+  expect(await saveWithKey(editor)).toBe(true);
+  expect(await saveWithKey(editor)).toBe(true);
+  expect((await pg.query("select count(*)::int as n from newspaper_layouts where wedding_id=$1", [wedding])).rows).toEqual([{ n: 1 }]);
+  await expect(pg.query("select save_open_rehearsal_layout($1,$2)", [editor, "[]"])).rejects.toThrow(/check constraint/);
+  await pg.query("select claim_open_rehearsal($1,$2,$3)", [wedding, editor, alice]);
+  expect(await saveWithKey(editor)).toBe(false);
+
+  const saveAs = async (user: string) => {
+    await asUser(user);
+    return (await pg.query<{ saved: boolean }>("select save_newspaper_layout($1,$2) as saved", [wedding, layout])).rows[0].saved;
+  };
+  expect(await saveAs(bob)).toBe(false);
+  expect((await pg.query("select layout from newspaper_layouts where wedding_id=$1", [wedding])).rows).toEqual([]);
+  expect(await saveAs(alice)).toBe(true);
+  const { rows: [{ revision }] } = await pg.query<{ revision: number }>("select revision from weddings where id=$1", [wedding]);
+  expect(await saveAs(alice)).toBe(true);
+  // Saving a layout leaves the wedding's editing revision alone.
+  expect((await pg.query("select revision from weddings where id=$1", [wedding])).rows).toEqual([{ revision }]);
+  expect((await pg.query<{ layout: { title: string } }>("select layout from newspaper_layouts where wedding_id=$1", [wedding])).rows[0].layout.title)
+    .toBe("The Emma & James Times");
+  await expect(pg.exec("insert into newspaper_layouts values ('" + wedding + "', '{}')")).rejects.toThrow(/permission denied/);
+  await pg.exec("reset role");
+});

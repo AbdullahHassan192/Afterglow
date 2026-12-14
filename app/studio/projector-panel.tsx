@@ -71,7 +71,13 @@ export function ProjectorPanel({
                 <option value="intermission">Intermission</option>
               </Select>
             </label>
-            <ProjectorSettings key={room.id} title={title} value={room.projector_style} save={saveStyle} />
+            <ProjectorSettings
+              key={room.id}
+              title={title}
+              value={room.projector_style}
+              save={saveStyle}
+              stories={inbox.stories.filter((story) => story.status === "approved" && story.photo)}
+            />
             {more}
           </>
         }

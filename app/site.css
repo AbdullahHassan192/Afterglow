@@ -78,14 +78,6 @@
 .site-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
 .site-actions > a.link { min-height: 44px; display: inline-flex; align-items: center; }
 .site-actions .btn { font-size: 15px; }
-.btn.live-primary {
-  min-height: 46px;
-  padding: 10px 17px;
-  border-radius: 5px;
-  background: var(--reception);
-  font-size: 16px;
-}
-.btn.live-primary:hover { background: #503b56; }
 
 .sample-editions {
   display: grid;

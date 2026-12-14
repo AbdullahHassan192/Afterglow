@@ -88,7 +88,7 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     await expect(guest.getByText("Thanks for leaving us a note.")).toBeVisible();
 
     await nav.getByRole("button", { name: "During the reception" }).click();
-    const screenUrl = await page.getByRole("link", { name: "Open venue screen" }).getAttribute("href");
+    const screenUrl = await page.getByRole("link", { name: "Open projector" }).getAttribute("href");
     await page.getByText("More projector options").click();
     await page.getByLabel("Use custom layout").check();
     await page.getByLabel("Columns", { exact: true }).fill("3");

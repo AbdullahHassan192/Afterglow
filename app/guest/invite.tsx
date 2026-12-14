@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { TableCard } from "./table-card";
-import { track, useAnalyticsView } from "../analytics/browser";
+import { track } from "../analytics/browser";
 import { withGuestSource, type AnalyticsContext } from "../analytics/events";
 import { joinPath } from "./shared";
 import { tourSignal } from "../studio/tour/steps";
@@ -23,23 +23,18 @@ export function InviteCard({
   alias?: string;
   weddingId?: string;
   analytics?: AnalyticsContext;
-  mode: "Demo" | "Rehearsal" | "Wedding Edition";
+  mode: "Rehearsal" | "Live";
 }) {
   const [url, setUrl] = useState("");
   const [qr, setQr] = useState("");
   const [status, setStatus] = useState("");
   const [qrError, setQrError] = useState("");
-  useAnalyticsView(
-    "qr_demo_invite_ready",
-    analytics ?? {},
-    mode === "Demo" && !!qr && (analytics?.room_id ?? false),
-  );
 
   useEffect(() => {
     let active = true;
     const path = alias ? "/w/" + alias : joinPath(token);
-    const link = new URL(withGuestSource(path, mode === "Demo" ? "demo" : "copied_link"), location.origin);
-    const qrLink = new URL(withGuestSource(path, mode === "Demo" ? "demo" : "table_card"), location.origin);
+    const link = new URL(withGuestSource(path, "copied_link"), location.origin);
+    const qrLink = new URL(withGuestSource(path, "table_card"), location.origin);
     setUrl(link.href);
     setQr("");
     setQrError("");

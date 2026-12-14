@@ -3,11 +3,6 @@
   margin: 5vh auto;
   container-type: inline-size;
 }
-.order-brand {
-  display: flex;
-  width: fit-content;
-  margin: 0 auto 25px;
-}
 .order-sheet {
   background: var(--paper);
   padding: 7cqw;

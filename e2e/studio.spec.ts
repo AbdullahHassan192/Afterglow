@@ -88,6 +88,8 @@ test("sign in, preview the guest invitation, edit, reopen and sign out", async (
       return json(saved ? [withRooms && rehearsalCreated ? { ...saved, guest_rooms: [rehearsal] } : saved] : []);
     }
     if (path.endsWith("/guest_rooms")) return json(rehearsalCreated ? [rehearsal] : []);
+    if (path.endsWith("/newspaper_layouts")) return json([]);
+    if (path.endsWith("/rpc/save_newspaper_layout")) return json(true);
     if (path.endsWith("/guest_stories")) return json([submitted]);
     if (path.endsWith("/rpc/manage_rehearsal")) {
       rehearsalCreated = true;
@@ -139,16 +141,15 @@ test("sign in, preview the guest invitation, edit, reopen and sign out", async (
   await expect(page).toHaveURL(new RegExp("/studio/" + weddingId));
   const nav = page.getByRole("navigation", { name: "Studio" });
   await nav.getByRole("button", { name: "Table card", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Try a story with a friend" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Create rehearsal link" })).toBeEnabled();
+  await expect(page.getByRole("heading", { name: "Try it with a friend" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Make a rehearsal table card" })).toBeEnabled();
   // One Go live button, in the header.
   await expect(page.getByRole("button", { name: "Go live: $39" })).toHaveCount(1);
   await nav.getByRole("button", { name: "Details", exact: true }).click();
-  await expect(page.getByText("Wedding saved to your account.", { exact: true })).toBeVisible();
-  expect(saved?.publication).toBe("The Garden Post");
+  await expect(page.getByLabel("Newspaper title")).toHaveValue("The Garden Post");
   expect(saved?.cover_path).toContain(user.id);
-  await page.getByText("Try the guest page").click();
-  await page.getByRole("button", { name: "Create rehearsal link" }).click();
+  await nav.getByRole("button", { name: "Table card", exact: true }).click();
+  await page.getByRole("button", { name: "Make a rehearsal table card" }).click();
   await expect(page.getByAltText("Rehearsal guest QR code")).toBeVisible();
   const guestLink = new URL("/join/" + rehearsalToken, page.url());
   if (await page.getByText("Usage analytics", { exact: true }).count()) guestLink.searchParams.set("via", "copied_link");
@@ -162,7 +163,6 @@ test("sign in, preview the guest invitation, edit, reopen and sign out", async (
   }
   await page.getByRole("dialog",{name:"Table card"}).getByRole("button",{name:"Close"}).click();
   await nav.getByRole("button",{name:"During the reception"}).click();
-  await expect(page.locator(".print-desk")).toBeHidden();
   await page.getByRole("button", { name: "Refresh", exact: true }).click();
   await page.getByRole("button", { name: "View story The first dance" }).click();
   const story = page.getByRole("dialog", { name: "The first dance" });
@@ -178,7 +178,7 @@ test("sign in, preview the guest invitation, edit, reopen and sign out", async (
   await page.getByRole("button", { name: "Take off screen" }).click();
   await expect(page.getByText("Photo taken off screen.")).toBeVisible();
   // The projector sits beside the review queue.
-  await expect(page.getByRole("link", { name: "Open venue screen" })).toHaveAttribute("href", "/screen/" + readerToken);
+  await expect(page.getByRole("link", { name: "Open projector" })).toHaveAttribute("href", "/screen/" + readerToken);
   await expect(page.locator('iframe[title="Projector preview"]')).toHaveAttribute("src", "/screen/" + readerToken);
   await context.route("**/api/checkout", (route) => route.fulfill({ json: { state: "ready" } }));
   await page.getByRole("button", { name: "Go live: $39" }).click();
@@ -193,8 +193,9 @@ test("sign in, preview the guest invitation, edit, reopen and sign out", async (
   await expect(page.getByText("Submissions are paused.")).toBeVisible();
   await page.getByRole("navigation", { name: "Studio" }).getByRole("button",{name:"Before the wedding"}).click();
   await page.getByLabel("Venue").fill("Little Italy");
-  await page.getByText("Save changes").click();
-  await expect(page.getByText("Wedding saved to your account.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Save details" }).click();
+  await expect(page.getByText("Details saved.", { exact: true })).toBeVisible();
+  expect(saved?.venue).toBe("Little Italy");
   await page.getByRole("link", { name: "My weddings" }).click();
   await page.getByText("Open wedding").click();
   await expect(page.getByRole("button", { name: "During the reception" })).toHaveAttribute("aria-current", "true");

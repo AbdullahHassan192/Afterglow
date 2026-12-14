@@ -1,39 +1,17 @@
-dialog.workshop {
-  width: min(1320px, 96vw);
-  height: min(94dvh, 1060px);
-  max-width: none;
-  overflow: auto;
-  border: 1px solid var(--line);
-  font-size: 15px;
-}
-.workshop-bar,
-.upload-strip,
-.tool-line,
-.workshop-bar nav {
+
+
+.tool-line{
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
 }
-.workshop-bar,
-.upload-strip {
-  padding: 14px 2.4%;
-  border-bottom: 1px solid var(--line);
-}
-.workshop-bar {
-  justify-content: space-between;
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  background: var(--paper);
-  border-bottom: 4px double;
-}
-.workshop-bar strong,
+
 .press-tools h3 {
   font: 600 26px/1.1 var(--serif);
   letter-spacing: -0.03em;
 }
-.workshop-bar button,
+
 .tool-line button {
   padding: 8px 12px;
   min-height: 40px;
@@ -41,7 +19,7 @@ dialog.workshop {
   font-size: 14px;
   font-weight: 580;
 }
-.workshop-bar button:hover,
+
 .tool-line button:hover {
   border-color: var(--red);
   color: var(--red);
@@ -50,10 +28,7 @@ dialog.workshop {
   background: var(--ink);
   color: white;
 }
-.upload-strip {
-  gap: 16px;
-  font-size: 14px;
-}
+
 .workshop .btn {
   font-size: 15px;
   cursor: pointer;
@@ -144,8 +119,7 @@ dialog.workshop {
   outline: 2px solid var(--red);
   outline-offset: 1px;
 }
-.desk-preview,
-.demo-screen {
+.desk-preview{
   position: sticky;
   top: 78px;
   display: grid;
@@ -163,12 +137,7 @@ dialog.workshop {
 .desk-preview button:not(.sheet button) {
   background: var(--paper);
 }
-.demo-screen {
-  height: auto;
-  aspect-ratio: 16/10;
-  top: 18%;
-  padding: 3%;
-}
+
 .sheet-holder {
   container-type: inline-size;
   width: min(100%, calc((90dvh - 175px) * 0.707));
@@ -206,6 +175,33 @@ dialog.workshop {
 }
 .sheet footer {
   border-bottom: 0;
+}
+/* A rehearsal newspaper carries a watermark across every page, on screen and in print. */
+.sheet.watermarked {
+  position: relative;
+}
+.sheet.watermarked::after {
+  content: "Rehearsal";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  rotate: -32deg;
+  font: 600 17cqw/1 "Instrument Sans Variable", Arial, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #85101a;
+  opacity: 0.09;
+  pointer-events: none;
+}
+.layout-saved {
+  color: var(--muted, #6b655c);
+  margin-inline-start: auto;
+}
+.print-tip {
+  display: block;
+  color: var(--muted, #6b655c);
+  margin-block: 6px;
 }
 .story-grid {
   display: grid;
@@ -334,33 +330,13 @@ dialog.workshop {
   width: 210mm;
 }
 @media (max-width: 790px) {
-  dialog.workshop {
-    width: 100%;
-    height: 100dvh;
-    max-height: 100dvh;
-  }
-  .workshop-bar strong {
-    font-size: 21px;
-  }
-  .workshop-bar nav {
-    order: 3;
-    width: 100%;
-  }
-  .workshop-bar nav button {
-    flex: 1;
-    padding: 5px;
-  }
-  .workshop-bar {
-    padding: 6px 12px;
-  }
-  .upload-strip {
-    padding: 10px 12px;
-    gap: 8px;
-    font-size: 12px;
-  }
-  .upload-strip span {
-    flex: 1;
-  }
+  
+  
+  
+  
+  
+  
+  
   .compose {
     display: flex;
     flex-direction: column;
@@ -369,8 +345,7 @@ dialog.workshop {
     width: 100%;
     padding: 18px;
   }
-  .desk-preview,
-  .demo-screen {
+  .desk-preview{
     order: -1;
     position: static;
     padding: 12px;
@@ -412,19 +387,13 @@ dialog.workshop {
     size: A4;
     margin: 0;
   }
-  .workshop[open] {
-    page: weddingIssue;
-  }
-  body:has(.workshop[open]) > *:not(.workshop),
-  .workshop-bar,
-  .upload-strip,
+  
+  
   .press-tools,
   .desk-preview {
     display: none !important;
   }
-  body:has(.workshop[open]),
-  html:has(.workshop[open]),
-  dialog.workshop[open],
+  
   .workshop .compose,
   .print-run {
     display: block !important;
@@ -440,10 +409,7 @@ dialog.workshop {
     overflow: visible;
     print-color-adjust: exact;
   }
-  .workshop::backdrop {
-    background: none;
-    backdrop-filter: none;
-  }
+  
   .print-run .sheet-holder {
     break-after: page;
     box-shadow: none;
@@ -490,9 +456,7 @@ dialog.workshop {
   min-height: 7cqw;
 }
 @media (max-width: 400px) {
-  .workshop-bar nav button {
-    font-size: 13px;
-  }
+  
   .tool-line.design-tools label:first-child {
     flex-basis: 100%;
   }
@@ -506,12 +470,6 @@ dialog.workshop {
 .fine-type[open] {
   border-block: 1px solid var(--line);
   padding-bottom: 12px;
-}
-.demo-screen:fullscreen {
-  padding: 0;
-  width: 100vw;
-  height: 100dvh;
-  background: #131410;
 }
 
 .original-cover{gap:3cqw;text-align:center;background:#fffef6}

@@ -19,8 +19,8 @@ type Story = Inbox["stories"][number];
 const filters = ["Pending", "Published", "Archived"] as const;
 const statuses = { pending: "Pending", approved: "Published", declined: "Declined", removed: "Removed" };
 const messages = {
-  pin: "Lead story pinned.",
-  unpin: "Newest story leads again.",
+  pin: "Lead photo pinned.",
+  unpin: "Newest photo leads again.",
   restore: "Story returned to pending.",
   save: "Changes saved.",
   approve: "Photo is on screen.",
@@ -56,9 +56,9 @@ export function StoryInbox({
     Archived: stories.filter((story) => story.status === "declined" || story.status === "removed"),
   };
   const empty = {
-    Pending: "New submissions will appear here.",
-    Published: "Approved stories will appear here.",
-    Archived: "Declined and removed stories will appear here.",
+    Pending: "New photos and notes will appear here.",
+    Published: "Approved photos and notes will appear here.",
+    Archived: "Declined and removed photos and notes will appear here.",
   };
 
   // Sample content never uses up the rehearsal's limits.
@@ -67,10 +67,10 @@ export function StoryInbox({
   const queue = groups.Pending;
   const next = queue[(queue.findIndex((s) => s.id === selected?.id) + 1) % queue.length];
   return (
-    <section className="invite-stories" aria-label="Review submissions">
+    <section className="invite-stories" aria-label="Review photos & notes">
       <div className="invite-stories-title">
         <h3 tabIndex={-1} ref={heading}>
-          Review submissions
+          Review photos &amp; notes
         </h3>
         <button type="button" className="link" onClick={() => void refresh()}>
           Refresh
@@ -83,11 +83,11 @@ export function StoryInbox({
           : Math.max(0, capacity-real.length)+" of "+capacity+" submissions left."}
       </p>
       {queue.length > 0 && filter === "Pending" && (
-        <button className="btn red queue-start" onClick={() => setSelected(queue[0])}>
+        <button className="btn queue-start" onClick={() => setSelected(queue[0])}>
           {queue.length === 1 ? (queue[0].isMessage ? "Review message" : "Review photo") : `Review ${queue.length} submissions`}
         </button>
       )}
-      <div className="inbox-filters" role="group" aria-label="Filter stories">
+      <div className="inbox-filters" role="group" aria-label="Filter photos and notes">
         {filters.map((item) => (
           <button type="button" key={item} aria-pressed={filter === item} onClick={() => setFilter(item)}>
             {item} <span>{groups[item].length}</span>
@@ -128,7 +128,7 @@ export function StoryInbox({
                 )}
                 <span className="invite-story-copy">
                   <strong>
-                    {story.featured ? "Lead story · " : ""}
+                    {story.featured ? "Lead photo · " : ""}
                     {story.headline}
                     {story.sample && <span className="sample-tag">Sample</span>}
                   </strong>
@@ -216,7 +216,7 @@ function StoryReview({
     try {
       await moderate({ ...copy, id: story.id, revision: story.revision, action });
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Couldn't update this story. Try again.");
+      setError(error instanceof Error ? error.message : "Couldn't update this photo or note. Try again.");
     } finally {
       setBusy(false);
     }
@@ -238,7 +238,7 @@ function StoryReview({
       <button
         type="button"
         className="close"
-        aria-label="Close story"
+        aria-label="Close"
         disabled={busy}
         onClick={() => dialog.current?.close()}
       >
@@ -254,7 +254,7 @@ function StoryReview({
       </h3>
       <div className="review-content">
         {story.isMessage ? null : !photo || failed ? (
-          <p role="alert">Photo unavailable. Close this story and refresh the inbox.</p>
+          <p role="alert">Photo unavailable. Close it and refresh.</p>
         ) : (
           <img
             src={photo}
@@ -276,13 +276,13 @@ function StoryReview({
             <fieldset disabled={busy}>
               {error && <p role="alert">{error}</p>}
               {story.status === "pending" && (
-                <small>{story.isMessage ? "Approval adds this message to the printed newspaper." : "Approval puts this photo on the venue screen and includes it in the newspaper."}</small>
+                <small>{story.isMessage ? "Approval adds this message to the printed newspaper." : "Approval puts this photo on the projector and in the newspaper."}</small>
               )}
               <div className="review-actions">
                 {story.status === "pending" && (
                   <button
                     type="button"
-                    className="btn red"
+                    className="btn"
                     disabled={!valid || (!story.isMessage && (!photoReady || failed))}
                     onClick={() => void apply("approve")}
                   >
@@ -358,7 +358,7 @@ function StoryReview({
             {story.caption && <p>{story.caption}</p>}
             {story.byline && <small>By {story.byline}</small>}
             <div className="review-actions">
-              <button disabled={busy} className="btn" onClick={() => apply("restore")}>
+              <button disabled={busy} className="btn secondary" onClick={() => apply("restore")}>
                 Return to pending
               </button>
               {erase && (
@@ -366,13 +366,13 @@ function StoryReview({
                   disabled={busy}
                   className="link"
                   onClick={async () => {
-                    if (!confirm(story.isMessage ? "Permanently delete this message?" : "Permanently delete this story and photo? This cannot be undone.")) return;
+                    if (!confirm(story.isMessage ? "Permanently delete this message?" : "Permanently delete this photo or note? This cannot be undone.")) return;
                     setBusy(true);
                     try {
                       await erase(story.id);
                       close();
                     } catch {
-                      setError("Couldn't delete this story. Refresh and try again.");
+                      setError("Couldn't delete this photo or note. Refresh and try again.");
                       setBusy(false);
                     }
                   }}
@@ -418,7 +418,7 @@ export function ScreenControls({
       await update(settings);
       if ("p_layout" in settings) tourSignal("layout-changed");
     } catch {
-      setError("Couldn't update the venue screen. Try again.");
+      setError("Couldn't update the projector. Try again.");
     } finally {
       setPending(undefined);
     }
@@ -426,10 +426,10 @@ export function ScreenControls({
 
   return (
     <section className="screen-controls" aria-label="Screen" data-tour="projector">
-      <h3>{more !== undefined ? "Layout" : "Venue display"}</h3>
+      <h3>{more !== undefined ? "Layout" : "Projector"}</h3>
       {inbox.screen.projector_style?.custom&&<p>The custom layout is active. Turn it off below to use a preset.</p>}
       <fieldset disabled={!!pending}>
-        <legend className="sr-only">Venue screen layout</legend>
+        <legend className="sr-only">Projector layout</legend>
         <label className="approval-mode"><input type="checkbox" checked={!!inbox.screen.auto_approve} onChange={e=>void change({p_auto:e.target.checked})}/> Show new photos without review</label>
         <p>{inbox.screen.auto_approve?"New photos go straight to the projector and online newspaper. Notes still need review.":"You or your moderator approve each photo before it appears."}</p>
         {!inbox.screen.projector_style?.custom&&Object.entries(screenLayouts).map(([value, label]) => (
@@ -460,7 +460,7 @@ export function ScreenControls({
           rel="noreferrer"
           onClick={() => tourSignal("screen-opened")}
         >
-          Open venue screen
+          Open projector
         </a>
         <a className="link" href={readerPath(inbox.readerToken)} target="_blank" rel="noreferrer">
           Read the newspaper

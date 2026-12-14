@@ -115,15 +115,18 @@ export async function GET(request: Request) {
     const editor = credential(request);
     const room = await editorRoom(db, editor);
     if (!room.wedding_id || room.sample) throw new GuestError("This rehearsal has expired.", 404);
-    const [inbox, { data: wedding, error }] = await Promise.all([
+    const [inbox, { data: wedding, error }, saved] = await Promise.all([
       demoInbox(editor, db, room),
       db.from("weddings").select(columns).eq("id", room.wedding_id).single<Wedding>(),
+      db.from("newspaper_layouts").select("layout").eq("wedding_id", room.wedding_id).maybeSingle<{ layout: object }>(),
     ]);
     if (error) throw error;
     const { id, join_token, reader_token, expires_at, open, guest_style, projector_style, screen_interval, screen_scene, questions, tallies,
       sample_tallies, show_samples, capacity } = room;
     const desk: RehearsalDeskData = {
       wedding,
+      // Without a saved layout the editor starts from an automatic one.
+      layout: saved.error ? null : (saved.data?.layout ?? null),
       inbox,
       room: { id, join_token, reader_token, expires_at, open, guest_style, projector_style, screen_interval, screen_scene, questions, tallies,
         sample_tallies, show_samples, capacity },
@@ -154,6 +157,13 @@ export async function PATCH(request: Request) {
       // The weddings table rejects blank names, long fields and dates out of range.
       if (error && ["23514", "22007", "22008", "23502"].includes(error.code))
         throw new GuestError("Enter both names and a valid wedding date.", 400);
+      if (error) throw error;
+      if (!data) throw new GuestError("This rehearsal has expired.", 404);
+    } else if (action === "layout") {
+      const layout = input.layout;
+      if (!layout || typeof layout !== "object" || Array.isArray(layout) || JSON.stringify(layout).length > 200_000)
+        throw new GuestError("This newspaper is too large to save.", 400);
+      const { data, error } = await db.rpc("save_open_rehearsal_layout", { p_editor: editor, p_layout: layout });
       if (error) throw error;
       if (!data) throw new GuestError("This rehearsal has expired.", 404);
     } else if (action === "game") {

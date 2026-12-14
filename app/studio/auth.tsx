@@ -69,7 +69,7 @@ export function EmailLinkProblem({ problem }: { problem: "browser" | "invalid" }
     {problem === "browser" ? <>
       <p>Copy the link and paste it into the Guestpaper tab where you asked for the email.
         That tab uses the browser profile where your draft and sign-in request are stored.</p>
-      <button className="btn red" onClick={async () => {
+      <button className="btn" onClick={async () => {
         try {
           await navigator.clipboard.writeText(location.href);
           setStatus("Link copied. Paste it into the address bar of your original Guestpaper tab.");
@@ -166,7 +166,7 @@ export function SignIn({ draftId, onVerified }: { draftId?: string; onVerified?:
       <label>Email address<input autoFocus required type="email" autoComplete="email"
         value={email} onChange={e => setEmail(e.target.value)} /></label>}
     {error && <p role="alert">{error}</p>}
-    {(!sent || codesEnabled) && <button disabled={busy} className="btn red">{busy ? "Please wait…" : action}</button>}
+    {(!sent || codesEnabled) && <button disabled={busy} className="btn">{busy ? "Please wait…" : action}</button>}
     {sent && <button type="button" className="link" disabled={busy} onClick={() => {
       sessionStorage.removeItem(pendingEmail);
       setError(""); setSent(false); setToken("");

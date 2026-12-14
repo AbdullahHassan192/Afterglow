@@ -7,7 +7,6 @@ import {
   type GuestAppearance,
   type ProjectorAppearance,
 } from "../guest/presentation";
-import { editions, imagePath } from "../editions";
 import { Gallery } from "../wall";
 import { Select } from "../ui/select";
 import "./projector-settings.css";
@@ -126,7 +125,7 @@ export function GuestSettings({
           <input type="checkbox" checked={draft.showDate} onChange={(e) => change("showDate", e.target.checked)} />{" "}
           Show wedding date
         </label>
-        <button className="btn red" disabled={busy}>
+        <button className="btn" disabled={busy}>
           Save guest page
         </button>
         <p role="status">{status}</p>
@@ -163,16 +162,15 @@ export function GuestSettings({
   );
 }
 
-const examples = editions.flatMap((edition) =>
-  edition.stories.map((story) => ({
-    id: story.photo,
-    photo: imagePath(story.photo),
-    headline: story.headline,
-    caption: story.caption,
-    byline: story.by,
-    crop: story.y,
-  })),
-);
+type PreviewStory = Parameters<typeof Gallery>[0]["stories"][number];
+
+// The layout preview shows this wedding's approved photos. Empty frames stand in until there are enough.
+function previewStories(stories: PreviewStory[], count: number) {
+  const frames = stories.slice(0, count);
+  for (let i = frames.length; i < count; i++)
+    frames.push({ id: "frame-" + i, headline: "Guest photo", caption: "", byline: "", photo: null });
+  return frames;
+}
 
 const projectorThemes = [
   { name: "Night", background: "#131410", ink: "#fcf9f2" },
@@ -283,10 +281,12 @@ export function ProjectorSettings({
   value,
   save,
   title,
+  stories = [],
 }: {
   value?: Partial<ProjectorAppearance>;
   save: (value: ProjectorAppearance) => Promise<void>;
   title?: string;
+  stories?: PreviewStory[];
 }) {
   const { draft, change, submit, busy, status } = useSettings(defaultProjector, value, save);
   const theme = projectorThemes.find((t) => t.background === draft.background && t.ink === draft.ink);
@@ -315,7 +315,7 @@ export function ProjectorSettings({
             {draft.masthead && <div className="pj-preview-mast">{title || "The Wedding Times"}</div>}
             <div className="pj-preview-body">
               <div className="pj-preview-stage">
-                <Gallery layout="gallery" appearance={draft} stories={examples.slice(0, draft.count)} />
+                <Gallery layout="gallery" appearance={draft} stories={previewStories(stories, draft.count)} />
               </div>
               {draft.qr !== "hidden" && (
                 <div className="pj-preview-qr" aria-hidden="true">

@@ -1,7 +1,12 @@
 import { groqJson } from "../../guest/groq";
 import { editorRoom, guestDatabase, guestFailure, GuestError } from "../../guest/server";
 import { isUUID } from "../../guest/shared";
-import { printText } from "../../keepsake/design";
+
+// Keep drafted text to one clean line of printable characters within the limit.
+function printText(value: unknown, limit: number) {
+  if (typeof value !== "string") return "";
+  return Array.from(value.replace(/[\u0000-\u001f\u007f]+/g, " ").trim()).slice(0, limit).join("").trim();
+}
 
 export async function POST(request: Request) {
   try {

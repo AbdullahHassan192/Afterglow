@@ -17,20 +17,20 @@ export default function PricingOffer({paymentMode,testCheckout}:{paymentMode:"te
           <h2>Rehearsal</h2>
           <p className="plan-price">Free</p>
           <ul>
-            <li>Five guest photos and three notes. No account needed.</li>
-            <li>A guest QR code, projector and guest voting</li>
+            <li>Five photos and three notes from guests, plus sample content to try. No account needed.</li>
+            <li>A table card, projector and guest game</li>
             <li>A customizable newspaper with a rehearsal watermark</li>
-            <li>A ZIP of the photos saved in the rehearsal</li>
+            <li>A download of the photos sent to the rehearsal</li>
           </ul>
-          <Link className="btn live-primary" href="/studio/new" onClick={() => {
+          <Link className="btn" href="/studio/new" onClick={() => {
             track("home_cta_clicked", { ...visitor, cta: "create_wedding" });
-          }}>Start a rehearsal</Link>
+          }}>Try the demo</Link>
         </section>
         <section className="pricing-plan wedding-plan">
-          <h2>Wedding Edition</h2>
+          <h2>Go live</h2>
           <p className="plan-price">{editionPrice} <small>USD once per wedding</small></p>
           <ul>{editionBenefits.map((benefit) => <li key={benefit}>{benefit}</li>)}</ul>
-          <p>When you’re ready, choose <strong>Go live</strong> under the rehearsal venue preview in your wedding studio.</p>
+          <p>When you’re ready, choose <strong>Go live: {editionPrice}</strong> at the top of your wedding studio.</p>
         </section>
       </div>
       <div className="pricing-note">

@@ -31,10 +31,10 @@ export default function Home() {
               turn them into a wedding newspaper you can edit and print.
             </p>
             <div className="try-row">
-              <Link className="btn red" href={demoHref} onClick={cta("try_demo", "hero")}>
+              <Link className="btn" href={demoHref} onClick={cta("try_demo", "hero")}>
                 Try the demo
               </Link>
-              <a className="btn outline-btn" href="#examples" onClick={cta("examples", "hero")}>
+              <a className="btn secondary" href="#examples" onClick={cta("examples", "hero")}>
                 See examples
               </a>
             </div>
@@ -91,7 +91,7 @@ export default function Home() {
             </p>
           </div>
           <div>
-            <Link className="btn red" href={demoHref} onClick={cta("try_demo", "pricing")}>
+            <Link className="btn" href={demoHref} onClick={cta("try_demo", "pricing")}>
               Try the demo
             </Link>
             <Link className="link" href="/pricing" onClick={cta("price", "pricing")}>
@@ -111,19 +111,19 @@ function HeroNewspaper() {
       <span className="issue-line">
         <span>Vol. 1 &nbsp; No. 1</span>
         <b>Wedding edition</b>
-        <span>Brooklyn, New York</span>
+        <span>Hudson Valley, New York</span>
       </span>
       <span className="issue-name">The Wedding Times</span>
       <span className="issue-line">
         <span>Saturday, 12 June 2027</span>
         <span>Emma &amp; James</span>
       </span>
-      <Image src="/weddings/brooklyn.webp" alt="Emma and James walking through a shower of confetti"
-        width={621} height={621} sizes="(max-width: 850px) 90vw, 45vw" preload fetchPriority="high" />
+      <Image src="/weddings/sample/exit-confetti.webp" alt="Emma and James walking hand in hand through a shower of confetti"
+        width={1152} height={864} sizes="(max-width: 850px) 90vw, 45vw" preload fetchPriority="high" />
       <strong>Emma &amp; James tie the knot</strong>
       <span className="cover-text">
-        Confetti filled the street as the newlyweds came down the steps. James grinned, Emma laughed, and the whole
-        block cheered.
+        Confetti filled the air as the newlyweds came back down the aisle. James grinned, Emma laughed, and the whole
+        lawn cheered.
       </span>
       <span className="below-fold">
         <span>Grandpa Joe hits the dance floor</span>

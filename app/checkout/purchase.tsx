@@ -95,9 +95,9 @@ export default function Purchase({ weddingId, result, paymentMode }: { weddingId
     <Link className="btn" href={studio + "#reception"}>{db ? "Sign in to your wedding" : "Return to rehearsal"}</Link>
   </>;
   if (state === "paid") return <>
-    <p role="status">Wedding Edition is ready. Your live guest link, screen and full PDF are available in the studio.</p>
-    <Link className="btn red" href={studio + "#card"}>Open your table card</Link>
-    <Link className="btn" href={studio + "#newspaper"}>Open your newspaper</Link>
+    <p role="status">Your wedding is live. Your new table card, projector and newspaper are ready in the studio.</p>
+    <Link className="btn" href={studio + "#card"}>Open your table card</Link>
+    <Link className="btn secondary" href={studio + "#newspaper"}>Open your newspaper</Link>
   </>;
   if (state === "unavailable") return <>
     <p>Checkout is currently unavailable.</p>
@@ -111,13 +111,13 @@ export default function Purchase({ weddingId, result, paymentMode }: { weddingId
     {!confirming && checking && <p role="status">Checking your wedding…</p>}
     {error && <p role="alert">{error}</p>}
     {state === "ready" && !checking && (
-      <button className="btn red" type="button" disabled={starting} onClick={start}>
+      <button className="btn" type="button" disabled={starting} onClick={start}>
         {starting ? "Opening Stripe…" : "Continue to Stripe · " + editionPrice}
       </button>
     )}
-    {(error || confirming) && !checking && <button className="btn" type="button" disabled={starting} onClick={() => setAttempt(attempt + 1)}>
+    {(error || confirming) && !checking && <button className="btn secondary" type="button" disabled={starting} onClick={() => setAttempt(attempt + 1)}>
       Check again
     </button>}
-    <Link className="btn" href={studio + "#reception"}>Return to rehearsal</Link>
+    <Link className="btn secondary" href={studio + "#reception"}>Return to rehearsal</Link>
   </>;
 }

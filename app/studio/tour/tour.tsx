@@ -189,7 +189,7 @@ export function Tour({
         </p>
         <div className="tour-actions">
           <button
-            className="btn red"
+            className="btn"
             onClick={() => {
               welcome.current?.close();
               save((current) => ({ ...current, welcomed: true, collapsed: false }));
@@ -270,7 +270,7 @@ export function Tour({
                   <strong>Ready for the real thing?</strong>
                   <small>Keep your settings and open your wedding to every guest.</small>
                 </div>
-                <button className={finished ? "btn red" : "link"} onClick={goLive}>
+                <button className={finished ? "btn" : "link"} onClick={goLive}>
                   {goLiveLabel}
                 </button>
               </li>
@@ -429,7 +429,7 @@ function Pointer({
           {box ? step.caption : step.caption + " (It isn't on this screen yet. Try again in a moment.)"}
         </p>
         <div className="tour-actions">
-          <button className="btn red" onClick={next}>
+          <button className="btn" onClick={next}>
             Next
           </button>
           <button className="link" onClick={skip}>

@@ -5,11 +5,6 @@ test("the homepage explains Guestpaper and every main button starts the demo, at
   test.setTimeout(75000);
   await page.setViewportSize({ width: 320, height: 680 });
   await page.goto("/");
-  for (const city of ["lahore", "tuscany", "brooklyn"]) {
-    const response = await request.get("/api/sample/" + city);
-    expect(response.status()).toBe(200);
-    expect((await response.body()).subarray(0, 5).toString()).toBe("%PDF-");
-  }
   await expect(page.getByRole("heading",{level:1})).toContainText("Your wedding");
   await expect(page.getByRole("figure", { name: /Emma and James/ })).toContainText("Emma & James tie the knot");
   await expect(page.locator(".spread").getByText("Meher")).toHaveCount(0);

@@ -61,7 +61,7 @@ export function describeEdition(record: Pick<EditionRecord, "sample" | "wedding"
   const names = couple(wedding);
   return {
     names, masthead: title(wedding), date: dateLine(wedding.wedding_date),
-    venue: wedding.venue, mode: record.capacity===200?"Wedding Edition" as const:"Rehearsal" as const, editorNote: wedding.editor_note, stories,
+    venue: wedding.venue, mode: record.capacity===200?"Live" as const:"Rehearsal" as const, editorNote: wedding.editor_note, stories,
     opening: wedding.opening_story || wedding.cover_path ? {
       id: "opening", headline: "Celebrating " + names, caption: wedding.opening_story, byline: "",
       photo: wedding.cover_path ? photo("opening", wedding.cover_path) : null,

@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useRef, type CSSProperties } from "react";
-import { get, set, del } from "idb-keyval";
+import { get, del } from "idb-keyval";
 import type { VoteRow } from "./vote-results";
 import { db } from "./studio/supabase";
 import { Select } from "./ui/select";
@@ -14,6 +14,7 @@ export type Entry = {
   byline: string;
   crop?: number;
   sample?: boolean;
+  isMessage?: boolean;
 };
 export type Publication = { title: string; date: string; room?: string; proof?: boolean; editorToken?: string };
 export type ComposerProps = {
@@ -23,6 +24,9 @@ export type ComposerProps = {
   votes?: VoteRow[];
   partners?: readonly string[];
   addition?: Entry;
+  // The layout saved on the server, if any, and how to save a new one. Without them the layout lives only in the page.
+  layout?: object | null;
+  saveLayout?: (layout: object) => Promise<void>;
 };
 
 const formats = ["Classic broadsheet", "Wedding archive", "City desk", "Evening edition"];
@@ -38,14 +42,20 @@ type Page = { layout: string; section: string; items: Item[] };
 function item({ id, headline, caption, byline, crop }: Entry): Item {
   return { id, headline, caption, byline, crop };
 }
+const messagesSection = "Messages for the couple";
+// The automatic layout: photos three to a page, then the guests' notes together on their own pages.
 function initial(entries: Entry[], pub: Publication, cover = false) {
   const pages: Page[] = [];
-  for (let i = 0; i < entries.length; i += 3)
+  const photos = entries.filter((entry) => !entry.isMessage);
+  const notes = entries.filter((entry) => entry.isMessage);
+  for (let i = 0; i < photos.length; i += 3)
     pages.push({
       layout: layouts[0],
-      section: i ? "Inside the wedding" : "Wedding edition",
-      items: entries.slice(i, i + 3).map(item),
+      section: i || cover ? "Inside the wedding" : "Wedding edition",
+      items: photos.slice(i, i + 3).map(item),
     });
+  for (let i = 0; i < notes.length; i += 6)
+    pages.push({ layout: layouts[1], section: messagesSection, items: notes.slice(i, i + 6).map(item) });
   if (cover) pages.unshift({ layout: layouts[0], section: "Wedding edition", items: [] });
   if (!pages.length) pages.push({ layout: layouts[0], section: "Wedding edition", items: [] });
   return {
@@ -70,11 +80,20 @@ function syncStories(issue: Issue, entries: Entry[], results: boolean) {
       ? { ...page, items: [] }
       : { ...page, items: page.items.filter((item) => item.id === "text" || ids.has(item.id)) },
   );
+  // New photos join the last photo page and new notes the last messages page, each starting a new page when full.
   for (const entry of incoming) {
-    const last = pages.at(-1)!;
-    if (pages.length === 1 || last.items.length >= 3)
-      pages.push({ layout: layouts[0], section: "Inside the wedding", items: [item(entry)] });
-    else last.items.push(item(entry));
+    const notes = !!entry.isMessage;
+    const index = pages.findLastIndex((page, i) => i > 0 && (page.section === messagesSection) === notes);
+    const last = pages[index];
+    const full = notes ? 6 : 3;
+    if (!last || last.items.length >= full) {
+      const page = notes
+        ? { layout: layouts[1], section: messagesSection, items: [item(entry)] }
+        : { layout: layouts[0], section: "Inside the wedding", items: [item(entry)] };
+      // Photo pages go before the messages.
+      const at = notes ? pages.length : pages.findIndex((p, i) => i > 0 && p.section === messagesSection);
+      pages.splice(at < 0 ? pages.length : at, 0, page);
+    } else last.items.push(item(entry));
   }
   if (results && pages.length === 1) pages.push({ layout: layouts[0], section: "Inside the wedding", items: [] });
   if (
@@ -99,7 +118,7 @@ function CoverSheet({
 }) {
   return (
     <div className="sheet-holder">
-      <article className="sheet original-cover">
+      <article className={"sheet original-cover" + (proof ? " watermarked" : "")}>
         <header>
           <strong>{title}</strong>
           <div>
@@ -112,7 +131,7 @@ function CoverSheet({
         )}
         <h2>{cover.headline}</h2>
         {cover.caption && <p>{cover.caption}</p>}
-        <footer>{proof ? "Rehearsal proof" : title}</footer>
+        <footer>{proof ? "Rehearsal" : title}</footer>
       </article>
     </div>
   );
@@ -179,7 +198,7 @@ function Sheet({
   return (
     <div className="sheet-holder">
       <article
-        className={"sheet style" + formats.indexOf(issue.format)}
+        className={"sheet style" + formats.indexOf(issue.format) + (proof ? " watermarked" : "")}
         style={{ "--spot": issue.accent } as CSSProperties}
       >
         <header>
@@ -275,7 +294,7 @@ function Sheet({
         </div>
         {!!votes?.length && partners && <Results votes={votes} partners={partners} />}
         <footer>
-          <span>{proof ? "Rehearsal proof" : issue.title}</span>
+          <span>{proof ? "Rehearsal" : issue.title}</span>
           <span>
             {n + 1} / {issue.pages.length}
           </span>
@@ -284,16 +303,27 @@ function Sheet({
     </div>
   );
 }
-export function Composer({ entries, pub, addition, cover, votes, partners }: ComposerProps) {
-  const [issue, update] = useState(() =>
-    initial(
-      pub.room
-        ? entries
-        : entries.filter((e) => ["lahore", "dance", "courtyard", "chai", "note", "game"].includes(e.id)),
-      pub,
-      !!cover,
-    ),
-  );
+function restore(saved: Partial<Issue>, pub: Publication, cover: boolean): Issue {
+  const current = initial([], pub, cover);
+  const pages = saved.pages ?? current.pages;
+  return {
+    ...current,
+    ...saved,
+    pages: cover && !saved.protectedCover ? [current.pages[0], ...pages] : pages,
+    protectedCover: cover,
+    seen: saved.seen ?? pages.flatMap((page) => page.items.map((item) => item.id)),
+  };
+}
+
+export function Composer({ entries, pub, addition, cover, votes, partners, layout, saveLayout }: ComposerProps) {
+  const [issue, update] = useState(() => {
+    const saved = layout as Partial<Issue> | null | undefined;
+    const start = saved?.pages?.length ? restore(saved, pub, !!cover) : initial(entries, pub, !!cover);
+    return cover ? syncStories(start, entries, !!votes?.length) : start;
+  });
+  // Edits save themselves a moment after the last change.
+  const [saving, setSaving] = useState<"" | "waiting" | "saving" | "saved" | "failed">("");
+  const edited = useRef(false);
   const [n, go] = useState(0),
     [index, pick] = useState(0);
   const [status, say] = useState(""),
@@ -304,26 +334,41 @@ export function Composer({ entries, pub, addition, cover, votes, partners }: Com
     grabbed.current = null;
     draggedEntry.current = null;
   }
-  const key = pub.room ? "guestpaper:pages:" + pub.room : "";
+  // Layouts used to be kept only in this browser. Move one across the first time the editor opens.
+  const legacyKey = pub.room ? "guestpaper:pages:" + pub.room : "";
   useEffect(() => {
-    if (key)
-      void get<Issue>(key)
-        .then((saved) => {
-          if (saved?.pages?.length) {
-            const current = initial([], pub, !!cover);
-            const pages = cover && !saved.protectedCover ? [current.pages[0], ...saved.pages] : saved.pages;
-            const restored = {
-              ...current,
-              ...saved,
-              pages,
-              protectedCover: !!cover,
-              seen: saved.seen ?? saved.pages.flatMap((page) => page.items.map((item) => item.id)),
-            };
-            update(cover ? syncStories(restored, entries, !!votes?.length) : restored);
-          }
+    if (!legacyKey || layout || !saveLayout) return;
+    void get<Issue>(legacyKey)
+      .then((saved) => {
+        if (!saved?.pages?.length) return;
+        const restored = restore(saved, pub, !!cover);
+        update(cover ? syncStories(restored, entries, !!votes?.length) : restored);
+        edited.current = true;
+        setSaving("waiting");
+      })
+      .catch(() => {});
+  }, [legacyKey]);
+  const saver = useRef(saveLayout);
+  saver.current = saveLayout;
+  useEffect(() => {
+    const saveLayout = saver.current;
+    if (!saveLayout || !edited.current) return;
+    setSaving("waiting");
+    const timer = setTimeout(() => {
+      edited.current = false;
+      setSaving("saving");
+      saveLayout(issue)
+        .then(() => {
+          setSaving((current) => (current === "saving" ? "saved" : current));
+          if (legacyKey) void del(legacyKey).catch(() => {});
         })
-        .catch(() => say("Could not open your local draft."));
-  }, [key]);
+        .catch(() => {
+          edited.current = true;
+          setSaving("failed");
+        });
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [issue]);
   useEffect(() => {
     if (cover) update((current) => syncStories(current, entries, !!votes?.length));
   }, [cover, entries, votes]);
@@ -331,6 +376,7 @@ export function Composer({ entries, pub, addition, cover, votes, partners }: Com
   const page = issue.pages[n] ?? issue.pages[0],
     block = page.items[index];
   function change(patch: Partial<Issue>) {
+    edited.current = true;
     update({ ...issue, ...patch });
     say("");
     tourSignal("newspaper-edited");
@@ -403,6 +449,7 @@ export function Composer({ entries, pub, addition, cover, votes, partners }: Com
       if (!res.ok) throw new Error(result.error);
       const stories: Entry[] = result.stories;
       const pages = initial(stories, pub).pages;
+      edited.current = true;
       update((current) => ({ ...current, pages: [...current.pages, ...pages] }));
       visit(issue.pages.length);
       tourSignal("newspaper-edited");
@@ -799,7 +846,7 @@ export function Composer({ entries, pub, addition, cover, votes, partners }: Com
             )}
           </>
         )}
-        {key && (
+        {pub.room && (
           <>
             <p>
               AI uses up to 24 approved captions. Guestpaper sends the text to the AI provider. Photos stay
@@ -808,41 +855,49 @@ export function Composer({ entries, pub, addition, cover, votes, partners }: Com
             <button className="link" disabled={working} onClick={draft}>
               Draft new pages with AI
             </button>
-            <div className="tool-line">
-              <button
-                onClick={() => {
-                  if (confirm("Discard this draft and start again?"))
-                    void del(key).then(() => {
-                      update(initial(entries, pub, !!cover));
-                      visit(0);
-                      say("Draft cleared.");
-                    });
-                }}
-              >
-                Reset draft
-              </button>
-            </div>
           </>
         )}
+        <div className="tool-line">
+          <button
+            onClick={() => {
+              if (!confirm("Lay out every page again from your approved photos and notes? Your page edits will be lost."))
+                return;
+              edited.current = true;
+              update(initial(entries, pub, !!cover));
+              visit(0);
+              say("Pages re-arranged.");
+            }}
+          >
+            Re-arrange automatically
+          </button>
+        </div>
       </div>
       <div className="desk-preview">
         <div className="tool-line">
           <span>
             Page {n + 1} of {issue.pages.length}
           </span>
-          {key && (
-            <button
-              onClick={() =>
-                set(key, issue)
-                  .then(() => say("Layout saved."))
-                  .catch(() => say("Could not save this draft."))
-              }
-            >
-              Save layout
-            </button>
+          {saveLayout && (
+            <small className="layout-saved" role="status">
+              {saving === "waiting" || saving === "saving"
+                ? "Saving…"
+                : saving === "saved"
+                  ? "Saved"
+                  : saving === "failed"
+                    ? "Not saved. Check your connection."
+                    : ""}
+            </small>
           )}
-          <button onClick={print}>Print or save PDF</button>
+          <button
+            onClick={print}
+            title="In the print window, choose A4, turn off headers and footers, and set margins to None."
+          >
+            Print or save PDF
+          </button>
         </div>
+        <small className="print-tip">
+          When printing, turn off headers and footers and set margins to None.
+        </small>
         {status && <p role="status">{status}</p>}
         {lockedCover && cover ? (
           <CoverSheet cover={cover} title={pub.title} date={pub.date} proof={pub.proof} />

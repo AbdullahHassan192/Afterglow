@@ -134,7 +134,7 @@ export default function NewRehearsal() {
           </label>
         </fieldset>
         {failure && <p role="alert">{failure}</p>}
-        <button className="btn red" disabled={busy}>{busy ? "Starting your rehearsal…" : "Start my rehearsal"}</button>
+        <button className="btn" disabled={busy}>{busy ? "Starting your rehearsal…" : "Start my rehearsal"}</button>
         <small>Your rehearsal stays open for 24 hours. Sign in when you go live.</small>
       </form>
     </section>

@@ -139,10 +139,10 @@ export const steps: TourStep[] = [
   {
     id: "projector",
     title: "See it on the projector",
-    body: "Open the venue screen, then try another layout.",
+    body: "Open the projector, then try another layout.",
     section: "reception",
     target: "projector",
-    caption: "Open venue screen opens a new tab. Then pick another layout and watch the preview change.",
+    caption: "Open projector opens a new tab. Then pick another layout and watch the preview change.",
     done: (state) => has(state, "screen-opened") && has(state, "layout-changed"),
   },
   {

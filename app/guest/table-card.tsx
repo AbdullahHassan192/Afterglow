@@ -112,7 +112,7 @@ export function TableCard({
   return (
     <>
       <button
-        className="btn red table-card-trigger"
+        className="btn table-card-trigger"
         type="button"
         data-tour="table-card"
         onClick={() => {
@@ -351,10 +351,10 @@ export function TableCard({
                   ))}
                 </fieldset>
                 <div className="card-actions">
-                  <button type="submit" className="btn outline-btn" disabled={busy}>
+                  <button type="submit" className="btn secondary" disabled={busy}>
                     Save card
                   </button>
-                  <button type="button" className="btn red" disabled={busy} onClick={() => {
+                  <button type="button" className="btn" disabled={busy} onClick={() => {
                     tourSignal("card-printed");
                     window.print();
                   }}>

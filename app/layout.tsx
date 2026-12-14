@@ -11,7 +11,7 @@ import { analyticsConfigured } from "./analytics/events";
 
 export const metadata = {
   title: "Guestpaper | Live wedding gallery and newspaper",
-  description: "Show guest photos on a live wedding photo wall, customize a print-ready newspaper and download your full photo album.",
+  description: "Guests share photos from their phones. You show them on the projector during the reception, then print them in your own wedding newspaper.",
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {

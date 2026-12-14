@@ -21,7 +21,7 @@ export function GuestGame({ game, token }: { game: NonNullable<GuestPage["game"]
       if (!result.ok) throw new Error();
       record({ ...votes, [question]: choice });
     } catch {
-      report("Could not record your vote. Reload the invitation and try again.");
+      report("Could not record your vote. Reload the page and try again.");
     } finally {
       wait(false);
     }

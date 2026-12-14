@@ -44,7 +44,7 @@ test("a real host can invite a reviewer, withdraw access and reset a rehearsal",
       value: JSON.stringify(login.data.session),
     });
     await page.goto("/studio/" + id + "#card");
-    await page.getByText("Create rehearsal link").click();
+    await page.getByText("Make a rehearsal table card").click();
     await expect(page.getByAltText("Rehearsal guest QR code")).toBeVisible({ timeout: 15000 });
     await page.getByText("Customize table card").click();
     await page.getByLabel("Invitation heading").fill("A story from our table");

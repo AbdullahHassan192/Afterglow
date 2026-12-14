@@ -42,7 +42,7 @@ export function StudioHeader({
         </p>
       </div>
       {!live && goLive && (
-        <button className="btn red" disabled={busy} onClick={goLive} data-tour="go-live">
+        <button className="btn" disabled={busy} onClick={goLive} data-tour="go-live">
           {busy ? "Opening checkout…" : goLiveLabel}
         </button>
       )}

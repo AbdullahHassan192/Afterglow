@@ -8,10 +8,10 @@ export const weddingEdition = {
 
 export const editionPrice = "$" + weddingEdition.amount / 100;
 export const editionBenefits = [
-  `${weddingEdition.capacity} guest submissions across photos and messages`,
-  "A live guest link and printable QR cards",
-  "A live venue screen and a shareable online newspaper",
-  "An unwatermarked A4 newspaper PDF",
+  `Up to ${weddingEdition.capacity} photos & notes from your guests`,
+  "A live guest link and printable table cards",
+  "A live projector and a newspaper you can share online",
+  "A printable A4 newspaper without the rehearsal watermark",
 ] as const;
 
 export type CheckoutState = "ready" | "pending" | "paid" | "unavailable";
