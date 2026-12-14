@@ -25,6 +25,7 @@ const initial = {
   message: "Share a photo",
   description: "Scan to share a photo or leave us a note.",
   newspaper: "",
+  dateline: "",
   table: "",
   size: "a6" as keyof typeof sizes,
   landscape: false,
@@ -157,6 +158,7 @@ export function TableCard({
                     <div className="card-masthead">
                       <strong>{card.newspaper.trim() || newspaper || names}</strong>
                       {card.names && (card.newspaper || newspaper) && <span>{names}</span>}
+                      {card.dateline.trim() && <em>{card.dateline}</em>}
                     </div>
                     {image && (
                       <img
@@ -215,6 +217,15 @@ export function TableCard({
                   />
                 </label>
                 <label>
+                  Date and place <small>(Optional)</small>
+                  <input
+                    maxLength={48}
+                    value={card.dateline}
+                    placeholder="12 June 2027 · Lake Como"
+                    onChange={(e) => change("dateline", e.target.value)}
+                  />
+                </label>
+                <label>
                   Table name or number
                   <input
                     maxLength={24}
@@ -224,7 +235,6 @@ export function TableCard({
                   />
                 </label>
                 <label>
-                  {" "}
                   Invitation heading
                   <input maxLength={50} value={card.message} onChange={(e) => change("message", e.target.value)} />
                 </label>

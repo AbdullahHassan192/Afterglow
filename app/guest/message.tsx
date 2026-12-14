@@ -11,6 +11,11 @@ export function GuestMessage({ token, open, language }: { token: string; open: b
     "Wishing you a lifetime of slow Sundays together.",
     "Thank you for letting us share this day with you.",
     "May there always be room for one more dance.",
+    "Here's to many years of laughing at each other's jokes.",
+    "May your home always be full of good food and good friends.",
+    "So happy for you both. Today was beautiful.",
+    "Wishing you patience, adventure and a lot of love.",
+    "Cheers to the two of you and everything ahead.",
   ];
   const [message, setMessage] = useState("");
   const [name, setName] = useState("");

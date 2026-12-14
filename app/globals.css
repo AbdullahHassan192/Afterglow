@@ -86,3 +86,6 @@ dialog {overscroll-behavior:contain}
 .usage-preferences summary { cursor: pointer; }
 .usage-preferences input { margin-inline-end: .4rem; }
 @media print { .usage-preferences { display: none; } }
+
+/* No browser resize grips on any text box. */
+textarea { resize: none; }

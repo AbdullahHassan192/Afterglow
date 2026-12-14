@@ -5,7 +5,7 @@ const english = {
   choose: "Choose a photo",
   headline: "Headline",
   caption: "Caption",
-  byline: "Byline",
+  byline: "By",
   optional: "Optional",
 
 
