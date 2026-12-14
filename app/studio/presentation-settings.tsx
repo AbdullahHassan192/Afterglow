@@ -279,6 +279,7 @@ export function ProjectorSettings({
       </header>
       <div className="pj-body" inert={!draft.custom} aria-hidden={!draft.custom}>
         <div className="pj-body-inner">
+          <div className="pj-dock">
           <div
             className={"pj-preview qr-" + draft.qr + (draft.masthead ? "" : " no-masthead")}
             style={{ background: draft.background, color: draft.ink }}
@@ -298,6 +299,7 @@ export function ProjectorSettings({
                 </div>
               )}
             </div>
+          </div>
           </div>
 
           <section className="pj-group">

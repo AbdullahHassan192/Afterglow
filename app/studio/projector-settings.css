@@ -84,7 +84,8 @@
 }
 .pj-body-inner {
   min-height: 0;
-  overflow: hidden;
+  /* clip, not hidden: hidden would make this a scroll box and stop the preview sticking. */
+  overflow: clip;
   opacity: 0;
   transition: opacity 0.2s;
 }
@@ -93,9 +94,23 @@
   transition: opacity 0.3s 0.08s;
 }
 
-/* Preview */
+/* Preview: stays pinned while the settings below scroll past it. */
+.pj-dock {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 10px 16px 14px;
+  background: #fffdf8;
+  box-shadow: 0 10px 14px -14px #1e1c1866;
+}
+@media (max-height: 620px) {
+  .pj-dock {
+    position: static;
+    box-shadow: none;
+  }
+}
 .pj-preview {
-  margin: 0 16px 4px;
+  margin: 0;
   aspect-ratio: 16 / 9;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
