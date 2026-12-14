@@ -100,8 +100,9 @@ function Papers({ email, owner }: { email?: string; owner: string }) {
       <LocalDraft owner={owner} />
       {papers?.map((w) => {
         const room = Array.isArray(w.guest_rooms) ? w.guest_rooms[0] : w.guest_rooms;
-        const pending = room?.guest_stories?.filter((s: { status: string }) => s.status === "pending").length ?? 0;
-        const stories = room?.guest_stories ?? [];
+        // Sample content never counts as guest activity.
+        const stories = (room?.guest_stories ?? []).filter((s: { sample?: boolean }) => !s.sample);
+        const pending = stories.filter((s: { status: string }) => s.status === "pending").length;
         const photoCount = stories.filter((story: {photo_path?: string | null}) => story.photo_path !== null).length;
         const capacity = room?.capacity ?? 5;
         const full = room?.note_capacity

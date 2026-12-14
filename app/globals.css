@@ -89,3 +89,5 @@ dialog {overscroll-behavior:contain}
 
 /* No browser resize grips on any text box. */
 textarea { resize: none; }
+/* Marks sample content in the studio so it is never mistaken for a guest's submission. */
+.sample-tag {display:inline-block;margin-inline-start:.5em;padding:.05em .5em;border-radius:999px;background:#fff3c4;color:#5a4600;font:650 11px/1.6 "Instrument Sans Variable",Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;vertical-align:middle}

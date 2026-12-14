@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { newId, type GuestRoom, type Question } from "../guest/shared";
+import { newId, samplesVisible, type GuestRoom, type Question } from "../guest/shared";
+import { roomTallies } from "../vote-results";
 import { db } from "./supabase";
 
 export function HostGame({
@@ -9,12 +10,15 @@ export function HostGame({
   refresh,
   saveQuestions,
 }: {
-  room: Pick<GuestRoom, "id" | "questions" | "tallies">;
+  room: Pick<GuestRoom, "id" | "questions" | "tallies" | "sample_tallies" | "show_samples" | "capacity">;
   partners: readonly string[];
   refresh: () => Promise<void>;
   saveQuestions?: (questions:Question[]) => Promise<void>;
 }) {
-  const [questions, edit] = useState<Question[]>(room.questions ?? []);
+  // With no game yet, start with one empty question so the couple writes their own.
+  const blank = (): Question => ({ id: newId(), prompt: "", answer: "first" });
+  const [questions, edit] = useState<Question[]>(room.questions?.length ? room.questions : [blank()]);
+  const tallies = roomTallies(room, samplesVisible(room));
   const [status, say] = useState(""),
     [busy, wait] = useState(false);
   function change(index: number, patch: Partial<Question>) {
@@ -22,15 +26,16 @@ export function HostGame({
     say("");
   }
   async function save() {
+    const written = questions.filter((q) => q.prompt.trim());
     wait(true);
     try {
-      if (saveQuestions) await saveQuestions(questions);
+      if (saveQuestions) await saveQuestions(written);
       else {
-        const { error } = await db!.rpc("configure_reception", { p_room: room.id, p_questions: questions });
+        const { error } = await db!.rpc("configure_reception", { p_room: room.id, p_questions: written });
         if (error) throw error;
       }
       await refresh();
-      say(questions.length ? "Guests can play on the invitation page." : "Game removed.");
+      say(written.length ? "Guests can play on the invitation page." : "Game removed.");
     } catch {
       say("Could not save the game. Try again.");
     } finally {
@@ -42,7 +47,7 @@ export function HostGame({
       <h3>Who is more likely to...</h3>
       <p>Add up to six questions. Choose your own answers and compare them with your guests' votes here.</p>
       {questions.map((q, i) => {
-        const tally = room.tallies?.[q.id] ?? [0, 0];
+        const tally = tallies[q.id] ?? [0, 0];
         return (
           <fieldset className="ballot" key={i} disabled={busy}>
             <label>
@@ -50,6 +55,7 @@ export function HostGame({
               <input
                 maxLength={100}
                 value={q.prompt}
+                placeholder="cry during the vows?"
                 onChange={(e) => change(i, { prompt: e.target.value, id: newId() })}
               />
             </label>
@@ -74,12 +80,12 @@ export function HostGame({
         className="link"
         disabled={busy || questions.length >= 6}
         onClick={() =>
-          edit([...questions, { id: newId(), prompt: "Start dancing before dinner?", answer: "first" }])
+          edit([...questions, blank()])
         }
       >
         Add question
       </button>
-      <button className="btn red" disabled={busy || questions.some((q) => !q.prompt.trim())} onClick={save}>
+      <button className="btn red" disabled={busy} onClick={save}>
         Save game
       </button>
       <p role="status">{status}</p>

@@ -57,6 +57,8 @@ export function StoryInbox({
     Archived: "Declined and removed stories will appear here.",
   };
 
+  // Sample content never uses up the rehearsal's limits.
+  const real = stories.filter((story) => !story.sample);
   const queue = groups.Pending;
   const next = queue[(queue.findIndex((s) => s.id === selected?.id) + 1) % queue.length];
   return (
@@ -71,9 +73,9 @@ export function StoryInbox({
       </div>
       <p className="invite-count">
         {queue.length} pending. {noteCapacity
-          ? Math.max(0, capacity-stories.filter(story=>!story.isMessage).length)+" photos and "+
-            Math.max(0,noteCapacity-stories.filter(story=>story.isMessage).length)+" notes left."
-          : Math.max(0, capacity-stories.length)+" of "+capacity+" submissions left."}
+          ? Math.max(0, capacity-real.filter(story=>!story.isMessage).length)+" photos and "+
+            Math.max(0,noteCapacity-real.filter(story=>story.isMessage).length)+" notes left."
+          : Math.max(0, capacity-real.length)+" of "+capacity+" submissions left."}
       </p>
       {queue.length > 0 && filter === "Pending" && (
         <button className="btn red queue-start" onClick={() => setSelected(queue[0])}>
@@ -119,6 +121,7 @@ export function StoryInbox({
                   <strong>
                     {story.featured ? "Lead story · " : ""}
                     {story.headline}
+                    {story.sample && <span className="sample-tag">Sample</span>}
                   </strong>
                   <small>
                     {new Date(story.created_at).toLocaleString(undefined, {
@@ -232,7 +235,11 @@ function StoryReview({
       >
         ×
       </button>
-      <p className="invite-count">{statuses[story.status]}</p>
+      <p className="invite-count">
+        {statuses[story.status]}
+        {story.sample && <span className="sample-tag">Sample</span>}
+      </p>
+      {story.sample && <p className="sync">This is sample content. Try approving or declining it to see how review works.</p>}
       <h3 id={titleId}>
         {story.headline}
       </h3>

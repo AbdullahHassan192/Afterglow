@@ -12,6 +12,7 @@ export type Entry = {
   caption: string;
   byline: string;
   crop?: number;
+  sample?: boolean;
 };
 export type Publication = { title: string; date: string; room?: string; proof?: boolean; editorToken?: string };
 export type ComposerProps = {
@@ -430,6 +431,11 @@ export function Composer({ entries, pub, addition, cover, votes, partners }: Com
       issue.pages.some((p) => p.items.some((s) => s.id !== "text" && !entries.some((e) => e.id === s.id)))
     ) {
       say("A saved story is no longer approved. Remove it or replace it before printing.");
+      return;
+    }
+    // A rehearsal proof can print sample content (it is watermarked). A live newspaper cannot.
+    if (!pub.proof && issue.pages.some((p) => p.items.some((s) => entries.find((e) => e.id === s.id)?.sample))) {
+      say("Remove the sample content from your pages, or turn off Show sample content, before printing.");
       return;
     }
 

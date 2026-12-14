@@ -21,6 +21,9 @@ import {
   guestPhotoBucket,
   guestStoryColumns,
   moderationParams,
+  samplePhotoUrl,
+  samplesVisible,
+  visibleStories,
   type GuestRoom,
   type GuestStory,
   type Inbox,
@@ -32,14 +35,14 @@ import { db, retireData } from "./supabase";
 type Action = "create" | "pause" | "resume" | "replace" | "rotate" | "helper" | "revoke";
 
 export default function RehearsalInvite({
-  weddingId, publication,date,opening,cover,crop,
+  weddingId, publication,date,weddingDate,opening,cover,crop,
   names,
   partners,
   tab,
   navigate,
   dirty,
 }: {
-  weddingId: string; publication:string; date:string;opening:string;cover:boolean;crop:number;
+  weddingId: string; publication:string; date:string;weddingDate:string;opening:string;cover:boolean;crop:number;
   names: string;
   partners: readonly [string, string];
   tab: string;
@@ -66,9 +69,11 @@ export default function RehearsalInvite({
       .order("created_at", { ascending: false })
       .returns<GuestStory[]>();
     if (rows.error) throw rows.error;
+    // Sample content the couple has hidden stays out of the studio.
+    const stories = visibleStories(rows.data, samplesVisible(room, weddingDate));
     const photos = db!.storage.from(guestPhotoBucket);
     const urls = await signedPhotos(
-      rows.data.flatMap((story) => story.photo_path ? [story.photo_path] : []),
+      stories.flatMap((story) => story.photo_path && !story.sample ? [story.photo_path] : []),
       async (paths) => (await photos.createSignedUrls(paths, 300)).data,
     );
     return {
@@ -76,10 +81,11 @@ export default function RehearsalInvite({
       inbox: {
         readerToken: room.reader_token, noteCapacity: room.note_capacity,
         screen: { projector_style:room.projector_style,screen_count:room.screen_count,auto_approve:room.auto_approve,screen_layout: room.screen_layout, rotation_paused: room.rotation_paused },
-        stories: rows.data.map(({ photo_path, ...story }) => ({ ...story, isMessage: photo_path === null, photo: photo_path ? urls.get(photo_path) : undefined })),
+        stories: stories.map(({ photo_path, ...story }) => ({ ...story, isMessage: photo_path === null,
+          photo: photo_path ? samplePhotoUrl(photo_path) ?? urls.get(photo_path) : undefined })),
       },
     };
-  }, [weddingId, signedPhotos]);
+  }, [weddingId, weddingDate, signedPhotos]);
 
   const { data, error: loadError, refresh } = useInbox(load);
   const room = data?.room;
@@ -89,6 +95,7 @@ export default function RehearsalInvite({
   const pending = list.filter((s) => s.status === "pending").length;
   const capacity = room?.capacity ?? 5;
   const live = capacity === 200;
+  const showingSamples = !!room && samplesVisible(room, weddingDate);
   const analytics = { actor_role: "host", mode: live ? "live" : "rehearsal", surface: "invite", wedding_id: weddingId, room_id: room?.id } satisfies AnalyticsContext;
   useAnalyticsView("host_onboarding_step_viewed", { ...analytics, step: "rehearsal", onboarding_version: "host_rehearsal_v1" }, data === null && tab === "invite" && weddingId);
   useAnalyticsView("inbox_viewed", { ...analytics, surface: "inbox", pending_count: pending }, tab === "inbox" && (room?.id ?? false));
@@ -167,11 +174,13 @@ export default function RehearsalInvite({
       setBusy(false);
     }
   }
-  const photoCount = list.filter(story => !story.isMessage).length;
-  const noteCount = list.length - photoCount;
+  // Sample content never uses up the limits.
+  const real = list.filter(story => !story.sample);
+  const photoCount = real.filter(story => !story.isMessage).length;
+  const noteCount = real.length - photoCount;
   const photosLeft = Math.max(0, capacity - photoCount);
   const notesLeft = Math.max(0, (room?.note_capacity ?? 0) - noteCount);
-  const full = room?.note_capacity ? photosLeft + notesLeft === 0 : list.length >= capacity;
+  const full = room?.note_capacity ? photosLeft + notesLeft === 0 : real.length >= capacity;
   const reader = "/paper/" + room?.reader_token;
   const screen = "/screen/" + room?.reader_token;
   const activeSlug=room?.guest_slug && room.slug_join_token===room.join_token?room.guest_slug:undefined;
@@ -181,7 +190,7 @@ export default function RehearsalInvite({
       <p>{!room.open ? "Submissions are paused." : full ? "Submissions full." : "Submissions are open."}</p>
       <span>
         {room.note_capacity ? photosLeft + " photos and " + notesLeft + " notes left"
-          : Math.max(0, capacity - list.length) + " submissions left"}
+          : Math.max(0, capacity - real.length) + " submissions left"}
       </span>
       <button className="link" disabled={busy} onClick={() => update(room.open ? "pause" : "resume")}>
         {room.open ? "Pause submissions" : "Resume submissions"}
@@ -270,6 +279,7 @@ export default function RehearsalInvite({
                   analytics={analytics}
                 />
                 {!live && <button className="btn" type="button" onClick={() => navigate("screen")}>Check the venue screen</button>}
+                {live && <SampleContentSwitch room={room} weddingDate={weddingDate} hasGuests={real.length > 0} refresh={refresh} />}
                 {collection}
                 <details className="manage-links">
                   <summary>Replace links{!live && " or reset rehearsal"}</summary>
@@ -346,7 +356,8 @@ export default function RehearsalInvite({
                     : "Scan your rehearsal QR in the preview or open the venue screen at full size. Try approving a photo to see it appear."}
                 </p>
                 <div className="venue-monitor">
-                  <iframe title={live ? "Live venue preview" : "Rehearsal venue preview"} src={screen} />
+                  <iframe title={live ? "Live venue preview" : "Rehearsal venue preview"}
+                    src={live && showingSamples ? screen + "?samples" : screen} />
                 </div>
                 {!live && <GoLiveOffer weddingId={weddingId} analytics={analytics} />}
               </div>
@@ -418,7 +429,7 @@ export default function RehearsalInvite({
             {room&&<>
             <HostComposer pub={{title:publication,date,room:room.id,proof:!live}}
               cover={{id:"opening",headline:names,caption:opening,byline:"",crop,photo:cover?"/api"+reader+"/photo/opening":undefined}}
-              votes={voteResults(room,partners)} partners={partners}
+              votes={voteResults(room,partners,!live && showingSamples)} partners={partners}
               entries={list.filter(s=>s.status==="approved").sort((a,b)=>Number(!!b.featured)-Number(!!a.featured))}/>
             <p className="sync">Arrange photos, notes and game results. Print your layout or save it as a PDF in your browser.</p>
             <h3>Automatic layout</h3><p>Use a template to make a separate PDF with your approved stories.</p>
@@ -431,6 +442,50 @@ export default function RehearsalInvite({
         </div>
       )}
     </section>
+  );
+}
+
+// Sample content helps a couple check their settings before guests arrive. It turns itself off for good
+// when the first guest sends something, and it never shows after the wedding day starts.
+function SampleContentSwitch({ room, weddingDate, hasGuests, refresh }: {
+  room: GuestRoom; weddingDate: string; hasGuests: boolean; refresh: () => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const dayOf = weddingDate <= new Date().toISOString().slice(0, 10);
+  const locked = hasGuests || dayOf;
+  const on = samplesVisible(room, weddingDate);
+  async function change(show: boolean) {
+    setBusy(true);
+    setError("");
+    try {
+      const { data, error } = await db!.rpc("set_sample_content", { p_room: room.id, p_show: show });
+      if (error) throw error;
+      if (!data) setError("Sample content is off now that your wedding has started.");
+      await refresh();
+    } catch {
+      setError("Couldn't change this setting. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="sample-switch">
+      <label className="settings-check">
+        <input type="checkbox" checked={on} disabled={busy || (locked && !on)} onChange={(e) => void change(e.target.checked)} />
+        <span>
+          <strong>Show sample content</strong>
+          <small>Preview your settings with example photos, notes and votes before guests arrive. Guests never see them.</small>
+        </span>
+      </label>
+      {locked && !on && (
+        <p className="sync">
+          {hasGuests ? "Sample content is off now that guests are sending photos and notes."
+            : "Sample content is off from your wedding day."}
+        </p>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </div>
   );
 }
 

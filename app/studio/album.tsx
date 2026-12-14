@@ -1,14 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import type { GuestRoom, Inbox } from "../guest/shared";
+import { samplesVisible, type GuestRoom, type Inbox } from "../guest/shared";
+import { roomTallies } from "../vote-results";
 
 export function Album({
   room,
   stories,
   partners,
 }: {
-  room: Pick<GuestRoom, "questions" | "tallies">;
+  room: Pick<GuestRoom, "questions" | "tallies" | "sample_tallies" | "show_samples" | "capacity">;
   stories: Inbox["stories"];
   partners: readonly string[];
 }) {
@@ -17,6 +18,7 @@ export function Album({
   const photos = stories.filter((s) => !s.isMessage && s.photo);
   const notes = stories.filter((s) => s.isMessage);
   const current = photos.find((x) => x.id === id) ?? photos[0];
+  const tallies = roomTallies(room, samplesVisible(room));
   const counts = { Photos: photos.length, Notes: notes.length, Games: room.questions?.length ?? 0 };
   return (
     <section className="album">
@@ -42,7 +44,10 @@ export function Album({
             <figure>
               <img src={current.photo} alt={current.headline} />
               <figcaption>
-                <small>{current.status === "approved" ? "Published" : current.status}</small>
+                <small>
+                  {current.status === "approved" ? "Published" : current.status}
+                  {current.sample && <span className="sample-tag">Sample</span>}
+                </small>
                 <h3>{current.headline}</h3>
                 <p>{current.caption}</p>
                 {current.byline}
@@ -59,6 +64,7 @@ export function Album({
               {s.caption}
               <small>
                 {s.byline || "Guest"} · {s.status}
+                {s.sample && <span className="sample-tag">Sample</span>}
               </small>
             </blockquote>
           ))
@@ -68,7 +74,7 @@ export function Album({
       {tab === "Games" &&
         (room.questions?.length ? (
           room.questions.map((q) => {
-            const votes = room.tallies?.[q.id] ?? [0, 0];
+            const votes = tallies[q.id] ?? [0, 0];
             return (
               <blockquote key={q.id}>
                 Who is more likely to {q.prompt}

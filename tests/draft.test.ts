@@ -46,6 +46,7 @@ test("drafts require ownership and send only approved text to the model", async 
     select,
     eq,
     maybeSingle: owner,
+    single: async () => ({ data: { capacity: 200, show_samples: true }, error: null }),
     order: vi.fn().mockReturnThis(),
     neq: vi.fn().mockReturnThis(),
     not: vi.fn().mockReturnThis(),
@@ -62,6 +63,8 @@ test("drafts require ownership and send only approved text to the model", async 
   });
   expect(eq).toHaveBeenCalledWith("status", "approved");
   expect(eq).toHaveBeenCalledWith("weddings.owner_id", "host");
+  // A live wedding's drafts never use sample content, even while it is showing.
+  expect(eq).toHaveBeenCalledWith("sample", false);
   expect(JSON.parse(JSON.parse(fetchMock.mock.calls[0][1].body).input)).toEqual([
     { headline: "Goodbye", caption: "Jo waved." },
   ]);

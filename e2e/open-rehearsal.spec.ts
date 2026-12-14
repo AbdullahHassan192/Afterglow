@@ -14,14 +14,16 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     await page.getByLabel("Second partner").fill("Kai");
     await page.getByLabel("Wedding date").fill("2027-05-25");
     await page.getByLabel("Newspaper title").fill("The Lakeside Times");
-    await page.getByLabel("Add a cover photo").setInputFiles("public/weddings/tuscany.webp");
     const created = page.waitForResponse(
       (response) => response.url().endsWith("/api/rehearsal") && response.request().method() === "POST",
     );
-    await page.getByRole("button", { name: "Start free rehearsal" }).click();
+    await page.getByRole("button", { name: "Start my rehearsal" }).click();
     expect((await created).status()).toBe(201);
     await expect(page).toHaveURL(/\/studio\/rehearsal$/);
     await expect(page.getByAltText("Rehearsal guest QR code")).toBeVisible();
+    // The cover photo is added inside the studio now, not on the start screen.
+    await page.getByLabel("Add a cover photo").setInputFiles("public/weddings/tuscany.webp");
+    await expect(page.getByAltText("Your cover photo")).toBeVisible();
     await page.getByRole("button", { name: "Customize table card" }).click();
     const card = page.getByRole("dialog", { name: "Table card" });
     await card.getByLabel("Newspaper name").fill("The Lakeside Table Edition");
@@ -47,6 +49,10 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     await page.getByLabel("Opening story").fill("We met by the lake in June.");
     await page.getByRole("button", { name: "Save welcome and story" }).click();
     await expect(page.getByText("Guest welcome and opening story saved.")).toBeVisible();
+    // Replace the two sample questions with the couple's own.
+    await expect(page.getByLabel("Question 1")).toHaveValue("cry during the vows?");
+    await page.getByRole("button", { name: "Remove", exact: true }).first().click();
+    await page.getByRole("button", { name: "Remove", exact: true }).first().click();
     await page.getByRole("button", { name: "Add question" }).click();
     await page.getByLabel("Question 1").fill("Start dancing before dinner?");
     await page.getByRole("button", { name: "Kai · 0 votes" }).click();

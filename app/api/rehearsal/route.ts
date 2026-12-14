@@ -11,7 +11,7 @@ import {
   removeRetiredPhotos,
 } from "../../guest/server";
 import { isUUID, photoBytes } from "../../guest/shared";
-import type { RehearsalDeskData } from "../../studio/rehearsal";
+import { defaultWeddingDate, type RehearsalDeskData } from "../../studio/rehearsal";
 import type { Wedding } from "../../studio/wedding";
 
 const headers = { "Cache-Control": "private, no-store" };
@@ -41,6 +41,8 @@ export async function POST(request: Request) {
       editor_note: field(form.get("editor_note"), 155),
       crop: Number(form.get("crop") ?? 50),
     };
+    // The date is optional when starting. Until the couple sets one, use a date about three months away.
+    if (!details.wedding_date) details.wedding_date = defaultWeddingDate();
     const date = new Date(details.wedding_date + "T00:00:00Z");
     if (
       !details.partner_one ||
@@ -104,12 +106,13 @@ export async function GET(request: Request) {
       db.from("weddings").select(columns).eq("id", room.wedding_id).single<Wedding>(),
     ]);
     if (error) throw error;
-    const { id, join_token, reader_token, expires_at, open, guest_style, projector_style, screen_interval, screen_scene, questions, tallies } =
-      room;
+    const { id, join_token, reader_token, expires_at, open, guest_style, projector_style, screen_interval, screen_scene, questions, tallies,
+      sample_tallies, show_samples, capacity } = room;
     const desk: RehearsalDeskData = {
       wedding,
       inbox,
-      room: { id, join_token, reader_token, expires_at, open, guest_style, projector_style, screen_interval, screen_scene, questions, tallies },
+      room: { id, join_token, reader_token, expires_at, open, guest_style, projector_style, screen_interval, screen_scene, questions, tallies,
+        sample_tallies, show_samples, capacity },
     };
     return Response.json(desk, { headers });
   } catch (error) {

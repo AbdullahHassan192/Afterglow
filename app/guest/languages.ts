@@ -1,5 +1,6 @@
 const english = {
   make: "Share a photo",
+  welcome: "Share a photo or a note with {names}. The best ones go in their wedding newspaper.",
   intro: "Take a photo or choose one to share with the couple.",
   camera: "Take a photo",
   choose: "Choose a photo",
@@ -34,6 +35,7 @@ const translations: Record<Language, typeof english> = {
   en: english,
   es: {
     make: "Comparte una foto",
+    welcome: "Comparte una foto o una nota con {names}. Las mejores irán a su periódico de boda.",
     intro: "Toma o elige una foto para compartir con la pareja.",
     camera: "Tomar una foto",
     choose: "Elegir una foto",
@@ -65,6 +67,7 @@ const translations: Record<Language, typeof english> = {
   },
   it: {
     make: "Condividi una foto",
+    welcome: "Condividi una foto o un messaggio con {names}. I più belli finiranno nel loro giornale di nozze.",
     intro: "Scatta o scegli una foto da condividere con la coppia.",
     camera: "Scatta una foto",
     choose: "Scegli una foto",
@@ -96,6 +99,7 @@ const translations: Record<Language, typeof english> = {
   },
   ur: {
     make: "تصویر شیئر کریں",
+    welcome: "{names} کے ساتھ کوئی تصویر یا پیغام شیئر کریں۔ بہترین ان کے شادی کے اخبار میں شامل ہوں گے۔",
     intro: "جوڑے کے ساتھ شیئر کرنے کے لیے تصویر لیں یا منتخب کریں۔",
     camera: "تصویر لیں",
     choose: "تصویر منتخب کریں",

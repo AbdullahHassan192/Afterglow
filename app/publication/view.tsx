@@ -31,12 +31,14 @@ export function LiveEdition({
   token,
   initial,
   screen,
+  samples = false,
 }: {
   token: string;
   initial: PublishedEdition;
   screen: boolean;
+  samples?: boolean;
 }) {
-  const { edition, reconnecting } = useEdition(token, initial);
+  const { edition, reconnecting } = useEdition(token, initial, samples);
   useAnalyticsView("reader_viewed", { ...initial.analytics, actor_role: "reader", surface: "reader",
     mode: analyticsMode(initial.mode === "Demo wedding", initial.mode === "Wedding Edition"),
     approved_count: edition?.stories.length, ui_language: edition?.language }, !screen && !!edition && (initial.analytics?.room_id ?? "reader"));
@@ -409,6 +411,9 @@ function VenueScreen({
     <main ref={screen} style={custom?{background:appearance.background,color:appearance.ink}:undefined}
       className={"live-edition venue-screen venue-" + edition.screen_layout+(single?" venue-single":" venue-broadsheet")+
         (custom?" venue-custom":"")+(custom&&!appearance.masthead?" no-masthead":"")}>
+      {edition.samplePreview && (
+        <p className="sample-banner" role="status">Showing sample content. Your guests don&rsquo;t see these photos.</p>
+      )}
       {custom&&!appearance.masthead ? null : gallery ? (
         <header className="photo-wall-header">
           <h1>{edition.names}</h1>

@@ -12,10 +12,13 @@ import { EmailLinkProblem, SignIn, useHost } from "./auth";
 import { Conflict, readPhoto, readWedding, saveWedding } from "./supabase";
 import { rehearsalKey, type RehearsalLink } from "./rehearsal";
 import RehearsalInvite from "./rehearsal-invite";
+import NewRehearsal from "./new-rehearsal";
 import { blankDraft, couple, dateLine, preparePhoto, suggestedTitle, title, type Draft } from "./wedding";
 
 export default function Editor({ id }: { id: string }) {
   const { host, emailLink } = useHost();
+  // Every new wedding starts as a rehearsal. Signing in happens when the couple goes live.
+  if (id === "new" && !(emailLink && "problem" in emailLink)) return <NewRehearsal />;
   if (host === undefined || emailLink === undefined) return <p className="notice">Opening your wedding…</p>;
   if (emailLink && "problem" in emailLink) return <EmailLinkProblem problem={emailLink.problem} />;
   if (id !== "new" && !host)
@@ -598,7 +601,7 @@ function Workspace({
 
       </div>
       {draft.revision > 0 && tab !== "details" && (
-        <RehearsalInvite publication={title(draft)} date={dateLine(draft.wedding_date)} opening={draft.opening_story} crop={draft.crop} cover={!!draft.cover_path} weddingId={draft.id} names={names} partners={[draft.partner_one, draft.partner_two]} tab={tab} navigate={navigate} dirty={dirty} />
+        <RehearsalInvite publication={title(draft)} date={dateLine(draft.wedding_date)} weddingDate={draft.wedding_date} opening={draft.opening_story} crop={draft.crop} cover={!!draft.cover_path} weddingId={draft.id} names={names} partners={[draft.partner_one, draft.partner_two]} tab={tab} navigate={navigate} dirty={dirty} />
       )}
     </>
   );

@@ -1,35 +1,40 @@
 import { expect, test } from "@playwright/test";
-import { readFileSync } from "node:fs";
 
-test("phone draft survives refresh and saves the preview as a PNG", async ({ page }) => {
+test("the demo starts from a short form that explains what is missing", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
+  let sent: FormData | undefined;
+  let editor = "";
+  await page.route("**/api/rehearsal", async (route) => {
+    if (route.request().method() !== "POST") return route.abort();
+    editor = route.request().headers().authorization;
+    sent = await new Request("http://x", { method: "POST", headers: route.request().headers(),
+      body: new Uint8Array(route.request().postDataBuffer()!) }).formData();
+    return route.fulfill({ status: 201, json: { weddingId: sent.get("id"), expiresAt: new Date(Date.now() + 864e5).toISOString() } });
+  });
+  await page.route("**/studio/rehearsal", (route) => route.fulfill({ body: "<h1>Rehearsal opened</h1>", contentType: "text/html" }));
   await page.goto("/");
   await page.getByRole("link", { name: "Try the demo" }).first().click();
-  await page.getByLabel("First partner").fill("Alex");
+  await expect(page.getByRole("heading", { name: "Whose wedding?" })).toBeVisible();
+  await expect(page.getByLabel("First partner")).toHaveAttribute("placeholder", "Emma");
+  await expect(page.getByLabel("Newspaper title")).toHaveAttribute("placeholder", "The Emma & James Times");
+  await expect(page.getByLabel("Opening story")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Save wedding" })).toHaveCount(0);
   await page.getByLabel("Second partner").fill("Sam");
-  await page.getByLabel("Wedding date").fill("2027-01-30");
-  await expect(page.getByLabel("Newspaper title")).toHaveValue("The Alex & Sam Times");
-  await page.getByLabel("Newspaper title").fill("The Sunday Post");
-  await page.getByLabel("First partner").fill("Alexandra");
-  await page.getByLabel("Opening story").fill("We met at a bus stop.");
-  await page.getByLabel("Guest welcome").fill("Thanks for coming!");
-  await page.getByLabel("Add a cover photo").setInputFiles("public/weddings/tuscany.webp");
-  await page.getByLabel("Crop position").fill("72");
-  await expect(page.getByRole("status")).toHaveText("Draft saved in this browser.");
-  await page.reload();
-  await expect(page.getByLabel("Newspaper title")).toHaveValue("The Sunday Post");
-  await expect(page.getByLabel("Crop position")).toHaveValue("72");
-  await expect(page.getByLabel("Opening story")).toHaveValue("We met at a bus stop.");
-  await expect(page.getByLabel("Guest welcome")).toHaveValue("Thanks for coming!");
-  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  await page.getByRole("button", { name: "Start my rehearsal" }).click();
+  await expect(page.getByText("Add both names to start.")).toBeVisible();
+  await expect(page.getByLabel("First partner")).toBeFocused();
+  expect(sent).toBeUndefined();
+  await page.getByLabel("First partner").fill("Alex");
+  await expect(page.getByText("Add both names to start.")).toHaveCount(0);
+  await expect(page.getByLabel("Newspaper title")).toHaveAttribute("placeholder", "The Alex & Sam Times");
   expect(await page.evaluate(() => document.body.scrollWidth)).toBe(360);
-  const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download cover PNG" }).click();
-  const png = readFileSync(await (await download).path());
-  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1350]);
+  await page.getByRole("button", { name: "Start my rehearsal" }).click();
+  await expect(page.getByRole("heading", { name: "Rehearsal opened" })).toBeVisible();
+  expect(editor).toMatch(/^Bearer [a-f0-9-]{36}$/);
+  expect(Object.fromEntries(sent!)).toMatchObject({ partner_one: "Alex", partner_two: "Sam", wedding_date: "", publication: "" });
 });
 
-test("verify, retry an upload, preview the guest invitation, edit, reopen and sign out", async ({ page, context, browser }) => {
+test("sign in, preview the guest invitation, edit, reopen and sign out", async ({ page, context, browser }) => {
   const user = { id: crypto.randomUUID(), email: "host@example.com" };
   const rehearsalToken = crypto.randomUUID();
   const readerToken = crypto.randomUUID();
@@ -104,56 +109,35 @@ test("verify, retry an upload, preview the guest invitation, edit, reopen and si
     }
     return route.abort();
   });
-  await page.goto("/studio/new");
-  await page.getByLabel("First partner").fill("Dani");
-  await page.getByLabel("Second partner").fill("Chris");
-  await page.getByLabel("Wedding date").fill("2027-01-30");
-  await page.getByLabel("Newspaper title").fill("The Garden Post");
-  await page.getByLabel("Opening story").fill("We met at a wedding.");
-  await page.getByLabel("Add a cover photo").setInputFiles("public/weddings/tuscany.webp");
-  await page.getByRole("button", { name: "Save wedding", exact: true }).click();
+  // New weddings start as rehearsals now, so this one was saved earlier and the host signs in from My weddings.
+  const weddingId = crypto.randomUUID();
+  failUpload = false;
+  saved = {
+    id: weddingId, owner_id: user.id, partner_one: "Dani", partner_two: "Chris", wedding_date: "2027-01-30",
+    publication: "The Garden Post", venue: "", opening_story: "We met at a wedding.", editor_note: "",
+    cover_path: user.id + "/" + weddingId + "/" + crypto.randomUUID() + ".jpg", crop: 50, revision: 1,
+    access_level: "rehearsal", updated_at: "2027-01-01T00:00:00Z",
+  };
+  await page.goto("/studio");
   await page.getByLabel("Email address").fill(user.email);
   if (process.env.TEST_AUTH === "code") {
     await page.getByRole("button", { name: "Email me a code" }).click();
     await page.getByLabel("Email code").fill("123456");
-    await page.getByText("Verify and save").click();
+    await page.getByRole("button", { name: /Verify/ }).click();
     await expect(page.locator("main").getByRole("alert")).toContainText("code didn't work");
-    await page.reload();
-    await page.getByRole("button", { name: "Save wedding", exact: true }).click();
     await page.getByLabel("Email code").fill("654321");
-    await page.getByText("Verify and save").click();
+    await page.getByRole("button", { name: /Verify/ }).click();
   } else {
     await page.getByText("Email me a sign-in link").click();
     await expect(page.getByText("Check your email")).toBeVisible();
     const callback = new URL(redirect);
-    expect(callback.pathname).toBe("/studio/new");
-    expect(callback.searchParams.get("save")).toMatch(/^[a-f0-9-]{36}$/);
+    expect(callback.pathname).toBe("/studio");
     callback.searchParams.set("code", "test-code");
-
-    const otherBrowser = await browser.newContext();
-    try {
-      const otherTab = await otherBrowser.newPage();
-      await otherTab.goto(callback.href);
-      await expect(otherTab.getByRole("heading", { name: "Open this link in your original tab" })).toBeVisible();
-      await expect(otherTab.getByLabel("First partner")).toHaveCount(0);
-    } finally {
-      await otherBrowser.close();
-    }
-
-    // Opening the email in a new tab within the original profile should work.
-    const emailTab = await context.newPage();
-    await emailTab.goto(callback.href);
-    await expect(emailTab.locator("main").getByRole("alert")).toContainText("upload");
-    await expect(emailTab.getByLabel("Newspaper title")).toHaveValue("The Garden Post");
-    await expect(emailTab.getByLabel("Opening story")).toHaveValue("We met at a wedding.");
-    await expect(emailTab.getByLabel("Crop position")).toBeVisible();
-    await expect(emailTab).toHaveURL(/\/studio\/new$/);
-    await page.close();
-    page = emailTab;
+    await page.goto(callback.href);
   }
-  await expect(page.locator("main").getByRole("alert")).toContainText("upload");
-  await page.getByRole("button", { name: "Save wedding", exact: true }).click();
-  await expect(page).toHaveURL(/\/studio\/[^/]+#invite$/);
+  await page.getByText("Open wedding").click();
+  await expect(page).toHaveURL(new RegExp("/studio/" + weddingId));
+  await page.getByRole("button", { name: "Invitations & games", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Try a story with a friend" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Create rehearsal link" })).toBeEnabled();
   await expect(page.getByRole("link", { name: "Go live for $39" })).toHaveCount(0);
@@ -196,7 +180,6 @@ test("verify, retry an upload, preview the guest invitation, edit, reopen and si
   await expect(page.getByRole("link", { name: "Open venue screen" })).toHaveAttribute("href", "/screen/" + readerToken);
   await expect(page.locator('iframe[title="Rehearsal venue preview"]')).toHaveAttribute("src", "/screen/" + readerToken);
   const goLive = page.getByRole("link", { name: "Go live for $39" });
-  const weddingId = new URL(page.url()).pathname.split("/").at(-1);
   await expect(goLive).toHaveAttribute("href", `/checkout?wedding=${weddingId}`);
   await context.route("**/api/checkout", (route) => route.fulfill({ json: { state: "ready" } }));
   await goLive.click();
@@ -221,10 +204,6 @@ test("verify, retry an upload, preview the guest invitation, edit, reopen and si
   await page.getByText("Save changes").click();
   await expect(page.getByText("Wedding saved to your account.", { exact: true })).toBeVisible();
   expect(saved?.cover_path).toBeNull();
-  await page.getByRole("link", { name: "Try the demo" }).first().click();
-  await expect(page.getByLabel("First partner")).toHaveValue("");
-  await page.getByLabel("First partner").fill("Private");
-  await expect(page.getByRole("status")).toHaveText("Draft saved in this browser.");
   await page.getByRole("link", { name: "My weddings" }).click();
   await page.getByText("Sign out").click();
   await expect(page.getByLabel("Email address")).toBeVisible();

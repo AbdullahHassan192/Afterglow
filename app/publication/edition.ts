@@ -13,6 +13,8 @@ export type PublishedEdition = ScreenSettings & {
   availability: import("../guest/shared").GuestAvailability;
   language?: import("../guest/shared").GuestRoom["guest_language"];
   joinToken: string;
+  // A live wedding's projector preview that includes sample content.
+  samplePreview?: boolean;
   opening: PublishedStory | null;
   stories: PublishedStory[];
 };

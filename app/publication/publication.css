@@ -495,3 +495,18 @@
 }
 
 .edition-view-picker{display:flex;gap:10px;flex-wrap:wrap}.edition-view-picker button{min-height:44px;padding:0 9px;border-bottom:2px solid transparent}.edition-view-picker button[aria-pressed=true]{border-color:var(--red);color:var(--red)}.reader-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:20px;padding-block:22px}.reader-gallery button{text-align:start}.reader-gallery button img{width:100%;aspect-ratio:1.22;object-fit:cover}.reader-gallery button span{display:block;margin-top:8px;font:550 22px/1.13 var(--serif);overflow-wrap:anywhere}
+
+.sample-banner {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 5;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #fff3c4;
+  color: #3d3000;
+  font: 600 14px/1.3 "Instrument Sans Variable", Arial, sans-serif;
+  box-shadow: 0 4px 12px #0003;
+  white-space: nowrap;
+}

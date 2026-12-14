@@ -7,10 +7,10 @@ export const publicationMetadata = {
   referrer: "no-referrer" as const,
 };
 
-export async function PublicationPage({ token, screen }: { token: string; screen: boolean }) {
+export async function PublicationPage({ token, screen, samples = false }: { token: string; screen: boolean; samples?: boolean }) {
   try {
-    const edition = await loadEdition(token, true);
-    if (edition) return <LiveEdition token={token} initial={edition} screen={screen} />;
+    const edition = await loadEdition(token, true, samples);
+    if (edition) return <LiveEdition token={token} initial={edition} screen={screen} samples={samples} />;
     return <PaperNotice screen={screen} />;
   } catch {
     return <PaperNotice unavailable screen={screen} />;

@@ -38,6 +38,8 @@ export type GuestRoom = {
   projector_style?:Partial<ProjectorAppearance>;
   questions?:Question[];
   tallies?:Record<string,[number,number]>;
+  sample_tallies?:Record<string,[number,number]>;
+  show_samples?:boolean;
   screen_count?:number;
   auto_approve?:boolean;
   id: string;
@@ -73,9 +75,24 @@ export type GuestStory = {
   featured?: boolean;
   crop?: number;
   revision: number;
+  sample?: boolean;
 };
 
-export const guestStoryColumns = "id,headline,caption,byline,created_at,status,photo_path,revision,featured,crop,published_at";
+export const guestStoryColumns = "id,headline,caption,byline,created_at,status,photo_path,revision,featured,crop,published_at,sample";
+
+// Sample content points at static files shared by every rehearsal, not at storage.
+export const samplePhotoUrl = (path: string) => (path.startsWith("sample/") ? "/weddings/" + path : null);
+
+// A live wedding stops showing sample content on its wedding day. Dates are plain YYYY-MM-DD strings.
+export function samplesVisible(room: Pick<GuestRoom, "show_samples" | "capacity">, weddingDate?: string) {
+  if (room.show_samples === false) return false;
+  return room.capacity !== 200 || !weddingDate || weddingDate > new Date().toISOString().slice(0, 10);
+}
+
+// Keep sample rows only while sample content is visible.
+export function visibleStories<T extends Pick<GuestStory, "sample" | "photo_path">>(stories: T[], visible: boolean) {
+  return stories.filter(story => visible || !story.sample);
+}
 
 export const screenLayouts = { single: "Single story", broadsheet: "Multi-story broadsheet", cinema:"Cinema", album:"Wedding album",gallery:"Photo gallery" } as const;
 export type ScreenLayout = keyof typeof screenLayouts;

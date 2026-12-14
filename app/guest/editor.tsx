@@ -458,7 +458,7 @@ export default function GuestEditor({
             </div>
           )}
           <div className="guest-controls">
-            {!draft.photo && !draft.sent && welcome && <blockquote>{welcome}</blockquote>}
+            {!draft.photo && !draft.sent && <blockquote>{welcome || labels.welcome.replace("{names}", wedding.names)}</blockquote>}
             {!draft.photo && !draft.sent && opening && <details className="guest-message"><summary>Read our story</summary><p>{opening}</p></details>}
             {draft.sent ? (
               <>

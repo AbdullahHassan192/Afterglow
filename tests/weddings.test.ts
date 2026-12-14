@@ -498,3 +498,90 @@ test("a rehearsal editor can change the guest page and projector without exposin
   expect(edition.projector_style).toEqual(projector);
   expect(edition).not.toHaveProperty("guest_style");
 });
+
+test("a new rehearsal starts with sample content that never counts toward its limits", async () => {
+  await pg.exec("set role service_role");
+  const id = crypto.randomUUID(), editor = crypto.randomUUID();
+  const details = { partner_one: "Emma", partner_two: "James", wedding_date: "2027-06-12", venue: "", opening_story: "",
+    editor_note: "", crop: 50 };
+  type Room = { id: string; join_token: string; reader_token: string; questions: { id: string; prompt: string }[];
+    sample_tallies: Record<string, [number, number]>; show_samples: boolean };
+  const { room } = (await pg.query<{ room: Room }>("select start_open_rehearsal($1,$2,$3,null) as room",
+    [id, editor, JSON.stringify(details)])).rows[0];
+  expect(room.show_samples).toBe(true);
+  expect(room.questions.map(q => q.prompt)).toEqual(["cry during the vows?", "be first on the dance floor?"]);
+  expect(room.sample_tallies).toEqual({ [room.questions[0].id]: [18, 7], [room.questions[1].id]: [9, 16] });
+  const { rows } = await pg.query<{ kind: string; status: string; count: number }>(
+    "select case when photo_path is null then 'note' else 'photo' end as kind, status, count(*)::int as count from guest_stories where room_id=$1 and sample group by 1,2 order by 1,2",
+    [room.id]);
+  expect(rows).toEqual([
+    { kind: "note", status: "approved", count: 2 }, { kind: "note", status: "pending", count: 2 },
+    { kind: "photo", status: "approved", count: 5 }, { kind: "photo", status: "declined", count: 1 },
+    { kind: "photo", status: "pending", count: 3 },
+  ]);
+  expect((await pg.query("select headline from guest_stories where room_id=$1 and photo_path='sample/exit-confetti.webp'", [room.id])).rows)
+    .toEqual([{ headline: "Emma & James make it official" }]);
+  // A second rehearsal shares the same static sample files.
+  const other = (await pg.query<{ room: Room }>("select start_open_rehearsal($1,$2,$3,null) as room",
+    [crypto.randomUUID(), crypto.randomUUID(), JSON.stringify(details)])).rows[0].room;
+  expect((await pg.query("select count(*)::int as count from guest_stories where room_id=$1", [other.id])).rows).toEqual([{ count: 13 }]);
+  await pg.exec("reset role");
+  await expect(pg.query("insert into guest_stories(room_id,request_id,photo_path,headline,crop) values ($1,gen_random_uuid(),'sample/cake.webp','Fake',50)", [room.id]))
+    .rejects.toThrow(/guest_stories_photo_path_check/);
+  await pg.exec("set role service_role");
+
+  const edition = async () => (await pg.query<{ edition: { availability: string; stories: { photo_path: string }[] } }>(
+    "select read_guest_edition($1) as edition", [room.reader_token])).rows[0].edition;
+  expect((await edition()).stories).toHaveLength(5);
+  const submit = async (photo: boolean) => (await pg.query<{ result: string }>(
+    "select record_guest_story($1,gen_random_uuid(),$2,'Our first dance','Congrats!','',50) as result",
+    [room.join_token, photo ? room.id + "/" + crypto.randomUUID() + ".jpg" : null])).rows[0].result;
+  for (let i = 0; i < 5; i++) expect(await submit(true)).toBe("saved");
+  expect(await submit(true)).toBe("full");
+  for (let i = 0; i < 3; i++) expect(await submit(false)).toBe("saved");
+  expect(await submit(false)).toBe("full");
+  expect((await edition()).availability).toBe("full");
+
+  await pg.exec("reset role");
+  await pg.query("update guest_rooms set expires_at=now()-interval '1 minute' where id=$1", [room.id]);
+  await pg.exec("set role service_role");
+  await pg.query("select discard_expired_guest_demos($1)", [[room.id]]);
+  expect((await pg.query("select path from retired_photos where path like 'sample/%'")).rows).toEqual([]);
+  expect((await pg.query("select count(*)::int as count from retired_photos where path like $1", [room.id + "/%"])).rows).toEqual([{ count: 5 }]);
+});
+
+test("going live hides sample content until the couple turns it on, and the first guest photo turns it off", async () => {
+  await pg.exec("set role service_role");
+  const id = crypto.randomUUID(), editor = crypto.randomUUID();
+  const details = { partner_one: "Emma", partner_two: "James", wedding_date: "2099-06-12", venue: "", opening_story: "",
+    editor_note: "", crop: 50 };
+  await pg.query("select start_open_rehearsal($1,$2,$3,null)", [id, editor, JSON.stringify(details)]);
+  expect((await pg.query<{ claimed: boolean }>("select claim_open_rehearsal($1,$2,$3) as claimed", [id, editor, alice])).rows[0].claimed).toBe(true);
+  const rehearsalQuestions = (await pg.query<{ questions: unknown }>("select questions from guest_rooms where wedding_id=$1", [id])).rows[0].questions;
+  const live = (await pg.query<{ id: string }>("select activate_wedding_edition($1,$2,'order-sample') as id", [id, alice])).rows[0].id;
+  type Room = { reader_token: string; join_token: string; show_samples: boolean; questions: unknown; sample_tallies: object };
+  const room = async () => (await pg.query<Room>("select * from guest_rooms where id=$1", [live])).rows[0];
+  const before = await room();
+  expect(before.show_samples).toBe(false);
+  expect(before.questions).toEqual(rehearsalQuestions);
+  expect(Object.keys(before.sample_tallies)).toHaveLength(2);
+  expect((await pg.query("select count(*)::int as count from guest_stories where room_id=$1 and sample", [live])).rows).toEqual([{ count: 13 }]);
+  const stories = async (preview: boolean) => (await pg.query<{ edition: { stories: unknown[]; sample_preview: boolean } }>(
+    "select read_guest_edition($1,$2) as edition", [before.reader_token, preview])).rows[0].edition;
+  expect((await stories(true)).stories).toHaveLength(0);
+
+  await asUser(bob);
+  await expect(pg.query("select set_sample_content($1,true)", [live])).rejects.toThrow(/unavailable/);
+  await asUser(alice);
+  expect((await pg.query("select set_sample_content($1,true) as ok", [live])).rows).toEqual([{ ok: true }]);
+  await pg.exec("set role service_role");
+  expect((await stories(false)).stories).toHaveLength(0);
+  expect(await stories(true)).toMatchObject({ sample_preview: true, stories: expect.arrayContaining([expect.anything()]) });
+  expect((await stories(true)).stories).toHaveLength(5);
+
+  await pg.query("select record_guest_story($1,gen_random_uuid(),$2,'Hello','','',50)", [before.join_token, live + "/" + crypto.randomUUID() + ".jpg"]);
+  expect((await room()).show_samples).toBe(false);
+  await asUser(alice);
+  expect((await pg.query("select set_sample_content($1,true) as ok", [live])).rows).toEqual([{ ok: false }]);
+  await pg.exec("set role service_role");
+});

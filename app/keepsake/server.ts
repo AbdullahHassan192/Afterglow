@@ -8,7 +8,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { editorRoom, guestDatabase, GuestError } from "../guest/server";
 import { imagePath } from "../editions";
-import { guestPhotoBucket, isUUID, sampleEdition, samplePublication, storyTextLimits, type SampleName } from "../guest/shared";
+import { guestPhotoBucket, isUUID, sampleEdition, samplePhotoUrl, samplePublication, storyTextLimits, type SampleName } from "../guest/shared";
 import { describeEdition, editionRecord } from "../publication/server";
 import type { PublishedStory } from "../publication/edition";
 import { coverPhotoHeight, insidePhotoHeight, insidePhotoWidth, paginateEdition, printWidth, type EditionContent } from "./pagination";
@@ -18,10 +18,12 @@ export type PrintStory = Omit<PublishedStory, "photo"> & { image: Buffer | null;
 type PrintMessage = { caption: string; byline: string };
 type PrintContent = EditionContent & { messages: PrintMessage[]; resultRows?:VoteRow[]; partners: readonly [string, string] };
 
-async function approvedMessages(db: Database, room: string) {
-  const { data, error } = await db.from("guest_stories").select("caption,byline")
-    .eq("room_id", room).eq("status", "approved").is("photo_path", null)
-    .order("created_at").returns<PrintMessage[]>();
+// A live wedding never prints sample content. A rehearsal prints it while it is showing.
+async function approvedMessages(db: Database, room: string, samples: boolean) {
+  let query = db.from("guest_stories").select("caption,byline")
+    .eq("room_id", room).eq("status", "approved").is("photo_path", null);
+  if (!samples) query = query.eq("sample", false);
+  const { data, error } = await query.order("created_at").returns<PrintMessage[]>();
   if (error) throw error;
   return data;
 }
@@ -36,11 +38,12 @@ async function loadContent(db: Database, credential: string, input: unknown): Pr
   if (!input || typeof input !== "object") throw missing;
   if ("demo" in input && input.demo === true) {
     const room = await editorRoom(db, credential);
-    const [record, messages] = await Promise.all([editionRecord(db, room.reader_token), approvedMessages(db, room.id)]);
+    const samples = room.capacity !== 200 && room.show_samples !== false;
+    const [record, messages] = await Promise.all([editionRecord(db, room.reader_token), approvedMessages(db, room.id, samples)]);
     if (!record) throw missing;
     const partners = record.sample ? samplePartners(record.sample)
       : [record.wedding!.partner_one, record.wedding!.partner_two] as const;
-    return { ...describeEdition(record, (_id, photo) => photo), partners, messages,resultRows:voteResults(room,partners) };
+    return { ...describeEdition(record, printPath), partners, messages,resultRows:voteResults(room,partners,samples) };
   }
 
   if (!("weddingId" in input) || !isUUID(input.weddingId)) throw missing;
@@ -57,19 +60,22 @@ async function loadContent(db: Database, credential: string, input: unknown): Pr
 
   const room = await db
     .from("guest_rooms")
-    .select("id,reader_token,questions,tallies")
+    .select("id,reader_token,questions,tallies,sample_tallies,show_samples")
     .eq("archived", false)
     .eq("wedding_id", input.weddingId)
     .eq("capacity", wedding.access_level === "paid" ? 200 : 5)
-    .maybeSingle<Pick<GuestRoom,"id"|"reader_token"|"questions"|"tallies">>();
+    .maybeSingle<Pick<GuestRoom,"id"|"reader_token"|"questions"|"tallies"|"sample_tallies"|"show_samples">>();
   if (room.error) throw room.error;
+  const samples = wedding.access_level !== "paid" && room.data?.show_samples !== false;
   const [record, messages] = room.data ? await Promise.all([
-    editionRecord(db, room.data.reader_token), approvedMessages(db, room.data.id),
+    editionRecord(db, room.data.reader_token), approvedMessages(db, room.data.id, samples),
   ]) : [null, []];
-  const edition = describeEdition(record ?? { sample: null, wedding, stories: [] }, (_id, photo) => photo);
+  const edition = describeEdition(record ?? { sample: null, wedding, stories: [] }, printPath);
   const partners=[wedding.partner_one,wedding.partner_two] as const;
-  return { ...edition, messages, partners,resultRows:room.data?voteResults(room.data,partners):undefined, mode: wedding.access_level === "paid" ? "Wedding Edition" : "Rehearsal" };
+  return { ...edition, messages, partners,resultRows:room.data?voteResults(room.data,partners,samples):undefined, mode: wedding.access_level === "paid" ? "Wedding Edition" : "Rehearsal" };
 }
+
+const printPath = (_id: string, photo: string) => samplePhotoUrl(photo) ?? photo;
 
 async function readPhoto(db: Database | null, id: string, photo: string) {
   if (photo.startsWith("/weddings/")) return readFile(path.join(process.cwd(), "public", photo));

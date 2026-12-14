@@ -28,15 +28,19 @@ export async function POST(request: Request) {
         .maybeSingle();
       if (!owner) throw new GuestError("Open a wedding you own.", 403);
     }
-    const { data: photos, error } = await db
+    // Sample content goes into a rehearsal's drafts while it is showing, never into a live wedding's.
+    const { data: settings, error: settingsError } = await db
+      .from("guest_rooms").select("capacity,show_samples").eq("id", room).single();
+    if (settingsError) throw settingsError;
+    let query = db
       .from("guest_stories")
       .select("id,headline,caption")
       .eq("room_id", room)
       .eq("status", "approved")
       .not("photo_path", "is", null)
-      .neq("caption", "")
-      .order("published_at", { ascending: false })
-      .limit(24);
+      .neq("caption", "");
+    if (settings.capacity === 200 || !settings.show_samples) query = query.eq("sample", false);
+    const { data: photos, error } = await query.order("published_at", { ascending: false }).limit(24);
     if (error) throw error;
     if (!photos.length) throw new GuestError("Approve a photo with a caption first.", 400);
     const { data: claim, error: limitError } = await db

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { db } from "../studio/supabase";
 import type { PublishedEdition } from "./edition";
 
-export function useEdition(token: string, initial: PublishedEdition) {
+export function useEdition(token: string, initial: PublishedEdition, samples = false) {
   const [edition, setEdition] = useState<PublishedEdition | null>(initial);
   const [reconnecting, setReconnecting] = useState(false);
 
@@ -24,7 +24,7 @@ export function useEdition(token: string, initial: PublishedEdition) {
       request = new AbortController();
       const timeout = setTimeout(() => request?.abort(), 8000);
       try {
-        const response = await fetch("/api/paper/" + token, { cache: "no-store", signal: request.signal });
+        const response = await fetch("/api/paper/" + token + (samples ? "?samples" : ""), { cache: "no-store", signal: request.signal });
         if (response.status === 404) {
           if (active) setEdition(null);
           return;

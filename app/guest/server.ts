@@ -8,7 +8,7 @@ import { requestAnalytics } from "../analytics/server";
 import { couple, dateLine, title } from "../studio/wedding";
 import {
   guestPhotoBucket, guestStoryColumns, isUUID, photoBytes, rehearsalLimit, sampleEdition,
-  screenLayouts, moderationParams, samplePublication, storyTextLimits,
+  screenLayouts, moderationParams, samplePhotoUrl, samplePublication, storyTextLimits, visibleStories,
   type GuestAvailability, type GuestPage, type GuestRoom, type GuestStory, type Inbox, type Moderation, type SampleName,
 } from "./shared";
 
@@ -41,7 +41,7 @@ async function findRoom(db: Database, token: string, role: "join_token" | "edito
 
 async function availability(db: Database, room: GuestRoom, kind?: "photo" | "note"): Promise<GuestAvailability> {
   if (!room.open) return "paused";
-  let query = db.from("guest_stories").select("id", { count: "exact", head: true }).eq("room_id", room.id);
+  let query = db.from("guest_stories").select("id", { count: "exact", head: true }).eq("room_id", room.id).eq("sample", false);
   if (room.note_capacity && kind) {
     query = kind === "note" ? query.is("photo_path", null) : query.not("photo_path", "is", null);
   }
@@ -122,18 +122,21 @@ async function reviewRoom(db: Database, token: string) {
 
 export async function demoInbox(editorToken: string, db = guestDatabase(), existing?: GuestRoom): Promise<Inbox> {
   const room = existing ?? await reviewRoom(db, editorToken);
-  const { data, error } = await db.from("guest_stories").select(guestStoryColumns).eq("room_id", room.id)
+  const result = await db.from("guest_stories").select(guestStoryColumns).eq("room_id", room.id)
     .order("created_at", { ascending: false }).returns<GuestStory[]>();
-  if (error) throw error;
+  if (result.error) throw result.error;
+  // Sample content the couple has hidden stays out of the review list.
+  const data = visibleStories(result.data, room.show_samples !== false);
   const bucket = db.storage.from(guestPhotoBucket);
-  const paths = data.flatMap(story => story.photo_path ? [story.photo_path] : []);
+  const paths = data.flatMap(story => story.photo_path && !story.sample ? [story.photo_path] : []);
   const urls = paths.length ? (await bucket.createSignedUrls(paths, 300)).data : [];
   const photos = new Map(urls?.map(photo => [photo.path, photo.signedUrl]));
   return {
     readerToken: room.reader_token, capacity: room.capacity, noteCapacity: room.note_capacity,
     analytics: analyticsConfigured ? { room_id: room.id, wedding_id: room.wedding_id ?? undefined, mode: room.sample ? "qr_demo" : room.capacity === 200 ? "live" : "rehearsal" } : undefined,
     screen: { projector_style:room.projector_style, screen_count:room.screen_count,auto_approve:room.auto_approve,screen_layout: room.screen_layout, rotation_paused: room.rotation_paused },
-    stories: data.map(({ photo_path, ...story }) => ({ ...story, isMessage: photo_path === null, photo: photo_path ? photos.get(photo_path) || undefined : undefined })),
+    stories: data.map(({ photo_path, ...story }) => ({ ...story, isMessage: photo_path === null,
+      photo: photo_path ? samplePhotoUrl(photo_path) ?? photos.get(photo_path) ?? undefined : undefined })),
   };
 }
 

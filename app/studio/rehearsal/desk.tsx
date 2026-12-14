@@ -18,7 +18,7 @@ import {GuestSettings, ProjectorSettings} from "../presentation-settings";
 import { HostGame } from "../game";
 import { rehearsalKey, type RehearsalDeskData, type RehearsalLink } from "../rehearsal";
 import { db } from "../supabase";
-import { couple, dateLine, title } from "../wedding";
+import { couple, dateLine, preparePhoto, title } from "../wedding";
 import { Select } from "../../ui/select";
 
 const tabs = ["Invitations & games", "Review photos & notes", "Projector", "Newspaper & album","Guest settings"] as const;
@@ -176,6 +176,12 @@ export default function RehearsalDesk() {
                 three notes.
               </p>
               <InviteCard token={room.join_token} names={names} newspaper={title(wedding)} weddingId={wedding.id} mode="Rehearsal" />
+              <CoverPhoto
+                key={wedding.cover_path ?? "none"}
+                photo={wedding.cover_path ? "/api" + paper + "/photo/opening?v=" + wedding.cover_path.split("/").at(-1) : undefined}
+                editor={link.editor}
+                refresh={refresh}
+              />
               <Welcome
                 key={wedding.id}
                 welcome={wedding.editor_note}
@@ -306,7 +312,7 @@ export default function RehearsalDesk() {
                   id:"opening",headline:names,caption:wedding.opening_story,byline:"",crop:wedding.crop,
                   photo:wedding.cover_path?"/api"+paper+"/photo/opening":undefined,
                 }}
-                votes={voteResults(room,partners)}
+                votes={voteResults(room,partners,room.show_samples !== false)}
                 partners={partners}
                 entries={approved}
               />
@@ -355,16 +361,77 @@ function Welcome({
       <h3>What guests see</h3>
       <label>
         Guest welcome
-        <textarea maxLength={155} rows={2} value={note} onChange={(event) => setNote(event.target.value)} />
+        <textarea
+          maxLength={155}
+          rows={2}
+          value={note}
+          placeholder="Share your favorite moment from tonight. We'll print the best ones in our wedding newspaper!"
+          onChange={(event) => setNote(event.target.value)}
+        />
       </label>
       <label>
         Opening story
-        <textarea maxLength={280} rows={3} value={story} onChange={(event) => setStory(event.target.value)} />
+        <textarea
+          maxLength={280}
+          rows={3}
+          value={story}
+          placeholder="We met at a friend's barbecue in 2019…"
+          onChange={(event) => setStory(event.target.value)}
+        />
       </label>
       <button className="btn" disabled={busy}>
         Save welcome and story
       </button>
       <p role="status">{notice}</p>
     </form>
+  );
+}
+
+function CoverPhoto({ photo, editor, refresh }: { photo?: string; editor: string; refresh: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  async function upload(file: File) {
+    setBusy(true);
+    setNotice("");
+    try {
+      const body = new FormData();
+      body.set("cover", await preparePhoto(file), "cover.jpg");
+      body.set("crop", "50");
+      const response = await fetch("/api/rehearsal/cover", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + editor },
+        body,
+      });
+      if (!response.ok) {
+        const failure = await response.json().catch(() => null);
+        throw new Error(failure?.error ?? "Could not save your cover photo. Try again.");
+      }
+      await refresh();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not save your cover photo. Try again.");
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="wedding-tools settings cover-photo">
+      <h3>Cover photo</h3>
+      <p>The first photo in your newspaper. Guests can see it on their page too.</p>
+      {photo && <img src={photo} alt="Your cover photo" />}
+      <label className="upload">
+        <span className="link">{busy ? "Saving…" : photo ? "Change cover photo" : "Add a cover photo"}</span>
+        <input
+          type="file"
+          className="sr-only"
+          accept="image/jpeg,image/png,image/webp"
+          disabled={busy}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) void upload(file);
+          }}
+        />
+      </label>
+      {notice && <p role="alert">{notice}</p>}
+    </div>
   );
 }
