@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Composer, type ComposerProps } from "./composer";
+import { tourSignal } from "./studio/tour/steps";
 import "./workshop.css";
 
 // The studio's newspaper editor, opened in a dialog. Section E of the first-run plan moves it into the page.
@@ -9,7 +10,14 @@ export function HostComposer(props: ComposerProps) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="btn red" onClick={() => setOpen(true)}>
+      <button
+        className="btn red"
+        data-tour="newspaper"
+        onClick={() => {
+          tourSignal("newspaper-opened");
+          setOpen(true);
+        }}
+      >
         Design each page
       </button>
       {open && <NewspaperDialog host={props} close={() => setOpen(false)} />}

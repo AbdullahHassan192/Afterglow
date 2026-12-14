@@ -4,6 +4,7 @@ import { get, set, del } from "idb-keyval";
 import type { VoteRow } from "./vote-results";
 import { db } from "./studio/supabase";
 import { Select } from "./ui/select";
+import { tourSignal } from "./studio/tour/steps";
 
 export type Entry = {
   id: string;
@@ -332,6 +333,7 @@ export function Composer({ entries, pub, addition, cover, votes, partners }: Com
   function change(patch: Partial<Issue>) {
     update({ ...issue, ...patch });
     say("");
+    tourSignal("newspaper-edited");
   }
   function edit(patch: Partial<Page>) {
     change({ pages: issue.pages.map((p, i) => (i === n ? { ...page, ...patch } : p)) });
@@ -403,6 +405,7 @@ export function Composer({ entries, pub, addition, cover, votes, partners }: Com
       const pages = initial(stories, pub).pages;
       update((current) => ({ ...current, pages: [...current.pages, ...pages] }));
       visit(issue.pages.length);
+      tourSignal("newspaper-edited");
       say("Draft pages added. Check the names and details before printing.");
     } catch (error) {
       say(error instanceof Error ? error.message : "Could not draft stories. Try again.");

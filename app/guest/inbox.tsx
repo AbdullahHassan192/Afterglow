@@ -13,6 +13,7 @@ import {
   type StoryText,
 } from "./shared";
 import { Select } from "../ui/select";
+import { firstRealPhoto, tourSignal } from "../studio/tour/steps";
 
 type Story = Inbox["stories"][number];
 const filters = ["Pending", "Published", "Archived"] as const;
@@ -46,8 +47,11 @@ export function StoryInbox({
   const [selected, setSelected] = useState<Story>();
   const [notice, setNotice] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
+  // A real guest's photo goes above the sample content waiting for review.
   const groups = {
-    Pending: stories.filter((story) => story.status === "pending"),
+    Pending: stories
+      .filter((story) => story.status === "pending")
+      .sort((a, b) => Number(!!a.sample) - Number(!!b.sample)),
     Published: stories.filter((story) => story.status === "approved"),
     Archived: stories.filter((story) => story.status === "declined" || story.status === "removed"),
   };
@@ -59,6 +63,7 @@ export function StoryInbox({
 
   // Sample content never uses up the rehearsal's limits.
   const real = stories.filter((story) => !story.sample);
+  const yours = stories.some((story) => story.sample) ? firstRealPhoto(stories)?.id : undefined;
   const queue = groups.Pending;
   const next = queue[(queue.findIndex((s) => s.id === selected?.id) + 1) % queue.length];
   return (
@@ -97,7 +102,11 @@ export function StoryInbox({
       ) : (
         <ul>
           {groups[filter].map((story) => (
-            <li key={story.id}>
+            <li
+              key={story.id}
+              className={story.id === yours ? "story-yours" : undefined}
+              data-tour={story.id === yours ? "your-photo" : undefined}
+            >
               <button
                 type="button"
                 className="invite-story-button"
@@ -401,6 +410,7 @@ export function ScreenControls({
     setError("");
     try {
       await update(settings);
+      if ("p_layout" in settings) tourSignal("layout-changed");
     } catch {
       setError("Couldn't update the venue screen. Try again.");
     } finally {
@@ -409,7 +419,7 @@ export function ScreenControls({
   }
 
   return (
-    <section className="screen-controls" aria-label="Screen">
+    <section className="screen-controls" aria-label="Screen" data-tour="projector">
       <h3>Venue display</h3>
       {inbox.screen.projector_style?.custom&&<p>The custom layout is active. Turn it off below to use a preset.</p>}
       <fieldset disabled={!!pending}>
@@ -436,7 +446,13 @@ export function ScreenControls({
         )}
       </fieldset>
       <div className="invite-actions">
-        <a className="link" href={screenPath(inbox.readerToken)} target="_blank" rel="noreferrer">
+        <a
+          className="link"
+          href={screenPath(inbox.readerToken)}
+          target="_blank"
+          rel="noreferrer"
+          onClick={() => tourSignal("screen-opened")}
+        >
           Open venue screen
         </a>
         <a className="link" href={readerPath(inbox.readerToken)} target="_blank" rel="noreferrer">

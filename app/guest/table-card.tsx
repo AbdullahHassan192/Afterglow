@@ -7,6 +7,7 @@ import { PrintedBrand } from "../brand";
 import { preparePhoto } from "../studio/wedding";
 import "./table-card.css";
 import { Select } from "../ui/select";
+import { tourSignal } from "../studio/tour/steps";
 
 const templates = {
   press: { label: "Broadsheet", ink: "#25211c", paper: "#fffdf6", font: "var(--mast)" },
@@ -113,6 +114,7 @@ export function TableCard({
       <button
         className="btn red table-card-trigger"
         type="button"
+        data-tour="table-card"
         onClick={() => {
           onOpen();
           setOpen(true);
@@ -187,6 +189,7 @@ export function TableCard({
                   try {
                     await set(key, card);
                     setError("Card saved.");
+                    tourSignal("card-saved");
                   } catch {
                     setError("Could not save the card.");
                   }
@@ -351,7 +354,10 @@ export function TableCard({
                   <button type="submit" className="btn outline-btn" disabled={busy}>
                     Save card
                   </button>
-                  <button type="button" className="btn red" disabled={busy} onClick={() => window.print()}>
+                  <button type="button" className="btn red" disabled={busy} onClick={() => {
+                    tourSignal("card-printed");
+                    window.print();
+                  }}>
                     Print or save PDF
                   </button>
                 </div>

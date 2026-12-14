@@ -1,0 +1,301 @@
+/* Rehearsal checklist: a sidebar on the right on wide screens, a bottom sheet below that.
+   Collapsed, it is a small pill in the corner. */
+.tour {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 40;
+  font-size: 15px;
+}
+/* Leave room under the last controls so the pill or sheet never covers them. */
+body:has(.tour) {
+  padding-bottom: 88px;
+}
+.tour-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 18px 8px 10px;
+  border-radius: 999px;
+  background: var(--reception);
+  color: var(--paper);
+  font-weight: 600;
+  box-shadow: 0 8px 24px #18120a40;
+}
+.tour-pill:hover {
+  color: var(--reception-accent);
+}
+.tour-ring {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: conic-gradient(var(--reception-accent) calc(var(--turn) * 360deg), #ffffff30 0);
+  mask: radial-gradient(circle, transparent 9px, #000 10px);
+}
+.tour-panel {
+  --pad: 18px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  padding: var(--pad) var(--pad) 10px;
+}
+/* The title and Hide button stay put while the list scrolls. */
+.tour-panel header {
+  position: sticky;
+  top: calc(var(--pad) * -1);
+  z-index: 1;
+  margin: calc(var(--pad) * -1) calc(var(--pad) * -1) 0;
+  padding: var(--pad) var(--pad) 0;
+  background: var(--paper);
+}
+@media (min-width: 1100px) {
+  .tour:has(.tour-panel) {
+    top: 0;
+    right: 0;
+    bottom: 0;
+  }
+  .tour-panel {
+    --pad: 22px;
+    width: 340px;
+    height: 100%;
+    border-left: 1px solid var(--ink);
+  }
+  /* The page moves over so the sidebar sits beside it, not on top. */
+  body:has(.tour-panel) {
+    padding-right: 340px;
+  }
+}
+@media (max-width: 1099px) {
+  .tour:has(.tour-panel) {
+    left: 0;
+    right: 0;
+    bottom: 0;
+  }
+  .tour-panel {
+    width: 100%;
+    max-height: 55dvh;
+    border-top: 1px solid var(--ink);
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 -10px 30px #18120a30;
+  }
+  /* The sheet covers the bottom of the page, so the page can scroll past it. */
+  body:has(.tour-panel) {
+    padding-bottom: 56dvh;
+  }
+  /* While the pointer is up, the sheet steps aside so it doesn't cover the control. */
+  .tour[data-pointing] .tour-panel {
+    display: none;
+  }
+}
+.tour-panel header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+}
+.tour-panel h2 {
+  font: 550 24px/1.1 var(--serif);
+  letter-spacing: -0.03em;
+}
+.tour-panel header p {
+  margin-top: 4px;
+  color: #5d574d;
+}
+.tour-panel progress {
+  appearance: none;
+  flex-basis: 100%;
+  width: 100%;
+  height: 4px;
+  margin: 12px 0 6px;
+  border: 0;
+  background: #e4dfd3;
+}
+.tour-panel progress::-webkit-progress-bar {
+  background: #e4dfd3;
+}
+.tour-panel progress::-webkit-progress-value {
+  background: var(--red);
+  transition: width 0.3s;
+}
+.tour-panel progress::-moz-progress-bar {
+  background: var(--red);
+}
+.tour-panel ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.tour-panel li {
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  align-items: start;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid #e4dfd3;
+}
+.tour-panel li:first-child {
+  border-top: 0;
+}
+.tour-panel li strong {
+  display: block;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.tour-panel li small {
+  display: block;
+  margin-top: 2px;
+  color: #5d574d;
+  line-height: 1.35;
+}
+.tour-panel li .link {
+  white-space: nowrap;
+  font-size: 14px;
+}
+.tour-tick {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid #b9b2a4;
+  font-size: 12px;
+  font-weight: 650;
+}
+.tour-panel li.done strong {
+  color: #5d574d;
+  text-decoration: line-through;
+  text-decoration-color: #b9b2a4;
+}
+.tour-panel li.done .tour-tick {
+  background: #2e6b45;
+  border-color: #2e6b45;
+  color: white;
+}
+.tour-panel li.current .tour-tick {
+  border-color: var(--red);
+  color: var(--red);
+}
+.tour-panel .tour-final {
+  grid-template-columns: 26px 1fr;
+}
+.tour-panel .tour-final > button {
+  grid-column: 2;
+  justify-self: start;
+}
+.tour-panel .tour-final .btn {
+  font-size: 15px;
+  min-height: 42px;
+  padding: 0.6em 1.1em;
+}
+.tour-final .tour-tick {
+  border-color: var(--reception-accent);
+  color: #9a7631;
+}
+.tour-final.ready {
+  background: #f3ead6;
+  margin: 4px calc(var(--pad) * -1) 0;
+  padding: 12px var(--pad);
+}
+
+/* Welcome on first open */
+.tour-welcome {
+  width: min(460px, 94%);
+  padding: 30px;
+  border: 1px solid var(--ink);
+}
+.tour-welcome h2 {
+  font: 550 32px/1.05 var(--serif);
+  letter-spacing: -0.04em;
+}
+.tour-welcome p {
+  margin: 12px 0 22px;
+  line-height: 1.5;
+}
+.tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+}
+.tour-welcome .btn {
+  font-size: 16px;
+}
+
+/* Pointer: dims the page except the outlined control, with a caption beside it. */
+.tour-spotlight,
+.tour-dim {
+  position: fixed;
+  z-index: 45;
+  pointer-events: none;
+}
+.tour-spotlight {
+  border-radius: 8px;
+  outline: 3px solid var(--reception-accent);
+  outline-offset: 0;
+  box-shadow: 0 0 0 9999px #18120a8c;
+  transition: top 0.2s, left 0.2s, width 0.2s, height 0.2s;
+}
+.tour-dim {
+  inset: 0;
+  background: #18120a8c;
+}
+.tour-caption {
+  position: fixed;
+  z-index: 46;
+  width: min(320px, calc(100vw - 32px));
+  padding: 16px 18px;
+  background: var(--reception);
+  color: var(--paper);
+  border-radius: 6px;
+  box-shadow: 0 12px 32px #18120a66;
+  animation: tour-in 0.2s ease-out;
+}
+.tour-caption:focus {
+  outline: none;
+}
+.tour-caption:focus-visible {
+  outline: 3px solid var(--reception-accent);
+  outline-offset: 3px;
+}
+.tour-caption small {
+  color: var(--reception-accent);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.tour-caption strong {
+  display: block;
+  margin-top: 4px;
+  font: 550 21px/1.15 var(--serif);
+}
+.tour-caption p {
+  margin: 8px 0 14px;
+  line-height: 1.45;
+}
+.tour-caption .btn {
+  font-size: 15px;
+  min-height: 40px;
+  padding: 0.5em 1.2em;
+}
+.tour-caption .link {
+  color: var(--paper);
+}
+.tour-caption .link:hover {
+  color: var(--reception-accent);
+}
+@keyframes tour-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-spotlight,
+  .tour-caption,
+  .tour-panel progress::-webkit-progress-value {
+    transition: none;
+    animation: none;
+  }
+}

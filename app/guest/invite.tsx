@@ -6,6 +6,7 @@ import { TableCard } from "./table-card";
 import { track, useAnalyticsView } from "../analytics/browser";
 import { withGuestSource, type AnalyticsContext } from "../analytics/events";
 import { joinPath } from "./shared";
+import { tourSignal } from "../studio/tour/steps";
 
 export function InviteCard({
   token,
@@ -63,7 +64,7 @@ export function InviteCard({
 
   return (
     <div className="invite-card">
-      <div className="invite-code">
+      <div className="invite-code" data-tour="guest-qr">
         {qr && <img alt={mode + " guest QR code"} src={qr} width={158} height={158} />}
         <strong>{mode}</strong>
       </div>
@@ -104,6 +105,7 @@ export function InviteCard({
               className="link"
               href={qr}
               onClick={() => {
+                tourSignal("card-printed");
                 if (analytics) track("invite_action_completed", { ...analytics, action: "download_qr" });
               }}
             >

@@ -103,3 +103,5 @@
 .pick-gallery .layout-sketch {grid-template-columns:1fr 1fr}
 .pick-gallery .layout-sketch i {background:#965d50}
 .pick-gallery i:first-child{background:#635049}
+/* A real guest's photo sits above sample content in the review list. */
+.invite-stories li.story-yours { box-shadow: inset 3px 0 0 var(--red); padding-left: 10px; }

@@ -20,8 +20,16 @@ import { rehearsalKey, type RehearsalDeskData, type RehearsalLink } from "../reh
 import { db } from "../supabase";
 import { couple, dateLine, preparePhoto, title } from "../wedding";
 import { Select } from "../../ui/select";
+import { Tour } from "../tour/tour";
+import type { TourSection } from "../tour/steps";
 
 const tabs = ["Invitations & games", "Review photos & notes", "Projector", "Newspaper & album","Guest settings"] as const;
+const sectionTabs: Record<TourSection, (typeof tabs)[number]> = {
+  invite: tabs[0],
+  review: tabs[1],
+  projector: tabs[2],
+  newspaper: tabs[3],
+};
 
 async function send(url: string, editor: string, body: object, method = "PATCH") {
   const response = await fetch(url, {
@@ -44,6 +52,10 @@ export default function RehearsalDesk() {
   const claiming = useRef(false);
   const upgrade = useRef<HTMLDialogElement>(null);
   const { host, emailLink } = useHost();
+  const showSection = useCallback((section: TourSection) => {
+    setTab(sectionTabs[section]);
+    setNotice("");
+  }, []);
 
   useEffect(() => {
     void get<RehearsalLink>(rehearsalKey)
@@ -114,6 +126,7 @@ export default function RehearsalDesk() {
   const partners = [wedding.partner_one, wedding.partner_two] as const;
   const paper = readerPath(room.reader_token);
   const approved = inbox.stories.filter((story) => story.status === "approved");
+  const goLive = () => (host ? void claim() : upgrade.current?.showModal());
   const update = async (input: object, endpoint = "/api/rehearsal") => {
     await send(endpoint, link.editor, input);
     await refresh();
@@ -138,7 +151,7 @@ export default function RehearsalDesk() {
         <button
           className="btn red"
           disabled={busy}
-          onClick={() => (host ? void claim() : upgrade.current?.showModal())}
+          onClick={goLive}
         >
           {busy ? "Opening checkout..." : "Get the wedding edition for " + editionPrice}
         </button>
@@ -189,7 +202,7 @@ export default function RehearsalDesk() {
                 save={update}
               />
             </div>
-            <aside>
+            <aside data-tour="game">
               <HostGame
                 key={room.id}
                 room={room}
@@ -320,6 +333,17 @@ export default function RehearsalDesk() {
           </div>
         )}
       </section>
+      <Tour
+        weddingId={wedding.id}
+        roomId={room.id}
+        names={names}
+        wedding={wedding}
+        questions={room.questions ?? []}
+        stories={inbox.stories}
+        show={showSection}
+        goLive={goLive}
+        goLiveLabel={busy ? "Opening checkout..." : "Go live: " + editionPrice}
+      />
       <dialog ref={upgrade} className="auth-dialog" aria-labelledby="sign-title">
         <button className="close" aria-label="Close" onClick={() => upgrade.current?.close()}>
           ×
@@ -357,7 +381,7 @@ function Welcome({
     }
   }
   return (
-    <form className="wedding-tools settings" onSubmit={submit}>
+    <form className="wedding-tools settings" onSubmit={submit} data-tour="welcome">
       <h3>What guests see</h3>
       <label>
         Guest welcome
@@ -413,7 +437,7 @@ function CoverPhoto({ photo, editor, refresh }: { photo?: string; editor: string
     }
   }
   return (
-    <div className="wedding-tools settings cover-photo">
+    <div className="wedding-tools settings cover-photo" data-tour="cover">
       <h3>Cover photo</h3>
       <p>The first photo in your newspaper. Guests can see it on their page too.</p>
       {photo && <img src={photo} alt="Your cover photo" />}
