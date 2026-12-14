@@ -21,17 +21,15 @@ Create new QR cards from the Vercel production address. A card always points to 
 
 ## First visit
 
-- Choose **Try the live demo**, pick a photo from Meher and Ali’s wedding, and keep or edit the caption. Choose **Send for review** and **Show on screen** to add the photo to the wall. Choose **See it in the newspaper** to try two designs with the same photo and caption. The walkthrough stays in the current tab and resets when closed.
-- Choose **Make a sample newspaper** on the homepage to open the A4 editor without an account. Change the cover photo, choose a design, edit the title or a sample message, and set the questions and answer key for **Who’s more likely to…?**. The preview and download use the same PDF renderer as a real wedding.
-- For a real network test choose **Try on two devices** and **Create sample QR code**. Leave the first tab open, open the guest link on another device and submit a story. Approve it in the original tab. The online newspaper and venue display refresh automatically. A separate editor credential stays in the initiating browser tab. Sample rooms expire after 24 hours. Creating another triggers a batch cleanup of expired rooms.
+Choose **Try the demo** on the homepage. Type both partners' names (the date and newspaper title are optional) and choose **Start my rehearsal**. The rehearsal opens with sample photos, notes and game votes so the review queue, projector and newspaper already have content. A checklist walks through the rest: customize and print the table card, write what guests see, send your own photo from a phone, approve it, watch it on the projector, then find it in the newspaper.
 
 ## Rehearse without an account
 
-Choose **Create a wedding**, fill in the cover, then choose **Start free rehearsal**. The host controls stay in the browser where you started. The guest link, projector, and online newspaper work for 24 hours. Use your deployed address or a reachable address on the same local network for a phone QR code.
+The host controls stay in the browser where you started. The guest link, projector, and online newspaper work for 24 hours. Use your deployed address or a reachable address on the same local network for a phone QR code.
 
-Open **Invitations & games** to print a QR card, edit the welcome and opening story, and write voting questions. Guests can send five photos and three notes per rehearsal. Approve photos and notes under **Review photos & notes**. See approved photos on the projector and in the online newspaper. Under **Newspaper & album**, you can preview and download an A4 PDF with notes and game results, or design the pages and draft stories with AI.
+The studio follows the wedding day. **Before the wedding** holds the details, table card, guest page and game questions. **During the reception** puts the review queue beside the projector controls. **After the wedding** holds the newspaper editor, the album with the photo download, and share links. Guests can send five photos and three notes per rehearsal; sample content does not count toward that limit.
 
-Choose **Get the wedding edition for $39** to sign in and keep the wedding before checkout. The live wedding uses a new QR code. The cover, opening and game questions carry over. Test votes and submissions stay with the rehearsal.
+Choose **Go live: $39** to sign in and keep the wedding before checkout. Sample content is hidden once payment is confirmed; a switch under Before the wedding brings it back while you finish your settings.
 
 ## Run a wedding
 

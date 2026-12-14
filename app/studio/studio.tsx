@@ -73,6 +73,17 @@ export function Studio({
   const photosLeft = Math.max(0, capacity - real.filter((story) => !story.isMessage).length);
   const notesLeft = Math.max(0, (room?.note_capacity ?? inbox?.noteCapacity ?? 0) - real.filter((story) => story.isMessage).length);
   const full = room?.note_capacity ? photosLeft + notesLeft === 0 : real.length >= capacity;
+  const noteCapacity = room?.note_capacity ?? inbox?.noteCapacity ?? 0;
+  // The rehearsal's limits are shown once, in the header.
+  const usage =
+    !live && room
+      ? [
+          `${capacity - photosLeft} of ${capacity} photos`,
+          noteCapacity ? `${noteCapacity - notesLeft} of ${noteCapacity} notes` : "",
+        ]
+          .filter(Boolean)
+          .join(" · ") + " used"
+      : undefined;
   const analytics = studioAnalytics(data);
   useAnalyticsView("studio_section_viewed", { ...analytics, section: view }, wedding.id + ":" + view);
   useAnalyticsView("inbox_viewed", { ...analytics, surface: "inbox", pending_count: pending }, view === "reception" && (room?.id ?? false));
@@ -101,12 +112,6 @@ export function Studio({
             ? "Submissions are full."
             : "Guests can send photos, leave a note and vote."}
       </p>
-      {!live && (
-        <span>
-          {photosLeft} {photosLeft === 1 ? "photo" : "photos"} and {notesLeft} {notesLeft === 1 ? "note" : "notes"} left
-          in this rehearsal
-        </span>
-      )}
       <button className="link" onClick={() => void run(() => actions.submissions(!room.open), "Settings saved.")}>
         {room.open ? "Pause submissions" : "Resume submissions"}
       </button>
@@ -122,6 +127,7 @@ export function Studio({
         date={dateLine(wedding.wedding_date)}
         goLive={goLive}
         busy={busy}
+        usage={usage}
       />
       <StudioNav view={view} go={go} />
       <section className="reception" aria-label="Wedding studio">

@@ -6,13 +6,13 @@ Choose one style prompt, then append the prompt for the screen you want. Supply 
 
 Design Guestpaper, a live wedding photo gallery and newspaper editor. Use a warm ivory background #FCF9F2, ink #1C1C18, fine rules #C9C6C0 and editor red #850E19. Use the supplied newspaper mark beside the Guestpaper blackletter wordmark. Set publication titles in UnifrakturMaguntia, headlines in Newsreader and controls in Instrument Sans. Double rules frame the masthead. Keep other dividers thin. Use short sentence case labels. Give the primary action a dark red fill. Use black text on paper for secondary actions. Keep color photography central. Let a printed page cast a slight shadow. Keep controls flat.
 
-Use Meher and Ali's reception in Lahore on 12 December 2026. The paper is The Wedding Times. Show candid photographs of the couple under falling petals, Grandma dancing with the best man, courtyard lights and cousins sharing dessert. Use Zara's headline "Grandma steals the dance floor". Her caption reads "She taught the best man a step from 1962. By the second song, the whole table had joined in." Show real photos and readable text. Leave the guest photo in color unless the couple selects black and white.
+Use Emma and James's barn wedding in the Hudson Valley on 12 June 2027. The paper is The Wedding Times. Show candid photographs of the couple walking through confetti, Grandpa Joe twirling Emma on the dance floor, dinner under festoon lights and the cake cutting. Use Ben's headline "Grandpa Joe hits the dance floor". His caption reads "He taught the best man a step from 1962. By the second song, the whole table had joined in." Show real photos and readable text. Leave the guest photo in color unless the couple selects black and white.
 
 ## Wedding archive
 
 Design Guestpaper as a private wedding album with an editable printed edition. Keep the supplied Guestpaper logo in the header. Use linen #F8F2E7, charcoal #25231F, olive #354A3C, muted gold #9A8052 for fine rules and wine #850E19 for the main action. Set the couple's names and the paper title in Newsreader italic. Use regular Newsreader for stories and Instrument Sans for navigation and forms. Give photographs generous margins, a fine inset border and small captions below. Arrange portraits and wide shots at their natural proportions. Use a contact sheet for browsing and a single large photograph for selection. Reserve blackletter for the logo. Keep paper texture out of fields and photos. On the projector, use charcoal around a framed photograph, an ivory headline and a high contrast QR card.
 
-Use Meher and Ali's wedding in Lahore on 12 December 2026. The Wedding Times opens with the couple under falling petals. Inside, pair a dance floor photograph with Zara's headline "Grandma steals the dance floor". Include Noor's note "Keep the chai pot warm for Sunday mornings." Include a guest vote about who will start dancing first. Keep the examples consistent across the album, projector and print editor.
+Use Emma and James's wedding in the Hudson Valley on 12 June 2027. The Wedding Times opens with the couple walking through confetti. Inside, pair a dance floor photograph with Ben's headline "Grandpa Joe hits the dance floor". Include Aunt Carol's note "Wishing you a lifetime of Sunday pancakes." Include a guest vote about who will start dancing first. Keep the examples consistent across the album, projector and print editor.
 
 ## Shared interaction requirements
 
@@ -20,7 +20,7 @@ Create a 1440 by 960 desktop design and a 390 by 844 mobile design unless the pr
 
 ## Homepage
 
-Put the logo, Demo, Sample editions, Pricing, My weddings and Create a wedding in the header. Pair a headline and two actions with a large, slightly angled printed newspaper. Use "Your wedding, in your guests' own words." Explain how guests scan a table QR code and see their photos on the projector. The couple can download the album and edit a newspaper after the reception. Show "Build a newspaper" and "Try the projector" above the fold. Place a dark live preview with Grandma's photo beneath the actions. On phones, put the sample paper directly after the actions. Below, show how to try the guest flow and two-device QR demo. Link to Lahore, Brooklyn and Tuscany examples. Explain the five-submission rehearsal and the $39 wedding edition with 200 photo or note submissions.
+Put the logo, How it works, Examples, Pricing, My weddings and a red "Try the demo" button in the header. Pair a headline and two actions with a large, slightly angled printed newspaper showing Emma and James. Use "Your wedding, in your guests' own words." Explain how guests scan a table QR code and see their photos on the projector, then how the couple edits and prints a newspaper after the reception. Show "Try the demo" and "See examples" above the fold, with "Free · no account · takes 5 minutes" beneath. Below, show Before, During and After in three columns, then the Brooklyn, Tuscany and Lahore examples, in that order. End with "Rehearse free. Go live for $39 per wedding."
 
 ## Try a wedding
 
@@ -32,11 +32,11 @@ Show the couple's names and wedding date first. Suggest an editable newspaper na
 
 ## Guest welcome and upload
 
-Design a phone screen for a dim reception. Center The Wedding Times above Meher and Ali's names. Offer "Take a photo" and "Choose a photo". Make "Leave a note" and "Play a game" easy to find. On the next screen put the photo first, then the headline, optional caption and name. Put crop and rotation under Adjust photo. Show two states. In review mode, explain that the moderator checks photos, then show "Sent for review". In automatic mode, tell the guest where the photo will appear before the guest taps "Share photo". After approval, link to the published story and offer "Share another photo". Show a retry action if the connection drops.
+Design a phone screen for a dim reception. Center The Wedding Times above Emma and James's names. Offer "Take a photo" and "Choose a photo". Make "Leave a note" and "Play a game" easy to find. On the next screen put the photo first, then the headline, optional caption and name. Put crop and rotation under Adjust photo. Show two states. In review mode, explain that the moderator checks photos, then show "Sent for review". In automatic mode, tell the guest where the photo will appear before the guest taps "Share photo". After approval, link to the published story and offer "Share another photo". Show a retry action if the connection drops.
 
 ## Notes and games
 
-Draw a guest phone and the couple's results side by side. The guest chooses between Meher and Ali for "Who is more likely to start dancing before dinner?" Show the selected answer and the option to change it. A separate note form explains that the couple can include the note in print. The couple creates up to six questions, chooses an answer for each and compares it with the vote totals. Show 18 votes for Meher and 7 for Ali. Include the result as an optional newspaper story.
+Draw a guest phone and the couple's results side by side. The guest chooses between Emma and James for "Who is more likely to start dancing before dinner?" Show the selected answer and the option to change it. A separate note form explains that the couple can include the note in print. The couple creates up to six questions, chooses an answer for each and compares it with the vote totals. Show 18 votes for Emma and 7 for James. Include the result as an optional newspaper story.
 
 ## Projector controls
 
@@ -48,7 +48,7 @@ Use a phone layout with Pending, Published and Archived counts. Show a single la
 
 ## Venue projector
 
-Produce three 1920 by 1080 frames. Each keeps a large QR code and "Share a photo" in the same right rail. The first uses a single photograph of Grandma dancing, her headline and Zara's name. The second shows four guest photos with readable headlines. The third shows a broadsheet grid with six photographs and captions. Use near-black #131410 for the cinema and gallery background. Keep text away from faces. Hide operator controls during fullscreen playback. Include an empty state that invites the first submission.
+Produce three 1920 by 1080 frames. Each keeps a large QR code and "Share a photo" in the same right rail. The first uses a single photograph of Grandpa Joe dancing, his headline and Ben's name. The second shows four guest photos with readable headlines. The third shows a broadsheet grid with six photographs and captions. Use near-black #131410 for the cinema and gallery background. Keep text away from faces. Hide operator controls during fullscreen playback. Include an empty state that invites the first submission.
 
 ## Private collection
 

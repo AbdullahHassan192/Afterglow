@@ -8,7 +8,7 @@ import { expiryLine, sectionOf, studioSections, type StudioView } from "./sectio
 
 export const goLiveLabel = "Go live: " + editionPrice;
 
-// Couple names, a rehearsal or live badge with its expiry or date, and the Go live button.
+// Couple names, a rehearsal or live badge with its expiry or date and limits, and the Go live button.
 export function StudioHeader({
   names,
   live,
@@ -16,6 +16,7 @@ export function StudioHeader({
   date,
   goLive,
   busy,
+  usage,
 }: {
   names: string;
   live: boolean;
@@ -23,6 +24,8 @@ export function StudioHeader({
   date?: string;
   goLive?: () => void;
   busy?: boolean;
+  // How much of the rehearsal's limit real guests have used, e.g. "3 of 5 photos used".
+  usage?: string;
 }) {
   // Render the relative expiry after mounting so the server and browser agree on "today".
   const [now, setNow] = useState<Date>();
@@ -39,6 +42,7 @@ export function StudioHeader({
         <p>
           <span className={"studio-badge" + (live ? " live" : "")}>{live ? "Live" : "Rehearsal"}</span>
           {detail && <span>{detail}</span>}
+          {usage && <span>{usage}</span>}
         </p>
       </div>
       {!live && goLive && (
