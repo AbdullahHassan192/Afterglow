@@ -11,17 +11,17 @@ npm ci
 npm run dev
 ```
 
-Open [Afterglow](http://127.0.0.1:3000). The homepage demo, sample newspaper and local wedding drafts work without Supabase. Two-device demo rooms, account-free rehearsals, and account saves need the Supabase settings below.
+Open [Afterglow](http://127.0.0.1:3000). The homepage and the example newspapers work without Supabase. Rehearsals, account saves and checkout need the Supabase settings below.
 
 ## Deploy the rehearsal on Vercel
 
-Set the Afterglow repository and production branch in Vercel. If the production branch is `main`, merging to it starts a production deployment. Configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and the server-only `SUPABASE_SECRET_KEY` for the deployed environment. Apply migrations to that same Supabase project through `20261215120000_presentation_settings.sql`. Add the server-only `GROQ_API_KEY` for AI features.
+Set the Afterglow repository and production branch in Vercel. If the production branch is `main`, merging to it starts a production deployment. Configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and the server-only `SUPABASE_SECRET_KEY` for the deployed environment. Apply every migration in `supabase/migrations` to that same Supabase project. Add the server-only `GROQ_API_KEY` for AI features.
 
 Create new QR cards from the Vercel production address. A card always points to the address where it was created. Guests must be able to reach that URL without Vercel Deployment Protection. The free rehearsal uses no Supabase sign-in, SMTP, or Stripe. Those services are needed when someone saves to an account or checks out.
 
 ## First visit
 
-On the homepage, type both partners' names and choose **Start a rehearsal** (the same button elsewhere asks for the names on the next page). The rehearsal opens with sample photos, notes and game votes so the review queue, projector and newspaper already have content. A compact checklist under the studio tabs lists the steps: pick a table card design, send your own photo from a phone, approve it, watch it on the projector, then find it in the newspaper. **Show me** on any step points at the control to use. When every step is done, the checklist offers to remove the samples and go live.
+On the homepage, type both partners' names and choose **Start a rehearsal**. The next page fills in the names and asks for an optional wedding date and newspaper title; choose **Start a rehearsal** again to open it. The same button elsewhere on the site opens that page with the names blank. The rehearsal opens with sample photos, notes and game votes so the review queue, projector and newspaper already have content. A compact checklist under the studio tabs lists the steps: pick a table card design, send your own photo from a phone, approve it, watch it on the projector, then find it in the newspaper. **Show me** on any step points at the control to use. When every step is done, the checklist offers to remove the samples and go live.
 
 ## Rehearse without an account
 
@@ -54,13 +54,13 @@ Set the server-only `GROQ_API_KEY` to enable headline suggestions and newspaper 
 
 ## Guest privacy and storage
 
-The public [Privacy page](http://localhost:3000/privacy) covers upload visibility, retention, and removal. [Help](http://localhost:3000/help) explains the guest and host workflows.
+The public Privacy page (`/privacy`) covers upload visibility, retention, and removal. Help (`/help`) explains the guest and host workflows.
 
-Guests need no account. Their browser stores the current draft or delivery receipt. After confirmed delivery, Afterglow removes the local photo. A dropped response locks the submission for a safe retry. Choose **Clear this device** to remove the draft or receipt.
+Guests need no account. Their browser stores the current draft or delivery receipt. After confirmed delivery, Afterglow removes the local photo. A dropped response locks the submission for a safe retry.
 
 ## Reception controls and newspaper editor
 
-Apply every migration in `supabase/migrations` (through 20261218100000_newspaper_layouts.sql) for the rehearsal, sample content, AI drafts, Stripe checkout and saved newspaper layouts. Review is the default. Automatic approval applies only to new photos. The gallery and broadsheet display up to 12 photos per slide. Single story, cinema and wedding album show one.
+Apply every migration in `supabase/migrations` for the rehearsal, sample content, AI drafts, Stripe checkout and saved newspaper layouts. Review is the default. Automatic approval applies only to new photos. The gallery and broadsheet display up to 12 photos per slide. Single story, cinema and wedding album show one.
 
 Under **Game**, hosts can write up to six questions and choose their answers. Guests can change a vote in the same browser. A new browser or cleared storage counts as another voter. Totals appear in the studio and on the newspaper's results page.
 
@@ -72,7 +72,7 @@ The browser re-encodes photos to discard metadata. The upload handler validates 
 
 Going live costs US $39 once per wedding. Start a rehearsal, check the QR under **Table card**, then choose **Go live: $39** at the top of the studio. Stripe hosts the card form. Afterglow creates the product and price as part of Checkout, so you can skip the Stripe product catalog. Use test keys and test cards during setup. To accept real payments, set `STRIPE_PAYMENT_MODE=live`, a live Stripe secret key, the signing secret for the live webhook, and your deployed HTTPS origin. Configure Supabase Auth email delivery and the deployed redirect URLs so new customers can sign in to keep their rehearsal.
 
-Stripe sends a signed webhook after payment. Afterglow also checks with Stripe when the host returns. The server verifies the paid session, its line item and the saved order before it opens the live room. Retrying checkout reuses the open session. Repeated confirmations use the same order. Activation opens new guest, reader and venue screen links, allows 200 submissions and unlocks the full A4 PDF. The saved wedding opening carries over. Rehearsal stories stay in the archive until the owner deletes the wedding.
+Stripe sends a signed webhook after payment. Afterglow also checks with Stripe when the host returns. The server verifies the paid session, its line item and the saved order before it opens the live room. Retrying checkout reuses the open session. Repeated confirmations use the same order. Activation opens new guest, reader and venue screen links, allows 300 photos and notes and unlocks the full A4 PDF. The saved wedding opening carries over. Rehearsal stories stay in the archive until the owner deletes the wedding.
 
 ### Set up Stripe for the first time
 
@@ -95,14 +95,14 @@ For a local test without a Stripe account, run `stripe sandbox create --email YO
 
 ### Connect a hosted test deployment
 
-1. Deploy this branch to a test URL. Use a Supabase project with the checkout migration and allow the test URL in Supabase Auth. Use a stable HTTPS address that Stripe can reach without a hosting login.
+1. Deploy the app to a test URL. Use a Supabase project with the checkout migration and allow the test URL in Supabase Auth. Use a stable HTTPS address that Stripe can reach without a hosting login.
 2. In the same Stripe sandbox, go to [Workbench Webhooks](https://dashboard.stripe.com/webhooks). Choose **Create an event destination**, **Your account**, and **Snapshot**. Select `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Choose **Webhook endpoint** and enter your app's HTTPS URL with `/api/stripe/webhook` at the end. Reveal its signing secret. [Stripe webhook setup](https://docs.stripe.com/webhooks#set-up-your-endpoint)
 3. Add the sandbox key as `STRIPE_SECRET_KEY` and this endpoint's signing secret as `STRIPE_WEBHOOK_SECRET` in your hosting dashboard. Set `STRIPE_CHECKOUT_ORIGIN` to the app's HTTPS origin, without a path. Redeploy so the app picks up the variables. The hosted endpoint and the local Stripe CLI listener have separate signing secrets.
 
 ### Verify a test purchase
 
 1. Start a rehearsal and sign in through **Go live: $39**. Open **Newspaper** and check that the pages carry a rehearsal watermark.
-2. Open the rehearsal **Projector** and choose **Go live for $39**, then **Continue to Stripe**. Use the back link in Stripe Checkout. Check that the draft and rehearsal are still available. Open checkout again.
+2. Choose **Go live: $39** at the top of the studio, then **Pay $39 with Stripe**. Use the back link in Stripe Checkout. Check that the checkout page says checkout was canceled and the rehearsal is still available. Open checkout again.
 3. Use `4242 4242 4242 4242`, any future expiry, any three-digit security code, and `90210` if Stripe asks for a postal code. Use `4000 0000 0000 0002` to try a declined card. [Stripe test cards](https://docs.stripe.com/testing#cards)
 4. After a successful test, open **Table card** and check that the guest address is new and the studio shows the wedding as Live. Open the projector and print the newspaper without a watermark. The old rehearsal link should be closed. Refresh the studio and check that the same live links are still available.
 5. On the hosted test deployment, check for a successful delivery in Workbench. Resend the same event and check that the live links stay the same.
