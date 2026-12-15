@@ -1,7 +1,7 @@
 import "server-only";
 
 import { isUUID } from "../guest/shared";
-import { analyticsConfigured, hasAnalyticsChoice } from "./events";
+import { analyticsConfigured } from "./events";
 
 type Environment = "development" | "preview" | "production";
 type Properties = Record<string, string | number | boolean>;
@@ -23,7 +23,7 @@ export function analyticsSettings() {
 export type AnalyticsSettings = NonNullable<ReturnType<typeof analyticsSettings>>;
 
 export function requestAnalytics(request: Request) {
-  if (!hasAnalyticsChoice(request.headers.get("cookie") ?? "") || request.headers.get("sec-fetch-site") === "cross-site") return null;
+  if (request.headers.get("sec-fetch-site") === "cross-site") return null;
   const settings = analyticsSettings();
   const browserId = request.headers.get("X-Guestpaper-Analytics-Id");
   const visitId = request.headers.get("X-Guestpaper-Analytics-Visit");

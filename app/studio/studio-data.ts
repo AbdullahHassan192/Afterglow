@@ -14,6 +14,7 @@ import {
   readerPath,
   samplePhotoUrl,
   samplesVisible,
+  screenFields,
   screenPath,
   visibleStories,
   type GuestRoom,
@@ -22,6 +23,7 @@ import {
   type Moderation,
   type Question,
   type ScreenChange,
+  type ScreenSettings,
 } from "../guest/shared";
 import type { GuestAppearance, ProjectorAppearance } from "../guest/presentation";
 import type { RehearsalDeskData, RehearsalLink } from "./rehearsal";
@@ -51,6 +53,8 @@ export type StudioActions = {
   scene: (scene: Scene) => Promise<void>;
   step: (direction: 1 | -1) => Promise<void>;
   submissions: (open: boolean) => Promise<void>;
+  // Shows or hides the sample photos, notes and votes. A live wedding can't bring them back once guests send.
+  samples: (show: boolean) => Promise<void>;
   layout: (layout: object) => Promise<void>;
   // Signed-in weddings save the game themselves. A rehearsal saves it with its editor key.
   game?: (questions: Question[]) => Promise<void>;
@@ -99,6 +103,26 @@ export function studioAnalytics(data: StudioData | undefined, surface: NonNullab
   } satisfies AnalyticsContext;
 }
 
+const screenKeys = ["screen_count", "auto_approve", "screen_layout", "rotation_paused", "screen_interval", "screen_scene", "screen_step", "projector_style"] as const;
+
+// The studio's copy of the wedding with some room fields changed, for showing a change before it saves.
+function withRoom(data: StudioData, fields: Partial<GuestRoom>): StudioData {
+  const screen: Partial<ScreenSettings> = {};
+  for (const key of screenKeys) if (key in fields) Object.assign(screen, { [key]: fields[key] });
+  return {
+    ...data,
+    room: data.room && { ...data.room, ...fields },
+    inbox: data.inbox && { ...data.inbox, screen: { ...data.inbox.screen, ...screen } },
+  };
+}
+
+// Hiding sample content takes it out of the studio at once. Showing it waits for the reload, which brings it in.
+function withSamples(data: StudioData, show: boolean): StudioData {
+  const next = withRoom(data, { show_samples: show });
+  if (show || !next.inbox) return next;
+  return { ...next, inbox: { ...next.inbox, stories: next.inbox.stories.filter((story) => !story.sample) } };
+}
+
 async function send(url: string, editor: string, body: object, method = "PATCH") {
   const response = await fetch(url, {
     method,
@@ -124,13 +148,16 @@ export function useRehearsalSource(link: RehearsalLink | null | undefined, onGon
     const desk: RehearsalDeskData = await response.json();
     return { ...desk, layout: desk.layout ?? null };
   }, [editor, onGone]);
-  const { data, error, refresh } = useInbox(editor ? load : null);
+  const { data, error, refresh, mutate } = useInbox(editor ? load : null);
 
   const actions = useMemo((): StudioActions => {
     const update = async (body: object, url = "/api/rehearsal") => {
       await send(url, editor!, body);
       await refresh();
     };
+    // Room settings show at once and save in the background.
+    const quick = (fields: Partial<GuestRoom>, body: object, url = "/api/rehearsal") =>
+      mutate((current) => withRoom(current, fields), () => send(url, editor!, body));
     return {
       details: async ({ opening_story, ...details }) => {
         await send("/api/rehearsal", editor!, { action: "details", ...details });
@@ -155,16 +182,18 @@ export function useRehearsalSource(link: RehearsalLink | null | undefined, onGon
         await refresh();
       },
       moderate: (edit) => update(edit, "/api/demo"),
-      screen: (change) => update(screenRequest(change), "/api/demo"),
+      screen: (change) => quick(screenFields(change), screenRequest(change), "/api/demo"),
       presentation: (kind, settings) => update({ action: "presentation", kind, settings }),
-      interval: (seconds) => update({ action: "timing", seconds }),
-      scene: (scene) => update({ action: "scene", scene }),
-      step: (step) => update({ action: "step", step }),
-      submissions: (open) => update({ action: "submissions", open }),
+      interval: (seconds) => quick({ screen_interval: seconds }, { action: "timing", seconds }),
+      scene: (scene) => quick({ screen_scene: scene }, { action: "scene", scene }),
+      step: (step) => mutate((current) => current, () => send("/api/rehearsal", editor!, { action: "step", step })),
+      submissions: (open) => quick({ open }, { action: "submissions", open }),
+      samples: (show) =>
+        mutate((current) => withSamples(current, show), () => send("/api/rehearsal", editor!, { action: "samples", show })),
       layout: (layout) => send("/api/rehearsal", editor!, { action: "layout", layout }),
       game: (questions) => send("/api/rehearsal", editor!, { action: "game", questions }),
     };
-  }, [editor, data, refresh]);
+  }, [editor, data, refresh, mutate]);
 
   return { kind: "rehearsal", data, error, refresh, actions, editorToken: editor };
 }
@@ -219,16 +248,22 @@ export function useAccountSource(weddingId: string, owner: string): StudioSource
       },
     };
   }, [weddingId, signedPhotos]);
-  const { data, error, refresh } = useInbox(load);
+  const { data, error, refresh, mutate } = useInbox(load);
 
   const actions = useMemo((): StudioActions => {
     const room = data?.room;
     const analytics = studioAnalytics(data, "inbox");
-    const rpc = async (name: string, params: object) => {
+    const call = async (name: string, params: object) => {
       const { error } = await db!.rpc(name, params);
       if (error) throw error;
+    };
+    const rpc = async (name: string, params: object) => {
+      await call(name, params);
       await refresh();
     };
+    // Room settings show at once and save in the background.
+    const quick = (fields: Partial<GuestRoom>, name: string, params: object) =>
+      mutate((current) => withRoom(current, fields), () => call(name, params));
     const saveWeddingFields = async (patch: Partial<Wedding> & { replacement?: Blob | null }) => {
       await saveWedding({ ...data!.wedding, ...patch }, owner);
       await refresh();
@@ -251,21 +286,30 @@ export function useAccountSource(weddingId: string, owner: string): StudioSource
       },
       screen: async (change) => {
         const name = "p_auto" in change || "p_count" in change ? "configure_reception" : "set_guest_screen";
-        await rpc(name, { p_room: room!.id, ...change });
+        await quick(screenFields(change), name, { p_room: room!.id, ...change });
         if ("p_layout" in change && change.p_layout !== room?.screen_layout)
           track("screen_layout_changed", { ...analytics, surface: "screen", layout: change.p_layout });
       },
       presentation: (kind, settings) => rpc("save_presentation", { p_room: room!.id, p_kind: kind, p_settings: settings }),
-      interval: (seconds) => rpc("set_wedding_tools", { p_room: room!.id, p_interval: seconds }),
-      scene: (scene) => rpc("set_wedding_tools", { p_room: room!.id, p_scene: scene }),
-      step: (step) => rpc("set_wedding_tools", { p_room: room!.id, p_step: step, p_scene: "stories" }),
-      submissions: (open) => rpc("manage_rehearsal", { p_wedding: weddingId, p_action: open ? "resume" : "pause" }),
+      interval: (seconds) => quick({ screen_interval: seconds }, "set_wedding_tools", { p_room: room!.id, p_interval: seconds }),
+      scene: (scene) => quick({ screen_scene: scene }, "set_wedding_tools", { p_room: room!.id, p_scene: scene }),
+      step: (step) => quick({ screen_scene: "stories" }, "set_wedding_tools", { p_room: room!.id, p_step: step, p_scene: "stories" }),
+      submissions: (open) => quick({ open }, "manage_rehearsal", { p_wedding: weddingId, p_action: open ? "resume" : "pause" }),
+      samples: (show) =>
+        mutate(
+          (current) => withSamples(current, show),
+          async () => {
+            const { data: changed, error } = await db!.rpc("set_sample_content", { p_room: room!.id, p_show: show });
+            if (error) throw new Error("Couldn't change this setting. Try again.");
+            if (!changed) throw new Error("Sample content is off now that your wedding has started.");
+          },
+        ),
       layout: async (layout) => {
         const { data: saved, error } = await db!.rpc("save_newspaper_layout", { p_wedding: weddingId, p_layout: layout });
         if (error || !saved) throw error ?? new Error("Could not save your newspaper.");
       },
     };
-  }, [data, refresh, owner, weddingId]);
+  }, [data, refresh, mutate, owner, weddingId]);
 
   return { kind: "account", data, error, refresh, actions };
 }

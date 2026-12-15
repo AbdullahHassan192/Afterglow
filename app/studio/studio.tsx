@@ -16,6 +16,7 @@ import { HostGame } from "./game";
 import { NewspaperEditor } from "./newspaper";
 import { GuestSettings } from "./presentation-settings";
 import { ProjectorPanel } from "./projector-panel";
+import { SampleContentSwitch } from "./sample-switch";
 import { beforeTheWedding, type StudioView } from "./sections";
 import { CopyLink, StudioHeader, StudioNav } from "./studio-chrome";
 import { isLive, studioAnalytics, studioLinks, type Details, type StudioActions, type StudioData, type StudioSource } from "./studio-data";
@@ -33,7 +34,6 @@ export function Studio({
   goLive,
   busy,
   linkTools,
-  sampleSwitch,
   noRoom,
   erase,
   children,
@@ -46,7 +46,6 @@ export function Studio({
   busy?: boolean;
   // Signed-in weddings can replace their links, share the review queue and pick a short guest link.
   linkTools?: { card: ReactNode; review: ReactNode; invitation: ReactNode };
-  sampleSwitch?: ReactNode;
   // Shown instead of the guest views when a wedding has no guest room yet.
   noRoom?: ReactNode;
   // Signed-in weddings can delete a guest's photo or note for good.
@@ -154,7 +153,16 @@ export function Studio({
           </p>
         )}
         {notice && <p role="status">{notice}</p>}
-        {beforeTheWedding.includes(view) && sampleSwitch}
+        {/* While sample content shows, the switch to remove it is on every view. Off, it waits in the set-up views. */}
+        {room && (showingSamples || beforeTheWedding.includes(view)) && (
+          <SampleContentSwitch
+            on={showingSamples}
+            live={live}
+            hasGuests={real.length > 0}
+            weddingDate={wedding.wedding_date}
+            set={actions.samples}
+          />
+        )}
 
         {view === "details" && (
           <DetailsView
@@ -273,30 +281,12 @@ export function Studio({
         )}
 
         {room && inbox && links && view === "reception" && (
-          <div className="reception-grid during">
-            <div>
-              <StoryInbox
-                key={room.id}
-                stories={stories}
-                capacity={capacity}
-                noteCapacity={room.note_capacity ?? inbox.noteCapacity}
-                moderate={actions.moderate}
-                erase={erase}
-                showLimits={live}
-              />
-              {collection}
-              <div className="reception-download">
-                <DownloadPhotos weddingId={wedding.id} editorToken={editorToken} />
-                <p className="sync">
-                  Every photo guests sent, including declined ones, uncropped where available. Sample content is
-                  never included.
-                </p>
-              </div>
-              {linkTools?.review}
-            </div>
+          <>
             <ProjectorPanel
               inbox={inbox}
               preview={live && showingSamples ? links.screen + "?samples" : links.screen}
+              screen={links.screen}
+              reader={links.reader}
               title={newspaper}
               room={room}
               update={actions.screen}
@@ -304,17 +294,39 @@ export function Studio({
               setInterval={actions.interval}
               setScene={actions.scene}
               step={actions.step}
+              copyLink={<CopyLink path={links.screen} label="Copy projector link" analytics={analytics} action="copy_screen" />}
               more={
-                <>
-                  <CopyLink path={links.screen} label="Copy projector link" analytics={analytics} action="copy_screen" />
-                  <p>
-                    Choose Guest QR code to show a large table card on the projector. When submissions stop, the code
-                    opens the newspaper.
-                  </p>
-                </>
+                <p>
+                  Choose Guest QR code to show a large table card on the projector. When submissions stop, the code
+                  opens the newspaper.
+                </p>
               }
             />
-          </div>
+            <div className="reception-grid during">
+              <div>
+                <StoryInbox
+                  key={room.id}
+                  stories={stories}
+                  capacity={capacity}
+                  noteCapacity={room.note_capacity ?? inbox.noteCapacity}
+                  moderate={actions.moderate}
+                  erase={erase}
+                  showLimits={live}
+                />
+              </div>
+              <aside className="reception-side">
+                {collection}
+                <div className="reception-download">
+                  <DownloadPhotos weddingId={wedding.id} editorToken={editorToken} />
+                  <p className="sync">
+                    Every photo guests sent, including declined ones, uncropped where available. Sample content is
+                    never included.
+                  </p>
+                </div>
+                {linkTools?.review}
+              </aside>
+            </div>
+          </>
         )}
 
         {room && inbox && links && view === "newspaper" && (

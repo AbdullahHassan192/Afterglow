@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { parseBrowserEvent, hasAnalyticsChoice } from "../../analytics/events";
+import { parseBrowserEvent } from "../../analytics/events";
 import { analyticsSettings, createEvent, sendAnalytics } from "../../analytics/server";
 import { guestDatabase } from "../../guest/server";
 
@@ -24,7 +24,7 @@ async function readEvent(request: Request) {
 
 export async function POST(request: Request) {
   const settings = analyticsSettings();
-  if (!settings || !hasAnalyticsChoice(request.headers.get("cookie") ?? "")) return new Response(null, { status: 204 });
+  if (!settings) return new Response(null, { status: 204 });
   const origin = request.headers.get("origin");
   const host = request.headers.get("host");
   if (request.headers.get("sec-fetch-site") === "cross-site" ||

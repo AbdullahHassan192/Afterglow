@@ -5,7 +5,7 @@ import { Brand } from "../brand";
 import { track, useAnalyticsView } from "../analytics/browser";
 import { trackModeration } from "../analytics/moderation";
 import { ScreenControls,screenRequest,StoryInbox } from "../guest/inbox";
-import { isUUID, type Inbox, type Moderation } from "../guest/shared";
+import { isUUID, screenFields, type Inbox, type Moderation } from "../guest/shared";
 import { useInbox } from "../guest/use-inbox";
 
 export default function Review() {
@@ -22,7 +22,7 @@ export default function Review() {
     if (!response.ok) throw new Error();
     return response.json();
   }, [key]);
-  const { data, error, refresh } = useInbox(key && !expired ? load : null);
+  const { data, error, refresh, mutate } = useInbox(key && !expired ? load : null);
   const analytics = { mode: "unknown", ...data?.analytics, actor_role: "moderator", surface: "inbox" } as const;
   useAnalyticsView("moderator_review_opened", analytics, data ? (data.analytics?.room_id ?? "review") : false);
   async function moderate(edit: Moderation) {
@@ -51,10 +51,12 @@ export default function Review() {
           {error && <p role="alert">{error}</p>}
           {data ? (
             <><details className="helper-screen"><summary>Projector and approval settings</summary>
-            <ScreenControls inbox={data} update={async change=>{
-              const res=await fetch("/api/demo",{method:"PATCH",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify(screenRequest(change))});
-              if(!res.ok)throw new Error();await refresh();
-            }}/></details><StoryInbox capacity={data.capacity} stories={data.stories} moderate={moderate} refresh={refresh} /></>
+            <ScreenControls inbox={data} update={change=>mutate(
+              current=>({...current,screen:{...current.screen,...screenFields(change)}}),
+              async()=>{
+                const res=await fetch("/api/demo",{method:"PATCH",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify(screenRequest(change))});
+                if(!res.ok)throw new Error();
+              })}/></details><StoryInbox capacity={data.capacity} stories={data.stories} moderate={moderate} refresh={refresh} /></>
           ) : (
             !error && <p>Opening inbox…</p>
           )}

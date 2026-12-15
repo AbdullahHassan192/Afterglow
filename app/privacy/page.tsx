@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { analyticsConfigured } from "../analytics/events";
 import { SitePage } from "../site-chrome";
 
 export const metadata = { title: "Privacy | Guestpaper", description: "How Guestpaper handles guest photos, messages, and wedding data." };
@@ -39,8 +38,7 @@ export default function PrivacyPage() {
           <h2>Checkout and optional features</h2>
           <p>Stripe hosts checkout and receives the card details entered there. Guestpaper keeps a checkout record for the wedding and uses Stripe’s confirmation to take the wedding live. <a className="link" href="https://stripe.com/privacy">Stripe privacy information</a></p>
           <p>If a host requests AI drafts, Guestpaper sends approved headlines and captions to Groq, or to OpenAI if configured. If headline suggestions are enabled and you request one, Guestpaper sends your caption text to the same provider to generate the suggestion. The photo and standalone guest messages aren’t sent for this feature. <a className="link" href="https://developers.openai.com/api/docs/guides/your-data">OpenAI API data controls</a>. <a className="link" href="https://console.groq.com/docs/your-data">Groq data controls</a></p>
-          <p>If usage analytics is available and you opt in, Guestpaper sends interaction events and identifiers to PostHog. A signed-in host’s usage can be linked to their account ID. Guestpaper keeps photos, captions, messages, and private links out of these events. You can turn off future collection in the same browser. <a className="link" href="https://posthog.com/privacy">PostHog privacy information</a></p>
-          {analyticsConfigured && <p><a className="link" href="#usage-analytics">Manage usage analytics</a></p>}
+          <p>Guestpaper sends interaction events and random identifiers to PostHog to learn which steps work and where people get stuck. A signed-in host’s usage can be linked to their account ID. Guestpaper keeps photos, captions, messages, and private links out of these events. <a className="link" href="https://posthog.com/privacy">PostHog privacy information</a></p>
         </section>
         <section>
           <h2>Your data after the wedding</h2>

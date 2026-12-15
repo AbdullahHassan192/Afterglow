@@ -7,8 +7,6 @@ import "./globals.css";
 import "./site.css";
 import "./press.css";
 import "./ui/controls.css";
-import AnalyticsPreferences from "./analytics/preferences";
-import { analyticsConfigured } from "./analytics/events";
 import { siteUrl } from "./site-url";
 
 export const metadata = {
@@ -19,5 +17,5 @@ export const metadata = {
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <html lang="en" data-scroll-behavior="smooth"><body>{children}{analyticsConfigured && <AnalyticsPreferences />}</body></html>;
+  return <html lang="en" data-scroll-behavior="smooth"><body>{children}</body></html>;
 }

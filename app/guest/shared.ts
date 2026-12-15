@@ -115,6 +115,13 @@ export function moderationParams(room: string, edit: Moderation) {
 }
 
 export type ScreenChange = { p_layout: ScreenLayout } | { p_paused: boolean } | {p_count:number} | {p_auto:boolean};
+// The room fields a screen change sets, so the studio and the preview can show it before the save returns.
+export function screenFields(change: ScreenChange): Partial<ScreenSettings> {
+  if ("p_layout" in change) return { screen_layout: change.p_layout };
+  if ("p_paused" in change) return { rotation_paused: change.p_paused };
+  if ("p_count" in change) return { screen_count: change.p_count };
+  return { auto_approve: change.p_auto };
+}
 export type Inbox = {
   capacity?: number;
   noteCapacity?: number;

@@ -264,7 +264,7 @@
 }
 
 /* Expandable sections in the studio share one marker: a chevron that turns when open. */
-:is(.manage-links, .fine-type, .more-projector, .helper-screen, .usage-preferences, .disclosure) > summary {
+:is(.manage-links, .fine-type, .more-projector, .helper-screen, .disclosure) > summary {
   list-style: none;
   display: flex;
   align-items: center;
@@ -273,10 +273,10 @@
   min-height: 44px;
   font-weight: 600;
 }
-:is(.manage-links, .fine-type, .more-projector, .helper-screen, .usage-preferences, .disclosure) > summary::-webkit-details-marker {
+:is(.manage-links, .fine-type, .more-projector, .helper-screen, .disclosure) > summary::-webkit-details-marker {
   display: none;
 }
-:is(.manage-links, .fine-type, .more-projector, .helper-screen, .usage-preferences, .disclosure) > summary::before {
+:is(.manage-links, .fine-type, .more-projector, .helper-screen, .disclosure) > summary::before {
   content: "";
   flex: none;
   width: 7px;
@@ -287,7 +287,7 @@
   rotate: -45deg;
   transition: rotate 0.18s;
 }
-:is(.manage-links, .fine-type, .more-projector, .helper-screen, .usage-preferences, .disclosure)[open] > summary::before {
+:is(.manage-links, .fine-type, .more-projector, .helper-screen, .disclosure)[open] > summary::before {
   rotate: 45deg;
 }
 

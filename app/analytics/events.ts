@@ -99,9 +99,7 @@ const browserEvents = {
   pdf_export_failed: { edition_type: choice("full", "proof"), stage: choice("request", "preview"), error_code: error },
 } satisfies Record<string, Record<string, Rule>>;
 
-export const analyticsChoiceCookie = "guestpaper_usage";
 export const analyticsConfigured = process.env.NEXT_PUBLIC_GUESTPAPER_ANALYTICS === "1";
-export const hasAnalyticsChoice = (cookies: string) => cookies.split(";").some(cookie => cookie.trim() === `${analyticsChoiceCookie}=on`);
 
 export type GuestEntrySource = Properties<{ source: typeof guestSource }>["source"];
 

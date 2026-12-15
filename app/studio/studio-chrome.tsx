@@ -104,26 +104,29 @@ export function CopyLink({
   analytics?: AnalyticsContext;
   action?: EventProperties<"invite_action_completed">["action"];
 }) {
-  const [status, setStatus] = useState("");
+  const [copied, setCopied] = useState(false);
   return (
     <div className="copy-link" key={path}>
       <button
         className="btn secondary small"
+        data-copied={copied || undefined}
         onClick={async () => {
           const value = prefix + new URL(path, location.origin).href;
           try {
             await navigator.clipboard.writeText(value);
             if (analytics && action) track("invite_action_completed", { ...analytics, action });
-            setStatus("Copied");
-            setTimeout(() => setStatus(""), 3000);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2500);
           } catch {
             window.prompt("Select and copy", value);
           }
         }}
       >
-        {label}
-      </button>{" "}
-      <small role="status">{status}</small>
+        {/* The button keeps its width: the label and "Copied" share one grid cell. */}
+        <span className="copy-label" aria-hidden={copied}>{label}</span>
+        <span className="copy-done" aria-hidden={!copied}>Copied ✓</span>
+      </button>
+      <span className="sr-only" role="status">{copied ? "Copied" : ""}</span>
     </div>
   );
 }

@@ -29,7 +29,6 @@ test("the homepage explains Guestpaper and every main button starts a rehearsal,
   await expect(layouts.getByRole("button")).toHaveCount(5);
   await layouts.getByRole("button", { name: "Wedding album" }).click();
   await expect(layouts.getByRole("button", { name: "Wedding album" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: "Play the slideshow" })).toBeVisible();
   await expect(page.locator(".dispatches a").first()).toHaveAttribute("href", "/examples/brooklyn");
   await page.getByRole("button", { name: /Flip through Rae & James/ }).click();
   const book = page.getByRole("region", { name: /Rae & James/ });

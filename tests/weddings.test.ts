@@ -499,7 +499,7 @@ test("a rehearsal editor can change the guest page and projector without exposin
   expect(edition).not.toHaveProperty("guest_style");
 });
 
-test("a new rehearsal starts with sample content that never counts toward its limits", async () => {
+test("a new rehearsal is seeded with hidden sample content that never counts toward its limits", async () => {
   await pg.exec("set role service_role");
   const id = crypto.randomUUID(), editor = crypto.randomUUID();
   const details = { partner_one: "Emma", partner_two: "James", wedding_date: "2027-06-12", venue: "", opening_story: "",
@@ -508,7 +508,8 @@ test("a new rehearsal starts with sample content that never counts toward its li
     sample_tallies: Record<string, [number, number]>; show_samples: boolean };
   const { room } = (await pg.query<{ room: Room }>("select start_open_rehearsal($1,$2,$3,null) as room",
     [id, editor, JSON.stringify(details)])).rows[0];
-  expect(room.show_samples).toBe(true);
+  // Seeded but hidden until the couple starts the tour or turns sample content on.
+  expect(room.show_samples).toBe(false);
   expect(room.questions.map(q => q.prompt)).toEqual(["cry during the vows?", "be first on the dance floor?"]);
   expect(room.sample_tallies).toEqual({ [room.questions[0].id]: [18, 7], [room.questions[1].id]: [9, 16] });
   const { rows } = await pg.query<{ kind: string; status: string; count: number }>(
@@ -532,6 +533,8 @@ test("a new rehearsal starts with sample content that never counts toward its li
 
   const edition = async () => (await pg.query<{ edition: { availability: string; stories: { photo_path: string }[] } }>(
     "select read_guest_edition($1) as edition", [room.reader_token])).rows[0].edition;
+  expect((await edition()).stories).toHaveLength(0);
+  expect((await pg.query("select set_sample_content($1,true,$2) as ok", [room.id, editor])).rows).toEqual([{ ok: true }]);
   expect((await edition()).stories).toHaveLength(5);
   const submit = async (photo: boolean) => (await pg.query<{ result: string }>(
     "select record_guest_story($1,gen_random_uuid(),$2,'Our first dance','Congrats!','',50) as result",

@@ -241,6 +241,11 @@ body:has(.tour) {
   margin: 12px 0 22px;
   line-height: 1.5;
 }
+.tour-welcome p.tour-note {
+  margin-top: -10px;
+  font-size: 14px;
+  color: #5d574c;
+}
 .tour-actions {
   display: flex;
   flex-wrap: wrap;

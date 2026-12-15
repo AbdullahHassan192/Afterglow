@@ -2,41 +2,22 @@
 
 import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 import { isUUID, newId } from "../guest/shared";
-import { analyticsChoiceCookie, analyticsConfigured, hasAnalyticsChoice, type AnalyticsContext, type EventName, type EventProperties } from "./events";
+import { analyticsConfigured, type AnalyticsContext, type EventName, type EventProperties } from "./events";
 
-const changed = "guestpaper:analytics-choice";
 const prefix = "guestpaper:analytics:";
 const captured = new Set<string>();
 const fallback = new Map<string, string>();
 const visitTimeout = 30 * 60 * 1000;
 
-function subscribe(listener: () => void) {
-  window.addEventListener(changed, listener);
-  return () => window.removeEventListener(changed, listener);
-}
+// Usage analytics are on wherever they're configured. There is no per-browser opt-in.
+const subscribe = () => () => {};
 
 export function analyticsAllowed() {
-  return analyticsConfigured && typeof document !== "undefined" && hasAnalyticsChoice(document.cookie);
+  return analyticsConfigured && typeof document !== "undefined";
 }
 
 export function useAnalyticsAllowed() {
   return useSyncExternalStore(subscribe, analyticsAllowed, () => false);
-}
-
-export function setAnalyticsChoice(allowed: boolean) {
-  if (!analyticsConfigured) return;
-  const secure = location.protocol === "https:" ? "; Secure" : "";
-  document.cookie = `${analyticsChoiceCookie}=${allowed ? "on" : "off"}; Path=/; Max-Age=15552000; SameSite=Lax${secure}`;
-  if (!allowed) {
-    try {
-      for (const storage of [localStorage, sessionStorage]) {
-        for (const key of Object.keys(storage)) if (key.startsWith(prefix)) storage.removeItem(key);
-      }
-    } catch { /* The cookie still controls collection when storage is unavailable. */ }
-    fallback.clear();
-    captured.clear();
-  }
-  window.dispatchEvent(new Event(changed));
 }
 
 function scope(properties: AnalyticsContext) {

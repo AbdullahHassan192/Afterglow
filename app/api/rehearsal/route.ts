@@ -172,6 +172,10 @@ export async function PATCH(request: Request) {
       const { data, error } = await db.rpc("save_open_rehearsal_layout", { p_editor: editor, p_layout: layout });
       if (error) throw error;
       if (!data) throw new GuestError("This rehearsal has expired.", 404);
+    } else if (action === "samples") {
+      if (typeof input.show !== "boolean") throw new GuestError("Check your changes and try again.", 400);
+      const { error } = await db.rpc("set_sample_content", { p_room: room.id, p_show: input.show, p_editor: editor });
+      if (error) throw error;
     } else if (action === "game") {
       const { error } = await db.rpc("configure_reception", {
         p_room: room.id,

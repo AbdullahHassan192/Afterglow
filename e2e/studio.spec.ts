@@ -176,7 +176,7 @@ test("sign in, preview the guest invitation, edit, reopen and sign out", async (
   await page.getByRole("button", { name: "Make a rehearsal table card" }).click();
   await expect(page.locator(".card-stage").getByAltText("Guest QR code")).toBeVisible();
   const guestLink = new URL("/join/" + rehearsalToken, page.url());
-  if (await page.getByText("Usage analytics", { exact: true }).count()) guestLink.searchParams.set("via", "copied_link");
+  if (process.env.NEXT_PUBLIC_GUESTPAPER_ANALYTICS === "1") guestLink.searchParams.set("via", "copied_link");
   await expect(page.getByRole("link", { name: "Open guest page" })).toHaveAttribute("href", guestLink.href);
   await page.getByRole("button", { name: "Customize card" }).click();
   await expect(page.getByRole("dialog",{name:"Table card"}).getByAltText("Guest QR code")).toBeVisible();

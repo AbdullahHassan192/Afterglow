@@ -5,11 +5,13 @@ import {
   readerPath,
   rehearsalLimit,
   screenLayouts,
+  screenFields,
   screenPath,
   storyTextLimits,
   type Inbox,
   type Moderation,
   type ScreenChange,
+  type ScreenSettings,
   type StoryText,
 } from "./shared";
 import { Select } from "../ui/select";
@@ -71,7 +73,9 @@ export function StoryInbox({
 
   // Sample content never uses up the rehearsal's limits.
   const real = stories.filter((story) => !story.sample);
-  const yours = stories.some((story) => story.sample) ? firstRealPhoto(stories)?.id : undefined;
+  // The tour points at the couple's own first photo. Among sample content it is also marked out.
+  const yours = firstRealPhoto(stories)?.id;
+  const markYours = stories.some((story) => story.sample);
   const queue = groups.Pending;
   const next = queue[(queue.findIndex((s) => s.id === selected?.id) + 1) % queue.length];
   return (
@@ -113,7 +117,7 @@ export function StoryInbox({
           {groups[filter].map((story) => (
             <li
               key={story.id}
-              className={story.id === yours ? "story-yours" : undefined}
+              className={markYours && story.id === yours ? "story-yours" : undefined}
               data-tour={story.id === yours ? "your-photo" : undefined}
             >
               <button
@@ -428,22 +432,29 @@ export function ScreenControls({
   update,
   children,
   more,
+  links = true,
 }: {
   inbox: Inbox;
   update: (change: ScreenChange) => Promise<void>;
+  // The studio shows its own, larger Open projector button beside the preview.
+  links?: boolean;
   // Extra everyday controls, such as slide duration, shown under the layouts.
   children?: ReactNode;
   // When given, photos per slide and these controls go under "More projector options".
   more?: ReactNode;
 }) {
   const layoutGroup = useId();
-  const [pending, setPending] = useState<ScreenChange>();
+  // The latest choice shows at once, even before the save returns. Controls stay usable while it saves.
+  const [pending, setPending] = useState<Partial<ScreenSettings>>({});
   const [error, setError] = useState("");
-  const layout = pending && "p_layout" in pending ? pending.p_layout : inbox.screen.screen_layout;
-  const paused = pending && "p_paused" in pending ? pending.p_paused : inbox.screen.rotation_paused;
+  const latest = useRef(0);
+  const screen = { ...inbox.screen, ...pending };
+  const layout = screen.screen_layout;
+  const paused = screen.rotation_paused;
 
   async function change(settings: ScreenChange) {
-    setPending(settings);
+    const id = ++latest.current;
+    setPending((current) => ({ ...current, ...screenFields(settings) }));
     setError("");
     try {
       await update(settings);
@@ -451,21 +462,21 @@ export function ScreenControls({
     } catch {
       setError("Couldn't update the projector. Try again.");
     } finally {
-      setPending(undefined);
+      if (id === latest.current) setPending({});
     }
   }
 
   return (
-    <section className="screen-controls" aria-label="Screen" data-tour="projector">
-      <fieldset disabled={!!pending}>
+    <section className="screen-controls" aria-label="Screen" data-tour={links ? "projector" : undefined}>
+      <fieldset>
         <legend className="sr-only">Projector layout</legend>
         <Toggle
           className="approval-mode"
-          checked={!!inbox.screen.auto_approve}
+          checked={!!screen.auto_approve}
           onChange={(auto) => void change({ p_auto: auto })}
           label="Approve new photos automatically"
           description={
-            inbox.screen.auto_approve
+            screen.auto_approve
               ? "New photos go straight to the projector and online newspaper. Notes still need review."
               : "You or your helper approve each photo before it appears."
           }
@@ -485,7 +496,7 @@ export function ScreenControls({
             <span>{label}<small>{({single:"One photograph beside its story",broadsheet:"Newspaper columns with headlines",cinema:"Dark screen with a headline overlay",album:"Framed print and an italic caption",gallery:"A rotating wall of guest photos"} as Record<string,string>)[value]}</small></span>
           </label>
         ))}
-        {!more&&(!inbox.screen.projector_style?.custom&&(layout==="gallery"||layout==="broadsheet"))&&<label>Photos per slide <Select value={inbox.screen.screen_count??3} onChange={e=>void change({p_count:+e.target.value})}>{Array.from({length:12},(_,i)=><option key={i}>{i+1}</option>)}</Select></label>}
+        {!more&&(!inbox.screen.projector_style?.custom&&(layout==="gallery"||layout==="broadsheet"))&&<label>Photos per slide <Select value={screen.screen_count??3} onChange={e=>void change({p_count:+e.target.value})}>{Array.from({length:12},(_,i)=><option key={i}>{i+1}</option>)}</Select></label>}
         {(
           <button type="button" className="btn secondary small" onClick={() => void change({ p_paused: !paused })}>
             {paused ? "Resume slideshow" : "Pause slideshow"}
@@ -493,7 +504,7 @@ export function ScreenControls({
         )}
       </fieldset>
       {children}
-      <div className="invite-actions">
+      {links && <div className="invite-actions">
         <a
           className="link"
           href={screenPath(inbox.readerToken)}
@@ -506,14 +517,14 @@ export function ScreenControls({
         <a className="link" href={readerPath(inbox.readerToken)} target="_blank" rel="noreferrer">
           Read the newspaper
         </a>
-      </div>
+      </div>}
       {more !== undefined && (
         <details className="more-projector">
           <summary>More projector options</summary>
           {!inbox.screen.projector_style?.custom && (layout === "gallery" || layout === "broadsheet") && (
             <label>
               Photos per slide{" "}
-              <Select value={inbox.screen.screen_count ?? 3} disabled={!!pending}
+              <Select value={screen.screen_count ?? 3}
                 onChange={(e) => void change({ p_count: +e.target.value })}>
                 {Array.from({ length: 12 }, (_, i) => <option key={i}>{i + 1}</option>)}
               </Select>

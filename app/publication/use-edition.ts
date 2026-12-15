@@ -55,6 +55,17 @@ export function useEdition(token: string, initial: PublishedEdition, samples = f
         if (connected) void refresh();
       });
     const check = () => void refresh();
+    // The studio's own preview: it shows a projector change at once, then reloads once the change has saved.
+    const studio = (event: MessageEvent) => {
+      if (event.origin !== location.origin || event.source !== window.parent || window.parent === window) return;
+      const message = event.data as { type?: string; patch?: Partial<PublishedEdition> } | null;
+      if (message?.type !== "guestpaper:screen") return;
+      if (message.patch) {
+        const patch = message.patch;
+        setEdition((edition) => edition && { ...edition, ...patch });
+      } else void refresh();
+    };
+    window.addEventListener("message", studio);
     const offline = () => setReconnecting(true);
     const timer = setInterval(() => {
       if (Date.now() - lastCheck >= (connected ? 15000 : 3500)) check();
@@ -69,6 +80,7 @@ export function useEdition(token: string, initial: PublishedEdition, samples = f
       document.removeEventListener("visibilitychange", check);
       window.removeEventListener("online", check);
       window.removeEventListener("offline", offline);
+      window.removeEventListener("message", studio);
       if (channel) void db?.removeChannel(channel);
     };
   }, [token]);
