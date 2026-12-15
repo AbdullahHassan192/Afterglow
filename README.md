@@ -21,30 +21,30 @@ Create new QR cards from the Vercel production address. A card always points to 
 
 ## First visit
 
-Choose **Try the demo** on the homepage. Type both partners' names (the date and newspaper title are optional) and choose **Start my rehearsal**. The rehearsal opens with sample photos, notes and game votes so the review queue, projector and newspaper already have content. A checklist walks through the rest: customize and print the table card, write what guests see, send your own photo from a phone, approve it, watch it on the projector, then find it in the newspaper.
+On the homepage, type both partners' names and choose **Start our rehearsal** (or **Start a free rehearsal** to type them on the next page). The rehearsal opens with sample photos, notes and game votes so the review queue, projector and newspaper already have content. A checklist walks through the rest: customize and print the table card, write what guests see, send your own photo from a phone, approve it, watch it on the projector, then find it in the newspaper.
 
 ## Rehearse without an account
 
 The host controls stay in the browser where you started. The guest link, projector, and online newspaper work for 24 hours. Use your deployed address or a reachable address on the same local network for a phone QR code.
 
-The studio follows the wedding day. **Before the wedding** holds the details, table card, guest page and game questions. **During the reception** puts the review queue beside the projector controls. **After the wedding** holds the newspaper editor, the album with the photo download, and share links. Guests can send five photos and three notes per rehearsal; sample content does not count toward that limit.
+The studio is one row of tabs in the order of the wedding day: **Details**, **Table card**, **Guest page** and **Game** to set it up; **Reception** and **Projector** for the party; **Newspaper** afterwards. Guests can send five photos and three notes per rehearsal; sample content does not count toward that limit.
 
-Choose **Go live: $39** to sign in and keep the wedding before checkout. Sample content is hidden once payment is confirmed; a switch under Before the wedding brings it back while you finish your settings.
+Choose **Go live: $39** to sign in and keep the wedding before checkout. Sample content is hidden once payment is confirmed; the **Sample content** switch at the top of the studio brings it back while you finish your settings.
 
 ## Run a wedding
 
-1. Start with **Try the demo**, or sign in under **My weddings**. **Go live: $39** signs you in, keeps the rehearsal's settings and opens checkout. **My weddings** lists your weddings, an active rehearsal and pending counts.
-2. **Before the wedding → Details** holds the names, date, newspaper title, venue, opening story and cover photo. Signed-in weddings can move the cover's crop or remove it.
-3. **Before the wedding → Table card** shows the guest link and QR code. **Customize table card** offers four print styles and editable wording; print it or download the QR image. Pausing stops collection. Signed-in weddings can replace the guest link (the projector and newspaper links stay), replace every link (which also revokes reviewer access), pick a short guest address and share a private review link with a helper.
-4. **Before the wedding → Guest page** sets the welcome line, photo section title, thank-you message, theme and accent color, with a phone preview. **Game** holds up to six "Who's more likely to…?" questions and your answers.
-5. **During the reception** puts the review queue beside the projector. Choose **Show on screen** for a photo or **Approve for print** for a note. Approved notes go in the newspaper, not on the projector. Published photos can be pinned as the lead or taken off screen. Archived items can return to pending, and owners can delete them for good. Choose a projector layout, pause or step the rotation, and open **More projector options** for photos per slide, the custom layout and the guest QR or intermission scenes.
-6. **After the wedding → Newspaper** lays out pages from approved photos, notes and game results. Edit any page; changes save to the server as you go. **Re-arrange automatically** rebuilds the pages, and **Draft new pages with AI** writes new ones. Print with the browser's PDF option (A4, headers and footers off, margins None). Rehearsal pages carry a watermark. **Album** lists every photo and note, with **Download all photos (.zip)**. **Share** copies the online newspaper link.
+1. Start with **Start a free rehearsal**, or sign in under **My weddings**. **Go live: $39** signs you in, keeps the rehearsal's settings and opens checkout. **My weddings** lists your weddings, an active rehearsal and pending counts.
+2. **Details** holds the names, date, newspaper title, venue, opening story and cover photo. Signed-in weddings can move the cover's crop or remove it.
+3. **Table card** shows the guest link and QR code. **Customize card** offers four print styles and editable wording; print it or download the QR image. Pausing stops collection. Signed-in weddings can replace the guest link (the projector and newspaper links stay), replace every link (which also revokes reviewer access), pick a short guest address and share a private review link with a helper.
+4. **Guest page** sets the welcome line, photo section title, thank-you message, theme and accent color, with a phone preview. **Game** holds up to six "Who's more likely to…?" questions and your answers.
+5. **Reception** holds the review list. **Approve** a photo to put it on the projector, or a note to put it in the newspaper. Approved notes go in the newspaper, not on the projector. The **All** filter lists every photo and note, and **Download photos (.zip)** sits beside the list. Published photos can be pinned as the lead or taken off screen. Declined items can return to pending, and owners can delete them for good. **Projector** shows the big-screen view: choose a layout, pause or step the rotation, and open **More projector options** for photos per slide, the custom layout and the guest QR or intermission scenes.
+6. **Newspaper** lays out pages from approved photos, notes and game results. Edit any page; changes save to the server as you go. **Re-arrange automatically** rebuilds the pages, and **Draft new pages with AI** writes new ones. Print with the browser's PDF option (A4, headers and footers off, margins None). Rehearsal pages carry a watermark. **Copy newspaper link** shares the online newspaper.
 
 The QR uses the browser origin. A phone cannot reach another machine’s localhost. For phone testing, use a deployed HTTPS address or run `npm run dev -- --hostname 0.0.0.0` and open a reachable local address on the same Wi-Fi. Set the Auth allowlist before signing in on a new origin.
 
 ## Choose a design
 
-Under **During the reception**, select Single story, Multi-story broadsheet, Cinema, Wedding album or Photo gallery. Changes apply to the existing projector link. Cinema and Wedding album follow single-story playback controls. Photo gallery rotates groups around the lead when there are more than three photos. The owner can adjust playback timing, advance or step back, and show the guest QR or an intermission beside a live preview.
+Under **Projector**, select Single story, Multi-story broadsheet, Cinema, Wedding album or Photo gallery. Changes apply to the existing projector link. Cinema and Wedding album follow single-story playback controls. Photo gallery rotates groups around the lead when there are more than three photos. The owner can adjust playback timing, advance or step back, and show the guest QR or an intermission beside a live preview.
 
 In the newspaper editor, each page has a layout (Lead story, Columns, Rows or Photo grid), and the newspaper has a format (Classic broadsheet, Wedding archive, City desk or Evening edition). Photos can be cropped, resized and hidden per page. The game results print on the last page.
 
@@ -62,7 +62,7 @@ Guests need no account. Their browser stores the current draft or delivery recei
 
 Apply every migration in `supabase/migrations` (through 20261218100000_newspaper_layouts.sql) for the rehearsal, sample content, AI drafts, Stripe checkout and saved newspaper layouts. Review is the default. Automatic approval applies only to new photos. The gallery and broadsheet display up to 12 photos per slide. Single story, cinema and wedding album show one.
 
-Under **Before the wedding → Game**, hosts can write up to six questions and choose their answers. Guests can change a vote in the same browser. A new browser or cleared storage counts as another voter. Totals appear in the studio and on the newspaper's results page.
+Under **Game**, hosts can write up to six questions and choose their answers. Guests can change a vote in the same browser. A new browser or cleared storage counts as another voter. Totals appear in the studio and on the newspaper's results page.
 
 The newspaper layout is saved per wedding in `newspaper_layouts` (migration 20261218100000). The editor refreshes photo links when it opens. The optional AI draft action uses the configured AI provider. It sends up to 24 approved photo headlines and captions per request and allows one request per room per minute.
 
@@ -70,7 +70,7 @@ The browser re-encodes photos to discard metadata. The upload handler validates 
 
 ## Stripe checkout
 
-Going live costs US $39 once per wedding. Start a rehearsal, check the QR under **Before the wedding → Table card**, then choose **Go live: $39** at the top of the studio. Stripe hosts the card form. Afterglow creates the product and price as part of Checkout, so you can skip the Stripe product catalog. Use test keys and test cards during setup. To accept real payments, set `STRIPE_PAYMENT_MODE=live`, a live Stripe secret key, the signing secret for the live webhook, and your deployed HTTPS origin. Configure Supabase Auth email delivery and the deployed redirect URLs so new customers can sign in to keep their rehearsal.
+Going live costs US $39 once per wedding. Start a rehearsal, check the QR under **Table card**, then choose **Go live: $39** at the top of the studio. Stripe hosts the card form. Afterglow creates the product and price as part of Checkout, so you can skip the Stripe product catalog. Use test keys and test cards during setup. To accept real payments, set `STRIPE_PAYMENT_MODE=live`, a live Stripe secret key, the signing secret for the live webhook, and your deployed HTTPS origin. Configure Supabase Auth email delivery and the deployed redirect URLs so new customers can sign in to keep their rehearsal.
 
 Stripe sends a signed webhook after payment. Afterglow also checks with Stripe when the host returns. The server verifies the paid session, its line item and the saved order before it opens the live room. Retrying checkout reuses the open session. Repeated confirmations use the same order. Activation opens new guest, reader and venue screen links, allows 200 submissions and unlocks the full A4 PDF. The saved wedding opening carries over. Rehearsal stories stay in the archive until the owner deletes the wedding.
 
@@ -101,10 +101,10 @@ For a local test without a Stripe account, run `stripe sandbox create --email YO
 
 ### Verify a test purchase
 
-1. Start a rehearsal and sign in through **Go live: $39**. Open **After the wedding → Newspaper** and check that the pages carry a rehearsal watermark.
+1. Start a rehearsal and sign in through **Go live: $39**. Open **Newspaper** and check that the pages carry a rehearsal watermark.
 2. Open the rehearsal **Projector** and choose **Go live for $39**, then **Continue to Stripe**. Use the back link in Stripe Checkout. Check that the draft and rehearsal are still available. Open checkout again.
 3. Use `4242 4242 4242 4242`, any future expiry, any three-digit security code, and `90210` if Stripe asks for a postal code. Use `4000 0000 0000 0002` to try a declined card. [Stripe test cards](https://docs.stripe.com/testing#cards)
-4. After a successful test, open **Before the wedding → Table card** and check that the guest address is new and the studio shows the wedding as Live. Open the projector and print the newspaper without a watermark. The old rehearsal link should be closed. Refresh the studio and check that the same live links are still available.
+4. After a successful test, open **Table card** and check that the guest address is new and the studio shows the wedding as Live. Open the projector and print the newspaper without a watermark. The old rehearsal link should be closed. Refresh the studio and check that the same live links are still available.
 5. On the hosted test deployment, check for a successful delivery in Workbench. Resend the same event and check that the live links stay the same.
 
 ## Configure a new Supabase project

@@ -626,7 +626,7 @@
   font-size: 13px;
 }
 
-/* Studio header and navigation: Before the wedding / During the reception / After the wedding. */
+/* Studio header and the row of view tabs. */
 .studio-head {
   display: flex;
   flex-wrap: wrap;
