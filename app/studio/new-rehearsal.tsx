@@ -6,7 +6,7 @@ import { del, get, set } from "idb-keyval";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { newId } from "../guest/shared";
 import { rehearsalKey, type RehearsalLink } from "./rehearsal";
-import { dateLine, suggestedTitle } from "./wedding";
+import { dateLine, preparePhoto, suggestedTitle } from "./wedding";
 
 // Kept between attempts so a retried request reuses the same rehearsal instead of starting a second one.
 const pendingKey = "guestpaper:rehearsal-start";
@@ -24,6 +24,9 @@ export default function NewRehearsal() {
   const [failure, setFailure] = useState("");
   const [busy, setBusy] = useState(false);
   const [existing, setExisting] = useState<RehearsalLink>();
+  // Their own front-page photo, chosen on this page. Without one the newspaper starts with a sample.
+  const [cover, setCover] = useState<{ photo: Blob; url: string }>();
+  const [coverError, setCoverError] = useState("");
   const starting = useRef(false);
   const form = useRef<HTMLFormElement>(null);
   const [autoStart, setAutoStart] = useState(false);
@@ -82,6 +85,7 @@ export default function NewRehearsal() {
       body.set("publication", publication.trim());
       for (const key of ["venue", "opening_story", "editor_note"]) body.set(key, "");
       body.set("crop", "50");
+      if (cover) body.set("cover", cover.photo, "cover.jpg");
       const response = await fetch("/api/rehearsal", {
         method: "POST",
         headers: { Authorization: "Bearer " + pending.editor },
@@ -157,28 +161,103 @@ export default function NewRehearsal() {
         <small>Your rehearsal stays open for 24 hours. Sign in when you go live.</small>
       </form>
       </div>
-      <Preview one={one.trim()} two={two.trim()} date={date} publication={publication.trim()} />
+      <Preview
+        one={one.trim()}
+        two={two.trim()}
+        date={date}
+        publication={publication.trim()}
+        photo={cover?.url}
+        error={coverError}
+        disabled={busy}
+        choose={async (file) => {
+          setCoverError("");
+          try {
+            const photo = await preparePhoto(file);
+            setCover((current) => {
+              if (current) URL.revokeObjectURL(current.url);
+              return { photo, url: URL.createObjectURL(photo) };
+            });
+          } catch (error) {
+            setCoverError(error instanceof Error ? error.message : "We couldn't use this photo. Try another one.");
+          }
+        }}
+        reset={() =>
+          setCover((current) => {
+            if (current) URL.revokeObjectURL(current.url);
+            return undefined;
+          })
+        }
+      />
     </section>
   );
 }
 
-// The front page of their newspaper, filling in as they type.
-function Preview({ one, two, date, publication }: { one: string; two: string; date: string; publication: string }) {
+// The front page of their newspaper, filling in as they type. The photo can be swapped for their own.
+function Preview({
+  one,
+  two,
+  date,
+  publication,
+  photo,
+  error,
+  disabled,
+  choose,
+  reset,
+}: {
+  one: string;
+  two: string;
+  date: string;
+  publication: string;
+  photo?: string;
+  error: string;
+  disabled: boolean;
+  choose: (file: File) => void;
+  reset: () => void;
+}) {
   const names = { partner_one: one || "Emma", partner_two: two || "James" };
   const couple = names.partner_one + " & " + names.partner_two;
+  const input = useId();
   return (
     <figure className="new-rehearsal-preview" aria-label="A preview of your newspaper's front page">
-      <div className="mini-paper" aria-hidden="true">
-        <strong className="mini-masthead">{publication || suggestedTitle(names)}</strong>
-        <div className="mini-dateline">
+      <div className="mini-paper">
+        <strong className="mini-masthead" aria-hidden="true">{publication || suggestedTitle(names)}</strong>
+        <div className="mini-dateline" aria-hidden="true">
           <span>Wedding day</span>
           <span>{date ? dateLine(date) : "Your wedding date"}</span>
         </div>
-        <Image src="/weddings/sample/exit-confetti.webp" alt="" width={420} height={280} sizes="(max-width: 900px) 80vw, 340px" loading="eager" />
-        <b className="mini-headline">{couple} tie the knot</b>
-        <p>Photos and notes from your guests fill the pages inside.</p>
+        <div className="mini-photo">
+          {photo ? (
+            // A local preview of the photo they just picked, so next/image has nothing to optimize.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={photo} alt="Your cover photo" />
+          ) : (
+            <Image src="/weddings/sample/exit-confetti.webp" alt="" width={420} height={280}
+              sizes="(max-width: 900px) 80vw, 340px" loading="eager" />
+          )}
+          <label htmlFor={input} className="mini-photo-pick" aria-disabled={disabled || undefined}>
+            {photo ? "Change photo" : "Use your own photo"}
+          </label>
+          <input id={input} type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" disabled={disabled}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) choose(file);
+            }} />
+        </div>
+        <b className="mini-headline" aria-hidden="true">{couple} tie the knot</b>
+        <p aria-hidden="true">Photos and notes from your guests fill the pages inside.</p>
       </div>
-      <figcaption>Your newspaper&rsquo;s front page. You can change everything later.</figcaption>
+      {error && <p className="mini-photo-error" role="alert">{error}</p>}
+      <figcaption>
+        {photo ? (
+          <>
+            Your photo goes on the front page.{" "}
+            <button type="button" className="link" disabled={disabled} onClick={reset}>Use the sample photo</button>
+          </>
+        ) : (
+          "Your newspaper’s front page. Add a photo of the two of you, or keep the sample for now."
+        )}
+      </figcaption>
     </figure>
   );
 }

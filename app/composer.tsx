@@ -43,6 +43,8 @@ function item({ id, headline, caption, byline, crop }: Entry): Item {
   return { id, headline, caption, byline, crop };
 }
 const messagesSection = "Messages for the couple";
+// Notes are short (155 characters at most), so a page holds plenty of them.
+const notesPerPage = 10;
 // The automatic layout: photos three to a page, then the guests' notes together on their own pages.
 function initial(entries: Entry[], pub: Publication, cover = false) {
   const pages: Page[] = [];
@@ -54,8 +56,8 @@ function initial(entries: Entry[], pub: Publication, cover = false) {
       section: i || cover ? "Inside the wedding" : "Wedding day",
       items: photos.slice(i, i + 3).map(item),
     });
-  for (let i = 0; i < notes.length; i += 6)
-    pages.push({ layout: layouts[1], section: messagesSection, items: notes.slice(i, i + 6).map(item) });
+  for (let i = 0; i < notes.length; i += notesPerPage)
+    pages.push({ layout: layouts[1], section: messagesSection, items: notes.slice(i, i + notesPerPage).map(item) });
   if (cover) pages.unshift({ layout: layouts[0], section: "Wedding day", items: [] });
   if (!pages.length) pages.push({ layout: layouts[0], section: "Wedding day", items: [] });
   return {
@@ -85,7 +87,7 @@ function syncStories(issue: Issue, entries: Entry[], results: boolean) {
     const notes = !!entry.isMessage;
     const index = pages.findLastIndex((page, i) => i > 0 && (page.section === messagesSection) === notes);
     const last = pages[index];
-    const full = notes ? 6 : 3;
+    const full = notes ? notesPerPage : 3;
     if (!last || last.items.length >= full) {
       const page = notes
         ? { layout: layouts[1], section: messagesSection, items: [item(entry)] }
@@ -105,16 +107,18 @@ function syncStories(issue: Issue, entries: Entry[], results: boolean) {
   return { ...issue, pages, seen: [...new Set([...seen, ...incoming.map((entry) => entry.id)])] };
 }
 
-function CoverSheet({
+export function CoverSheet({
   cover,
   title,
   date,
   proof,
+  alt = "",
 }: {
   cover: Entry;
   title: string;
   date: string;
   proof?: boolean;
+  alt?: string;
 }) {
   return (
     <div className="sheet-holder">
@@ -128,7 +132,7 @@ function CoverSheet({
         </header>
         {cover.photo && (
           <figure className="cover-figure">
-            <img src={cover.photo} alt="" style={{ objectPosition: "50% " + (cover.crop ?? 50) + "%" }} />
+            <img src={cover.photo} alt={alt} style={{ objectPosition: "50% " + (cover.crop ?? 50) + "%" }} />
             {cover.sample && <span className="sample-tag">Sample photo</span>}
           </figure>
         )}
@@ -140,29 +144,43 @@ function CoverSheet({
   );
 }
 function Results({ votes, partners }: { votes: VoteRow[]; partners: readonly string[] }) {
+  const right = votes.filter((row) => (row.first >= row.second ? partners[0] : partners[1]) === row.couple).length;
   return (
     <section className="press-results">
-      <h3>Game results</h3>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Question</th>
-            <th scope="col">{partners[0]}</th>
-            <th scope="col">{partners[1]}</th>
-            <th scope="col">The couple picked</th>
-          </tr>
-        </thead>
-        <tbody>
-          {votes.map((row, index) => (
-            <tr key={index}>
-              <th scope="row">{row.prompt}</th>
-              <td>{row.first}</td>
-              <td>{row.second}</td>
-              <td>{row.couple}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <header>
+        <small>The guests voted</small>
+        <h3>Who is more likely to…</h3>
+        <p>
+          The guests agreed with the couple on {right} of {votes.length}
+        </p>
+      </header>
+      <ol className={votes.length > 3 ? "two" : undefined}>
+        {votes.map((row, index) => {
+          const total = row.first + row.second;
+          const share = Math.round((row.first / total) * 100);
+          const lead = row.first === row.second ? -1 : row.first > row.second ? 0 : 1;
+          const agreed = lead >= 0 && partners[lead] === row.couple;
+          return (
+            <li key={index}>
+              <h4>…{row.prompt.replace(/^\s*(who('s| is) more likely to)?\s*/i, "")}</h4>
+              <div className="vote-names">
+                {[0, 1].map((side) => (
+                  <span key={side} className={side === lead ? "won" : undefined}>
+                    {partners[side]} <b>{side ? 100 - share : share}%</b>
+                  </span>
+                ))}
+              </div>
+              <div className="vote-bar" aria-hidden="true">
+                <i style={{ width: share + "%" }} />
+              </div>
+              <p className={agreed ? "agreed" : undefined}>
+                {agreed ? "✓ " : ""}The couple said <b>{row.couple}</b>
+                {lead < 0 ? ", the guests were split" : agreed ? "" : ", the guests disagreed"}
+              </p>
+            </li>
+          );
+        })}
+      </ol>
     </section>
   );
 }
@@ -198,6 +216,11 @@ function Sheet({
   const lead = layout === 0 && count > 2;
   const cols = layout === 2 || count < 2 ? 1 : layout === 1 ? Math.min(3, count) : count > 4 ? 3 : 2;
   const rows = Math.ceil((count - Number(lead)) / cols) + Number(lead);
+  // A page of text-only stories in columns flows like a letters page: each note only as tall as its words.
+  const flow =
+    layout === 1 &&
+    count > 1 &&
+    page.items.every((block) => block.hidePhoto || !entries.find((x) => x.id === block.id)?.photo);
   return (
     <div className="sheet-holder">
       <article
@@ -233,8 +256,8 @@ function Sheet({
             event.preventDefault();
             drop?.(page.items.length);
           }}
-          className={"story-grid layout" + layout}
-          style={{
+          className={"story-grid layout" + layout + (flow ? " note-flow" : "")}
+          style={flow ? { columnCount: count > 4 ? 3 : 2 } : {
             gridTemplateColumns: "repeat(" + cols + ",minmax(0,1fr))",
             gridTemplateRows: lead
               ? "1.35fr repeat(" + (rows - 1) + ", minmax(0,1fr))"
@@ -266,9 +289,11 @@ function Sheet({
                   drop?.(i);
                 }}
                 onClick={() => select?.(i)}
-                style={{ gridColumn: wide ? "1/-1" : undefined, textAlign: block.align }}
+                style={{ gridColumn: wide && !flow ? "1/-1" : undefined, textAlign: block.align }}
                 className={
-                  (layout === 2 || (layout === 1 && count > 3) ? "side-copy " : "") + (count > 3 ? "dense" : "")
+                  flow
+                    ? "note"
+                    : (layout === 2 || (layout === 1 && count > 3) ? "side-copy " : "") + (count > 3 ? "dense" : "")
                 }
               >
                 {photo && !block.hidePhoto && (

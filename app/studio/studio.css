@@ -741,3 +741,78 @@
   gap: 18px;
   align-items: center;
 }
+
+/* The start page's front-page photo, with a button to use their own. */
+.mini-photo {
+  position: relative;
+}
+.mini-photo > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+.mini-photo-pick {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #1e1c18e0;
+  color: #fffef6;
+  font: 600 14px/1 "Instrument Sans Variable", Arial, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.mini-photo-pick:hover {
+  background: var(--red);
+}
+.mini-photo:has(input:focus-visible) .mini-photo-pick {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+.mini-photo-pick[aria-disabled] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.mini-photo-error {
+  margin-top: 10px;
+  color: var(--red);
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Details: the live front page above the cover photo controls. */
+.details-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.cover-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cover-preview > small {
+  font-weight: 600;
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted, #6b655c);
+}
+.cover-preview .sheet-holder {
+  width: 100%;
+  max-width: 420px;
+}
+@media (min-width: 900px) {
+  .reception-grid > .details-aside {
+    position: sticky;
+    top: 16px;
+  }
+}

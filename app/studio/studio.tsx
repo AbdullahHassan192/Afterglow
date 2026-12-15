@@ -6,6 +6,7 @@ import { withGuestSource } from "../analytics/events";
 import { InviteCard } from "../guest/invite";
 import { StoryInbox } from "../guest/inbox";
 import { samplesVisible } from "../guest/shared";
+import { CoverSheet } from "../composer";
 import { voteResults } from "../vote-results";
 import { Album } from "./album";
 import { DownloadPhotos } from "./download-photos";
@@ -15,7 +16,7 @@ import { GuestSettings } from "./presentation-settings";
 import { ProjectorPanel } from "./projector-panel";
 import { sectionOf, type StudioView } from "./sections";
 import { CopyLink, StudioHeader, StudioNav } from "./studio-chrome";
-import { isLive, studioAnalytics, studioLinks, type Details, type StudioData, type StudioSource } from "./studio-data";
+import { isLive, studioAnalytics, studioLinks, type Details, type StudioActions, type StudioData, type StudioSource } from "./studio-data";
 import { couple, dateLine, preparePhoto, suggestedTitle, title, type Wedding } from "./wedding";
 
 const sampleCoverPhoto = "/weddings/sample/exit-confetti.webp";
@@ -147,20 +148,15 @@ export function Studio({
         {sectionOf(view).id === "before" && sampleSwitch}
 
         {view === "details" && (
-          <div className="reception-grid">
-            <DetailsForm key={wedding.id} wedding={wedding} save={actions.details} />
-            <aside>
-              <CoverPhoto
-                key={wedding.cover_path ?? "none"}
-                photo={cover}
-                crop={wedding.crop}
-                save={actions.cover}
-                saveCrop={actions.coverCrop}
-                remove={actions.removeCover}
-                report={setNotice}
-              />
-            </aside>
-          </div>
+          <DetailsView
+            key={wedding.id}
+            wedding={wedding}
+            cover={cover}
+            sampleCover={sampleCover}
+            proof={!live}
+            actions={actions}
+            report={setNotice}
+          />
         )}
 
         {view !== "details" && !room && noRoom}
@@ -382,8 +378,73 @@ export function Studio({
   );
 }
 
+// Before → Details: the form, with the newspaper's front page beside it showing every change as it's typed.
+function DetailsView({
+  wedding,
+  cover,
+  sampleCover,
+  proof,
+  actions,
+  report,
+}: {
+  wedding: Wedding;
+  cover?: string;
+  sampleCover: boolean;
+  proof: boolean;
+  actions: StudioActions;
+  report: (notice: string) => void;
+}) {
+  const [draft, setDraft] = useState<Details | null>(null);
+  const [cropDraft, setCropDraft] = useState<{ path: string | null; value: number } | null>(null);
+  const shown = { ...wedding, ...draft };
+  const crop = cropDraft && cropDraft.path === wedding.cover_path ? cropDraft.value : wedding.crop;
+  return (
+    <div className="reception-grid">
+      <DetailsForm wedding={wedding} save={actions.details} onChange={setDraft} />
+      <aside className="details-aside">
+        <div className="cover-preview">
+          <small>Front page preview</small>
+          <CoverSheet
+            title={title(shown)}
+            date={dateLine(shown.wedding_date)}
+            proof={proof}
+            alt={cover ? "Your cover photo" : ""}
+            cover={{
+              id: "opening",
+              headline: couple(shown) || "Your names",
+              caption: shown.opening_story,
+              byline: "",
+              crop,
+              photo: cover ?? (sampleCover ? sampleCoverPhoto : undefined),
+              sample: !cover && sampleCover,
+            }}
+          />
+        </div>
+        <CoverPhoto
+          key={wedding.cover_path ?? "none"}
+          photo={cover}
+          crop={wedding.crop}
+          save={actions.cover}
+          saveCrop={actions.coverCrop}
+          remove={actions.removeCover}
+          report={report}
+          preview={(value) => setCropDraft({ path: wedding.cover_path ?? null, value })}
+        />
+      </aside>
+    </div>
+  );
+}
+
 // Before → Details: who, when and where, and the opening story on the newspaper's first page.
-function DetailsForm({ wedding, save }: { wedding: Wedding; save: (details: Details) => Promise<void> }) {
+function DetailsForm({
+  wedding,
+  save,
+  onChange,
+}: {
+  wedding: Wedding;
+  save: (details: Details) => Promise<void>;
+  onChange?: (details: Details) => void;
+}) {
   const [form, setForm] = useState<Details>({
     partner_one: wedding.partner_one,
     partner_two: wedding.partner_two,
@@ -395,7 +456,9 @@ function DetailsForm({ wedding, save }: { wedding: Wedding; save: (details: Deta
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const edit = (patch: Partial<Details>) => {
-    setForm((current) => ({ ...current, ...patch }));
+    const next = { ...form, ...patch };
+    setForm(next);
+    onChange?.(next);
     setNotice("");
   };
   async function submit(event: FormEvent) {
@@ -469,6 +532,7 @@ function CoverPhoto({
   saveCrop,
   remove,
   report,
+  preview,
 }: {
   photo?: string;
   crop: number;
@@ -477,6 +541,8 @@ function CoverPhoto({
   remove?: () => Promise<void>;
   // Saving a new cover remounts this panel, so results are announced by the studio.
   report: (notice: string) => void;
+  // Shows the crop on the front page preview while the slider moves.
+  preview?: (crop: number) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -500,7 +566,6 @@ function CoverPhoto({
     <div className="cover-photo" data-tour="cover">
       <h3>Cover photo</h3>
       <p>The first photo in your newspaper. Guests can see it on their page too.</p>
-      {photo && <img src={photo} alt="Your cover photo" style={{ objectPosition: "50% " + crop + "%" }} />}
       {photo && saveCrop && (
         <div className="cover-crop">
           <label>
@@ -513,6 +578,7 @@ function CoverPhoto({
               disabled={busy}
               onChange={(event) => {
                 setCrop(Number(event.target.value));
+                preview?.(Number(event.target.value));
                 setNotice("");
               }}
             />
