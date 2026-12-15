@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { confirmAction } from "../ui/confirm";
 import { useEffect, useState } from "react";
 import { EmailLinkProblem, SignIn, useHost } from "./auth";
 import { del, get } from "idb-keyval";
@@ -50,9 +51,15 @@ function LocalDraft({ owner }: { owner?: string }) {
         Resume draft
       </Link>
       <button
-        className="link"
+        className="btn danger small"
         onClick={async () => {
-          if (confirm("Discard the unsaved draft on this device and start over?")) {
+          if (
+            await confirmAction({
+              title: "Start over?",
+              message: "The unsaved draft on this device will be discarded.",
+              confirm: "Discard draft",
+            })
+          ) {
             await del(key);
             location.assign("/studio/new");
           }
@@ -91,7 +98,7 @@ function Papers({ email, owner }: { email?: string; owner: string }) {
       {error && (
         <p role="alert">
           {error}{" "}
-          <button className="link" onClick={() => location.reload()}>
+          <button className="btn secondary small" onClick={() => location.reload()}>
             Reload
           </button>
         </p>
@@ -151,14 +158,14 @@ function Papers({ email, owner }: { email?: string; owner: string }) {
                   Newspaper
                 </Link>
                 <button
-                  className="link"
+                  className="btn danger small"
                   onClick={async () => {
                     if (
-                      !confirm(
-                        "Permanently delete " +
-                          couple(w) +
-                          " and all their photos, stories and links? This cannot be undone.",
-                      )
+                      !(await confirmAction({
+                        title: "Delete " + couple(w) + "?",
+                        message: "All their photos, stories and links will be deleted for good. This cannot be undone.",
+                        confirm: "Delete wedding",
+                      }))
                     )
                       return;
                     try {
@@ -178,7 +185,7 @@ function Papers({ email, owner }: { email?: string; owner: string }) {
           </article>
         );
       })}
-      {papers?.length === 0 && <p>Try the demo to start a rehearsal. Weddings you keep by going live appear here.</p>}
+      {papers?.length === 0 && <p>Start a free rehearsal to try Guestpaper. Weddings you keep by going live appear here.</p>}
     </section>
   );
 }

@@ -190,7 +190,7 @@ export function Reader({
     [s.headline, s.caption, s.byline].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
   );
   const [lead, ...support] = matches;
-  const invite = example ? <Link className="link" href="/studio/new">Try the demo</Link> :
+  const invite = example ? <Link className="link" href="/studio/new">Start a free rehearsal</Link> :
     edition.availability === "open" ? (
       <Link className="link" href={withGuestSource(joinPath(edition.joinToken), "reader_cta")}>
         {labels.invite}
@@ -397,6 +397,24 @@ function VenueScreen({
     return () => document.removeEventListener("fullscreenchange", change);
   }, []);
 
+  // The whole room sees the projector, so its buttons and the cursor fade out after a few still seconds
+  // and come back when the mouse moves or a key is pressed. Previews in the studio never show them.
+  const [idle, setIdle] = useState(false);
+  useEffect(() => {
+    let timer = setTimeout(() => setIdle(true), 3000);
+    const wake = () => {
+      setIdle(false);
+      clearTimeout(timer);
+      timer = setTimeout(() => setIdle(true), 3000);
+    };
+    const events = ["pointermove", "pointerdown", "keydown", "focusin"] as const;
+    for (const event of events) window.addEventListener(event, wake);
+    return () => {
+      clearTimeout(timer);
+      for (const event of events) window.removeEventListener(event, wake);
+    };
+  }, []);
+
   async function toggleFullscreen() {
     setFullscreenError(false);
     try {
@@ -410,7 +428,7 @@ function VenueScreen({
   return (
     <main ref={screen} style={custom?{background:appearance.background,color:appearance.ink}:undefined}
       className={"live-edition venue-screen venue-" + edition.screen_layout+(single?" venue-single":" venue-broadsheet")+
-        (custom?" venue-custom":"")+(custom&&!appearance.masthead?" no-masthead":"")}>
+        (custom?" venue-custom":"")+(custom&&!appearance.masthead?" no-masthead":"")+(idle||iframe?" controls-idle":"")}>
       {edition.samplePreview && (
         <p className="sample-banner" role="status">Showing sample content. Your guests don&rsquo;t see these photos.</p>
       )}

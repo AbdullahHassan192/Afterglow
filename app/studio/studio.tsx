@@ -9,13 +9,14 @@ import { samplesVisible } from "../guest/shared";
 import { CoverSheet, type Entry } from "../composer";
 import { DateField } from "../date-field";
 import { voteResults } from "../vote-results";
-import { Album } from "./album";
+import { Range, Toggle } from "../ui/controls";
+import { confirmAction } from "../ui/confirm";
 import { DownloadPhotos } from "./download-photos";
 import { HostGame } from "./game";
 import { NewspaperEditor } from "./newspaper";
 import { GuestSettings } from "./presentation-settings";
 import { ProjectorPanel } from "./projector-panel";
-import { sectionOf, type StudioView } from "./sections";
+import { beforeTheWedding, type StudioView } from "./sections";
 import { CopyLink, StudioHeader, StudioNav } from "./studio-chrome";
 import { isLive, studioAnalytics, studioLinks, type Details, type StudioActions, type StudioData, type StudioSource } from "./studio-data";
 import { couple, dateLine, preparePhoto, suggestedTitle, title, type Wedding } from "./wedding";
@@ -109,20 +110,27 @@ export function Studio({
     }
   }
 
+  // Pausing submissions is a reception setting, so it lives in Reception only.
   const collection = room && (
     <div className="collection">
-      <p>
-        {!room.open
-          ? "Submissions are paused."
-          : full
-            ? "Submissions are full."
-            : "Guests can send photos, leave a note and vote."}
-      </p>
-      <button className="link" onClick={() => void run(() => actions.submissions(!room.open), "Settings saved.")}>
-        {room.open ? "Pause submissions" : "Resume submissions"}
-      </button>
+      <Toggle
+        checked={room.open}
+        onChange={(open) => void run(() => actions.submissions(open), open ? "Guests can send photos again." : "Submissions paused.")}
+        label="Guests can send photos and notes"
+        description={
+          !room.open
+            ? "Paused. Guests can still read the newspaper."
+            : full
+              ? "Full. Guests can still read the newspaper."
+              : "Turn this off to pause new photos and notes."
+        }
+      />
     </div>
   );
+  const dateline = [wedding.wedding_date ? dateLine(wedding.wedding_date) : "", wedding.venue.trim()]
+    .filter(Boolean)
+    .join(" · ");
+  const lead = approvedPhotos.find((story) => story.featured);
 
   return (
     <>
@@ -140,13 +148,13 @@ export function Studio({
         {error && (
           <p role="alert">
             {error}{" "}
-            <button className="link" onClick={refresh}>
-              Refresh
+            <button className="btn secondary small" onClick={refresh}>
+              Try again
             </button>
           </p>
         )}
         {notice && <p role="status">{notice}</p>}
-        {sectionOf(view).id === "before" && sampleSwitch}
+        {beforeTheWedding.includes(view) && sampleSwitch}
 
         {view === "details" && (
           <DetailsView
@@ -164,12 +172,12 @@ export function Studio({
         {view !== "details" && !room && noRoom}
 
         {room && view === "card" && links && (
-          <div className="reception-grid">
+          <div className="reception-grid card-view">
             <div>
               <h2>Table card</h2>
               <p>
-                Print a card for each table. Guests scan the QR code to send photos and notes.{" "}
-                {!live && "Try it now: scan it with your phone or open the guest page in another tab."}
+                Guests scan the QR code to send photos and notes. No app to install.{" "}
+                {!live && "Try it now: scan it with your phone camera, or open the guest page."}
               </p>
               <InviteCard
                 key={room.join_token}
@@ -179,37 +187,56 @@ export function Studio({
                 mode={live ? "Live" : "Rehearsal"}
                 names={names}
                 newspaper={newspaper}
+                dateline={dateline}
                 analytics={{ ...analytics, surface: "invite" }}
               />
-              {collection}
               {linkTools?.card}
             </div>
             <aside>
+              {!live && (
+                <div className="card-projector">
+                  <h3>Your projector, live</h3>
+                  <p>Send a photo from your phone and approve it. It appears here and on the big screen.</p>
+                  <div className="venue-monitor">
+                    <iframe title="Projector preview" src={links.screen} tabIndex={-1} />
+                  </div>
+                  {pending > 0 && (
+                    <button className="btn secondary small" onClick={() => go("reception")}>
+                      Review {pending} pending
+                    </button>
+                  )}
+                </div>
+              )}
               <h3>Share with family</h3>
               {room.open && !full ? (
                 <>
                   <p>Send the guest link, or ask for one more photo the morning after.</p>
-                  <CopyLink
-                    path={withGuestSource(links.join, "copied_link")}
-                    prefix={
-                      live
-                        ? "Share a photo or leave a message for " + names + ". "
-                        : "Help us rehearse for " + names + " by sharing a photo or a message. "
-                    }
-                    label="Copy message for guests"
-                    analytics={analytics}
-                    action="copy_invite"
-                  />
-                  <CopyLink
-                    path={withGuestSource(links.join, "reminder")}
-                    prefix="One more photo from yesterday? Add it to our wedding newspaper here. "
-                    label="Copy reminder"
-                    analytics={analytics}
-                    action="copy_reminder"
-                  />
+                  <div className="actions">
+                    <CopyLink
+                      path={withGuestSource(links.join, "copied_link")}
+                      prefix={
+                        live
+                          ? "Share a photo or leave a message for " + names + ". "
+                          : "Help us rehearse for " + names + " by sharing a photo or a message. "
+                      }
+                      label="Copy message for guests"
+                      analytics={analytics}
+                      action="copy_invite"
+                    />
+                    <CopyLink
+                      path={withGuestSource(links.join, "reminder")}
+                      prefix="One more photo from yesterday? Add it to our wedding newspaper here. "
+                      label="Copy reminder"
+                      analytics={analytics}
+                      action="copy_reminder"
+                    />
+                  </div>
                 </>
               ) : (
-                <p>Guests can still read the newspaper. They cannot send new photos or notes.</p>
+                <p>
+                  {room.open ? "Submissions are full." : "Submissions are paused."} Guests can still read the
+                  newspaper. Change this under Reception.
+                </p>
               )}
               {linkTools?.invitation}
             </aside>
@@ -253,12 +280,18 @@ export function Studio({
                 stories={stories}
                 capacity={capacity}
                 noteCapacity={room.note_capacity ?? inbox.noteCapacity}
-                refresh={refresh}
                 moderate={actions.moderate}
                 erase={erase}
                 showLimits={live}
               />
               {collection}
+              <div className="reception-download">
+                <DownloadPhotos weddingId={wedding.id} editorToken={editorToken} />
+                <p className="sync">
+                  Every photo guests sent, including declined ones, uncropped where available. Sample content is
+                  never included.
+                </p>
+              </div>
               {linkTools?.review}
             </div>
             <ProjectorPanel
@@ -287,21 +320,34 @@ export function Studio({
         {room && inbox && links && view === "newspaper" && (
           <>
             <div className="view-intro">
-              <h2>Your newspaper</h2>
-              <p>
-                We&rsquo;ve laid out your pages from the approved photos, notes and game results. Change anything, then
-                print or save a PDF. Your changes save as you go.
-                {!live && " A rehearsal newspaper carries a watermark."}
-              </p>
-              {pending > 0 && (
-                <button className="link" onClick={() => go("reception")}>
-                  Review {pending} pending {pending === 1 ? "photo or note" : "photos and notes"}
-                </button>
-              )}
+              <div>
+                <h2>Your newspaper</h2>
+                <p>
+                  We&rsquo;ve laid out your pages from the approved photos, notes and game results. Change anything,
+                  then print or save a PDF. Your changes save as you go.
+                  {!live && " A rehearsal newspaper carries a watermark."}
+                </p>
+                {pending > 0 && (
+                  <button className="btn secondary small" onClick={() => go("reception")}>
+                    Review {pending} pending {pending === 1 ? "photo or note" : "photos and notes"}
+                  </button>
+                )}
+              </div>
+              <div className="newspaper-share">
+                <h3>Read online</h3>
+                <p>Anyone with the link can read your front page and the approved photos.</p>
+                <div className="actions">
+                  <CopyLink path={links.reader} label="Copy newspaper link" analytics={analytics} action="copy_reader" />
+                  <a className="link" href={links.reader} target="_blank" rel="noreferrer">
+                    Open online newspaper
+                  </a>
+                </div>
+              </div>
             </div>
             <NewspaperEditor
               key={room.id}
-              pub={{ title: newspaper, date: dateLine(wedding.wedding_date), room: room.id, proof: !live, editorToken }}
+              pub={{ title: newspaper, date: dateline || dateLine(wedding.wedding_date), room: room.id, proof: !live, editorToken }}
+              editDetails={() => go("details")}
               cover={{
                 id: "opening",
                 headline: names + " tie the knot",
@@ -320,59 +366,24 @@ export function Studio({
               entries={approved}
               layout={data.layout}
               saveLayout={actions.layout}
-            />
-            {approvedPhotos.length > 0 && (
-              <details className="manage-links">
-                <summary>Pick the lead photo</summary>
-                {approvedPhotos.map((story) => (
-                  <div key={story.id} className="print-row">
-                    {story.photo && <img src={story.photo} alt="" />}
-                    <strong>{story.headline}</strong>
-                    <button
-                      className="link"
-                      onClick={() =>
+              lead={
+                approvedPhotos.length
+                  ? {
+                      photos: approvedPhotos,
+                      current: lead?.id,
+                      choose: (id) => {
+                        const story = stories.find((item) => item.id === (id ?? lead?.id));
+                        if (!story) return;
                         void run(
-                          () => actions.moderate({ ...story, action: story.featured ? "unpin" : "pin" }),
-                          story.featured ? "Lead photo removed." : "Lead photo chosen.",
-                        )
-                      }
-                    >
-                      {story.featured ? "Unpin lead" : "Pin as lead"}
-                    </button>
-                  </div>
-                ))}
-                <p className="sync">The lead photo comes first in the online newspaper and starts the projector loop.</p>
-              </details>
-            )}
+                          () => actions.moderate({ ...story, action: id ? "pin" : "unpin" }),
+                          id ? "Lead photo chosen." : "The newest photo leads again.",
+                        );
+                      },
+                    }
+                  : undefined
+              }
+            />
           </>
-        )}
-
-        {room && inbox && view === "album" && (
-          <div className="view-wide">
-            <h2>Album</h2>
-            <p>Every photo and note from your guests, including the ones you declined.</p>
-            <Album room={room} stories={stories} partners={partners} />
-            <DownloadPhotos weddingId={wedding.id} editorToken={editorToken} />
-            <p className="sync">
-              Includes every stored photo from this wedding, including private ones. Where available, the download
-              uses the uncropped photo. Sample content is never included.
-            </p>
-          </div>
-        )}
-
-        {room && links && view === "share" && (
-          <div className="reception-grid">
-            <div>
-              <h2>Share your newspaper</h2>
-              <p>Anyone with the link can read your opening story and the approved photos online.</p>
-              <CopyLink path={links.reader} label="Copy newspaper link" analytics={analytics} action="copy_reader" />
-              <p>
-                <a className="link" href={links.reader} target="_blank" rel="noreferrer">
-                  Read online
-                </a>
-              </p>
-            </div>
-          </div>
         )}
       </section>
       {children}
@@ -571,8 +582,7 @@ function CoverPhoto({
         <div className="cover-crop">
           <label>
             Crop position
-            <input
-              type="range"
+            <Range
               min={0}
               max={100}
               value={crop}
@@ -586,7 +596,7 @@ function CoverPhoto({
           </label>
           {crop !== savedCrop && (
             <button
-              className="link"
+              className="btn secondary small"
               disabled={busy}
               onClick={() => void attempt(() => saveCrop(crop), "Crop saved.", "Could not save the crop. Try again.")}
             >
@@ -597,7 +607,7 @@ function CoverPhoto({
       )}
       <div className="cover-actions">
         <label className="upload">
-          <span className="link">{busy ? "Saving…" : photo ? "Change cover photo" : "Add a cover photo"}</span>
+          <span className="btn secondary small">{busy ? "Saving…" : photo ? "Change cover photo" : "Add a cover photo"}</span>
           <input
             type="file"
             className="sr-only"
@@ -612,10 +622,10 @@ function CoverPhoto({
         </label>
         {photo && remove && (
           <button
-            className="link"
+            className="btn danger small"
             disabled={busy}
-            onClick={() => {
-              if (confirm("Remove the cover photo from your newspaper?"))
+            onClick={async () => {
+              if (await confirmAction({ title: "Remove the cover photo?", message: "It comes off your newspaper's front page and the guest page.", confirm: "Remove photo" }))
                 void attempt(remove, "Cover photo removed.", "Could not remove the cover photo. Try again.");
             }}
           >

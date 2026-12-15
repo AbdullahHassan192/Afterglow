@@ -13,24 +13,26 @@ import {
   type StoryText,
 } from "./shared";
 import { Select } from "../ui/select";
+import { confirmAction } from "../ui/confirm";
+import { Toggle } from "../ui/controls";
 import { firstRealPhoto, tourSignal } from "../studio/tour/steps";
 
 type Story = Inbox["stories"][number];
-const filters = ["Pending", "Published", "Archived"] as const;
-const statuses = { pending: "Pending", approved: "Published", declined: "Declined", removed: "Removed" };
+// Two states after review, one word each: Approved (on the projector, online and in print) and Declined.
+const filters = ["Pending", "Approved", "Declined", "All"] as const;
+const statuses = { pending: "Pending", approved: "Approved", declined: "Declined", removed: "Declined" };
 const messages = {
   pin: "Lead photo pinned.",
   unpin: "Newest photo leads again.",
-  restore: "Story returned to pending.",
+  restore: "Returned to pending.",
   save: "Changes saved.",
-  approve: "Photo is on screen.",
-  decline: "Story declined.",
-  remove: "Photo taken off screen.",
+  approve: "Approved. It's on the projector now.",
+  decline: "Declined.",
+  remove: "Declined. It's off the projector now.",
 };
 
 export function StoryInbox({
   stories,
-  refresh,
   moderate,
   erase,
   capacity = rehearsalLimit,
@@ -43,7 +45,8 @@ export function StoryInbox({
   noteCapacity?: number;
   stories: Story[];
   erase?: (id: string) => Promise<void>;
-  refresh: () => Promise<void>;
+  // The inbox refreshes itself every few seconds, so the list needs no Refresh button.
+  refresh?: () => Promise<void>;
   moderate: (edit: Moderation) => Promise<void>;
 }) {
   const [filter, setFilter] = useState<(typeof filters)[number]>("Pending");
@@ -55,13 +58,15 @@ export function StoryInbox({
     Pending: stories
       .filter((story) => story.status === "pending")
       .sort((a, b) => Number(!!a.sample) - Number(!!b.sample)),
-    Published: stories.filter((story) => story.status === "approved"),
-    Archived: stories.filter((story) => story.status === "declined" || story.status === "removed"),
+    Approved: stories.filter((story) => story.status === "approved"),
+    Declined: stories.filter((story) => story.status === "declined" || story.status === "removed"),
+    All: stories,
   };
   const empty = {
     Pending: "New photos and notes will appear here.",
-    Published: "Approved photos and notes will appear here.",
-    Archived: "Declined and removed photos and notes will appear here.",
+    Approved: "Approved photos and notes will appear here.",
+    Declined: "Declined photos and notes will appear here.",
+    All: "Every photo and note from your guests will appear here.",
   };
 
   // Sample content never uses up the rehearsal's limits.
@@ -75,23 +80,23 @@ export function StoryInbox({
         <h3 tabIndex={-1} ref={heading}>
           Review photos &amp; notes
         </h3>
-        <button type="button" className="link" onClick={() => void refresh()}>
-          Refresh
-        </button>
       </div>
-      <p className="invite-count">
-        {queue.length} pending.{" "}
-        {showLimits && (noteCapacity
-          ? Math.max(0, capacity-real.filter(story=>!story.isMessage).length)+" photos and "+
-            Math.max(0,noteCapacity-real.filter(story=>story.isMessage).length)+" notes left."
-          : Math.max(0, capacity-real.length)+" of "+capacity+" photos and notes left.")}
-      </p>
+      {showLimits && (
+        <p className="invite-count">
+          {noteCapacity
+            ? Math.max(0, capacity - real.filter((story) => !story.isMessage).length) +
+              " photos and " +
+              Math.max(0, noteCapacity - real.filter((story) => story.isMessage).length) +
+              " notes left."
+            : Math.max(0, capacity - real.length) + " of " + capacity + " photos and notes left."}
+        </p>
+      )}
       {queue.length > 0 && filter === "Pending" && (
         <button className="btn queue-start" onClick={() => setSelected(queue[0])}>
-          {queue.length === 1 ? (queue[0].isMessage ? "Review message" : "Review photo") : `Review ${queue.length} photos and notes`}
+          {queue.length === 1 ? (queue[0].isMessage ? "Review 1 note" : "Review 1 photo") : `Review ${queue.length} photos and notes`}
         </button>
       )}
-      <div className="inbox-filters" role="group" aria-label="Filter photos and notes">
+      <div className="inbox-filters tabs" role="group" aria-label="Filter photos and notes">
         {filters.map((item) => (
           <button type="button" key={item} aria-pressed={filter === item} onClick={() => setFilter(item)}>
             {item} <span>{groups[item].length}</span>
@@ -144,7 +149,11 @@ export function StoryInbox({
                       minute: "2-digit",
                     })}
                   </small>
-                  <span>{filter === "Archived" ? statuses[story.status] : story.caption}</span>
+                  {filter === "All" || filter === "Declined" ? (
+                    <span className={"story-status is-" + story.status}>{statuses[story.status]}</span>
+                  ) : (
+                    <span>{story.caption}</span>
+                  )}
                   {story.byline && <small>By {story.byline}</small>}
                 </span>
               </button>
@@ -164,8 +173,8 @@ export function StoryInbox({
           close={() => setSelected(undefined)}
           moderate={async (edit) => {
             await moderate(edit);
-            const printNotice = edit.action === "approve" ? "Message approved for print."
-              : edit.action === "remove" ? "Message removed from future PDFs." : undefined;
+            const printNotice = edit.action === "approve" ? "Note approved for your newspaper."
+              : edit.action === "remove" ? "Note removed from your newspaper." : undefined;
             setNotice(selected.isMessage && printNotice ? printNotice : messages[edit.action]);
             if ((edit.action === "approve" || edit.action === "decline") && next && next.id !== edit.id)
               setSelected(next);
@@ -280,7 +289,7 @@ function StoryReview({
             <fieldset disabled={busy}>
               {error && <p role="alert">{error}</p>}
               {story.status === "pending" && (
-                <small>{story.isMessage ? "Approval adds this message to the printed newspaper." : "Approval puts this photo on the projector and in the newspaper."}</small>
+                <small>{story.isMessage ? "Approving adds this note to your newspaper." : "Approving puts this photo on the projector and in your newspaper."}</small>
               )}
               <div className="review-actions">
                 {story.status === "pending" && (
@@ -290,17 +299,12 @@ function StoryReview({
                     disabled={!valid || (!story.isMessage && (!photoReady || failed))}
                     onClick={() => void apply("approve")}
                   >
-                    {story.isMessage ? "Approve for print" : "Show on screen"}
-                  </button>
-                )}
-                {skip && (
-                  <button type="button" className="link" onClick={skip}>
-                    Skip
+                    Approve
                   </button>
                 )}
                 {story.status === "approved" && !story.isMessage && (
                   <button
-                    className="link"
+                    className="btn secondary small"
                     type="button"
                     disabled={changed}
                     onClick={() => apply(story.featured ? "unpin" : "pin")}
@@ -309,23 +313,39 @@ function StoryReview({
                   </button>
                 )}
                 {changed && (
-                  <button type="submit" className="link" disabled={!valid}>
+                  <button type="submit" className="btn secondary small" disabled={!valid}>
                     Save changes
                   </button>
                 )}
                 {story.status === "pending" ? (
-                  <button type="button" className="link" onClick={() => void apply("decline")}>
+                  <button type="button" className="btn danger small" onClick={() => void apply("decline")}>
                     Decline
                   </button>
                 ) : (
                   <button
                     type="button"
-                    className="link"
-                    onClick={() => {
-                      if (confirm(story.isMessage ? "Remove this message from future PDFs?" : "Take this photo off the screen and out of the online newspaper and future PDFs? The photo stays in the wedding archive.")) void apply("remove");
+                    className="btn danger small"
+                    onClick={async () => {
+                      if (
+                        await confirmAction(
+                          story.isMessage
+                            ? { title: "Remove this note from print?", message: "It won't appear in future PDFs of your newspaper.", confirm: "Remove from print" }
+                            : {
+                                title: "Take this photo off screen?",
+                                message: "It leaves the projector, the online newspaper and future PDFs. The photo stays in your collection.",
+                                confirm: "Take off screen",
+                              },
+                        )
+                      )
+                        void apply("remove");
                     }}
                   >
                     {story.isMessage ? "Remove from print" : "Take off screen"}
+                  </button>
+                )}
+                {skip && (
+                  <button type="button" className="link review-skip" onClick={skip}>
+                    Skip for now
                   </button>
                 )}
               </div>
@@ -362,15 +382,22 @@ function StoryReview({
             {story.caption && <p>{story.caption}</p>}
             {story.byline && <small>By {story.byline}</small>}
             <div className="review-actions">
-              <button disabled={busy} className="btn secondary" onClick={() => apply("restore")}>
+              <button disabled={busy} className="btn secondary small" onClick={() => apply("restore")}>
                 Return to pending
               </button>
               {erase && (
                 <button
                   disabled={busy}
-                  className="link"
+                  className="btn danger small"
                   onClick={async () => {
-                    if (!confirm(story.isMessage ? "Permanently delete this message?" : "Permanently delete this photo or note? This cannot be undone.")) return;
+                    if (
+                      !(await confirmAction({
+                        title: story.isMessage ? "Delete this note for good?" : "Delete this photo for good?",
+                        message: "This cannot be undone.",
+                        confirm: "Delete permanently",
+                      }))
+                    )
+                      return;
                     setBusy(true);
                     try {
                       await erase(story.id);
@@ -430,15 +457,25 @@ export function ScreenControls({
 
   return (
     <section className="screen-controls" aria-label="Screen" data-tour="projector">
-      <h3>{more !== undefined ? "Layout" : "Projector"}</h3>
-      {inbox.screen.projector_style?.custom&&<p>The custom layout is active. Turn it off below to use a preset.</p>}
       <fieldset disabled={!!pending}>
         <legend className="sr-only">Projector layout</legend>
-        <label className="approval-mode"><input type="checkbox" checked={!!inbox.screen.auto_approve} onChange={e=>void change({p_auto:e.target.checked})}/> Show new photos without review</label>
-        <p>{inbox.screen.auto_approve?"New photos go straight to the projector and online newspaper. Notes still need review.":"You or your moderator approve each photo before it appears."}</p>
+        <Toggle
+          className="approval-mode"
+          checked={!!inbox.screen.auto_approve}
+          onChange={(auto) => void change({ p_auto: auto })}
+          label="Approve new photos automatically"
+          description={
+            inbox.screen.auto_approve
+              ? "New photos go straight to the projector and online newspaper. Notes still need review."
+              : "You or your helper approve each photo before it appears."
+          }
+        />
+        <h3 className="layout-heading">{more !== undefined ? "Layout" : "Projector"}</h3>
+        {inbox.screen.projector_style?.custom && <p>The custom layout is active. Turn it off below to use a preset.</p>}
         {!inbox.screen.projector_style?.custom&&Object.entries(screenLayouts).map(([value, label]) => (
           <label key={value} className={"layout-picker pick-"+value}>
             <input
+              className="sr-only"
               type="radio"
               name={layoutGroup}
               checked={layout === value}
@@ -450,8 +487,8 @@ export function ScreenControls({
         ))}
         {!more&&(!inbox.screen.projector_style?.custom&&(layout==="gallery"||layout==="broadsheet"))&&<label>Photos per slide <Select value={inbox.screen.screen_count??3} onChange={e=>void change({p_count:+e.target.value})}>{Array.from({length:12},(_,i)=><option key={i}>{i+1}</option>)}</Select></label>}
         {(
-          <button type="button" className="link" onClick={() => void change({ p_paused: !paused })}>
-            {paused ? "Resume rotation" : "Pause rotation"}
+          <button type="button" className="btn secondary small" onClick={() => void change({ p_paused: !paused })}>
+            {paused ? "Resume slideshow" : "Pause slideshow"}
           </button>
         )}
       </fieldset>

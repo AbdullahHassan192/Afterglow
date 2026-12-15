@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { track } from "../analytics/browser";
 import type { AnalyticsContext, EventProperties } from "../analytics/events";
 import { editionPrice } from "../checkout/offer";
-import { expiryLine, sectionOf, studioSections, type StudioView } from "./sections";
+import { expiryLine, studioViews, type StudioView } from "./sections";
 
 export const goLiveLabel = "Go live: " + editionPrice;
 
@@ -55,35 +55,18 @@ export function StudioHeader({
 }
 
 export function StudioNav({ view, go }: { view: StudioView; go: (view: StudioView) => void }) {
-  const current = sectionOf(view);
   const nav = useRef<HTMLElement>(null);
-  // On phones the rows scroll sideways. Keep the open section and view in sight.
+  // On phones the row scrolls sideways. Keep the open view in sight.
   useEffect(() => {
-    for (const item of nav.current?.querySelectorAll<HTMLElement>("[aria-current]") ?? [])
-      item.scrollIntoView({ block: "nearest", inline: "nearest" });
+    nav.current?.querySelector<HTMLElement>("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [view]);
   return (
-    <nav className="studio-nav" aria-label="Studio" ref={nav}>
-      <div className="studio-sections">
-        {studioSections.map((section) => (
-          <button
-            key={section.id}
-            aria-current={section.id === current.id ? "true" : undefined}
-            onClick={() => go(section.views[0][0])}
-          >
-            {section.label}
-          </button>
-        ))}
-      </div>
-      {current.views.length > 1 && (
-        <div className="studio-views" aria-label={current.label}>
-          {current.views.map(([id, label]) => (
-            <button key={id} aria-current={id === view ? "page" : undefined} onClick={() => go(id)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
+    <nav className="studio-nav tabs" aria-label="Studio" ref={nav}>
+      {studioViews.map(([id, label]) => (
+        <button key={id} aria-current={id === view ? "page" : undefined} onClick={() => go(id)}>
+          {label}
+        </button>
+      ))}
     </nav>
   );
 }
@@ -125,7 +108,7 @@ export function CopyLink({
   return (
     <div className="copy-link" key={path}>
       <button
-        className="link"
+        className="btn secondary small"
         onClick={async () => {
           const value = prefix + new URL(path, location.origin).href;
           try {

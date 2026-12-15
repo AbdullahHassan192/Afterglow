@@ -91,7 +91,7 @@ test("the tour follows one photo from the couple's phone into the newspaper", as
 
   // The rehearsal opens on the table card and its QR code, not on a form.
   await expect(page).not.toHaveURL(/#details$/);
-  await expect(page.getByRole("button", { name: "Customize table card" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Customize card" })).toBeVisible();
   const welcome = page.getByRole("dialog", { name: "This is Emma & James’s rehearsal" });
   await expect(welcome).toBeVisible();
   await welcome.getByRole("button", { name: "Start tour" }).click();
@@ -111,7 +111,7 @@ test("the tour follows one photo from the couple's phone into the newspaper", as
 
   // Step 1: saving a design is enough. Printing is optional and doesn't count.
   await checklist.getByRole("button", { name: "Show me: Pick a table card design" }).click();
-  await page.getByRole("button", { name: "Customize table card" }).click();
+  await page.getByRole("button", { name: "Customize card" }).click();
   const card = page.getByRole("dialog", { name: "Table card" });
   await card.getByRole("button", { name: "Garden" }).click();
   await card.getByRole("button", { name: "Save card" }).click();
@@ -135,7 +135,7 @@ test("the tour follows one photo from the couple's phone into the newspaper", as
   api.guestSends();
   const approve = page.getByRole("dialog", { name: "Approve your photo" });
   await expect(approve).toBeVisible({ timeout: 15000 });
-  await expect(page.getByRole("button", { name: "During the reception" })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("navigation", { name: "Studio" }).getByRole("button", { name: "Reception" })).toHaveAttribute("aria-current", "page");
   await expect(checklist.getByText("2 of 5 done")).toBeVisible();
   // Review on the left, projector on the right, on one screen.
   await expect(page.getByRole("heading", { name: "Projector", exact: true })).toBeVisible();
@@ -144,7 +144,7 @@ test("the tour follows one photo from the couple's phone into the newspaper", as
   await expect(page.locator(".invite-stories li").first()).toHaveAttribute("data-tour", "your-photo");
 
   await yours.getByRole("button").click();
-  await page.getByRole("button", { name: "Show on screen" }).click();
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
   await expect(checklist.getByText("3 of 5 done")).toBeVisible();
   // The review moves on to the next pending item. The pointer waits until it's closed.
   await expect(page.getByRole("dialog", { name: "The cake survives (barely)" })).toBeVisible();
@@ -162,7 +162,7 @@ test("the tour follows one photo from the couple's phone into the newspaper", as
   await expect(page.getByRole("heading", { name: "Custom projector layout" })).toBeHidden();
   await page.getByText("More projector options").click();
   await expect(page.getByRole("heading", { name: "Custom projector layout" })).toBeVisible();
-  await page.getByRole("radio", { name: /Cinema/ }).check();
+  await page.locator(".layout-picker", { hasText: "Cinema" }).click();
   await expect(checklist.getByText("4 of 5 done")).toBeVisible();
 
   // After → Newspaper: the cover reads like the homepage, with the approved photo teased inside.
@@ -173,7 +173,7 @@ test("the tour follows one photo from the couple's phone into the newspaper", as
   await expect(front.getByRole("heading", { name: "Emma & James tie the knot" })).toBeVisible();
   await expect(front.getByRole("region", { name: "Inside this edition" })).toContainText("Hello from my phone");
   await editor.getByRole("button", { name: "Page 2" }).click();
-  await editor.getByRole("textbox", { name: "Newspaper name" }).fill("The Barn Gazette");
+  await editor.getByRole("textbox", { name: "Page heading" }).fill("On the dance floor");
   await expect(checklist.getByText("5 of 5 done")).toBeVisible();
   await expect(checklist.getByRole("button", { name: "Go live: $39" })).toBeVisible();
 
@@ -216,28 +216,57 @@ test("I'll explore skips the tour and folds the checklist into the pill", async 
   await expect(page.getByRole("button", { name: /Go live: \$39/ }).first()).toBeVisible();
 });
 
-test("the studio follows the wedding day, and old links still open the right place", async ({ page }) => {
+test("the studio is one row of views, and old links still open the right place", async ({ page }) => {
   await openRehearsal(page, "#inbox");
   await page.getByRole("button", { name: "I’ll explore" }).click();
   const nav = page.getByRole("navigation", { name: "Studio" });
-  await expect(nav.getByRole("button", { name: "During the reception" })).toHaveAttribute("aria-current", "true");
+  await expect(nav.getByRole("button", { name: "Reception" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "Review photos & notes" })).toBeVisible();
+  // The album is the review list's All filter now.
+  await page.getByRole("button", { name: /^All/ }).click();
+  await expect(page.getByRole("button", { name: "View story The cake survives (barely)" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download photos (.zip)" })).toBeVisible();
 
-  await nav.getByRole("button", { name: "Before the wedding" }).click();
-  await expect(page).toHaveURL(/#details$/);
-  for (const view of ["Details", "Table card", "Guest page", "Game"])
+  for (const view of ["Details", "Table card", "Guest page", "Game", "Reception", "Newspaper"])
     await expect(nav.getByRole("button", { name: view, exact: true })).toBeVisible();
-  await nav.getByRole("button", { name: "After the wedding" }).click();
-  for (const view of ["Newspaper", "Album", "Share"])
-    await expect(nav.getByRole("button", { name: view, exact: true })).toBeVisible();
-  await nav.getByRole("button", { name: "Share", exact: true }).click();
+  await expect(nav.getByRole("button")).toHaveCount(6);
+  // Sharing the newspaper lives in the Newspaper view, and old #share links land there.
+  await page.goto("/studio/rehearsal#share");
+  await expect(nav.getByRole("button", { name: "Newspaper" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("button", { name: "Copy newspaper link" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Read online" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open online newspaper" })).toBeVisible();
+  // The newspaper's name comes from Details only.
+  await expect(page.getByRole("region", { name: "Newspaper editor" }).getByRole("textbox", { name: "Newspaper name" })).toHaveCount(0);
 
   // The header: a rehearsal badge, a readable expiry and one Go live button.
   await expect(page.getByText("Rehearsal", { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/expires (today|tomorrow) at/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Go live: $39" }).first()).toBeVisible();
+});
+
+test("the table card view shows the card itself, and confirmations use the app's own dialog", async ({ page }) => {
+  await openRehearsal(page, "#card");
+  await page.getByRole("button", { name: "I’ll explore" }).click();
+  const stage = page.locator(".card-stage");
+  await expect(stage.getByAltText("Guest QR code")).toBeVisible();
+  await expect(stage).toContainText("The Emma & James Times");
+  await expect(stage).toContainText("14 June 2027");
+  await expect(stage.getByRole("button", { name: "Print or save PDF" })).toBeVisible();
+  // Printing from the view prints just the card on one page.
+  await page.emulateMedia({ media: "print" });
+  const pdf = (await page.pdf({ preferCSSPageSize: true })).toString("latin1");
+  await page.emulateMedia({ media: "screen" });
+  expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+  // A rehearsal shows the live projector beside the card.
+  await expect(page.locator('iframe[title="Projector preview"]')).toBeVisible();
+
+  await page.goto("/studio/rehearsal#newspaper");
+  const editor = page.getByRole("region", { name: "Newspaper editor" });
+  await editor.getByRole("button", { name: "Re-arrange automatically" }).click();
+  const confirm = page.getByRole("dialog", { name: "Lay out every page again?" });
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "Cancel" }).click();
+  await expect(confirm).toHaveCount(0);
 });
 
 test("Go live on the pricing page continues from this browser's rehearsal", async ({ page }) => {

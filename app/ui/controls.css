@@ -1,0 +1,409 @@
+/* One set of controls for the whole app: checkbox, radio, toggle, slider, colour swatches,
+   expandable sections, buttons and tabs. Rules use :where() so a screen that needs its own
+   variant (the projector's switch and chips, for example) can still override them. */
+
+/* Checkbox and radio */
+:where(input[type="checkbox"], input[type="radio"]):not(.sr-only) {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  vertical-align: -3px;
+  border: 1.5px solid #1e1c1880;
+  border-radius: 4px;
+  background: #fffefb;
+  color: white;
+  cursor: pointer;
+}
+:where(input[type="radio"]):not(.sr-only) {
+  border-radius: 50%;
+}
+:where(input[type="checkbox"]):not(.sr-only)::after {
+  content: "";
+  width: 10px;
+  height: 6px;
+  margin-top: -2px;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  rotate: -45deg;
+  scale: 0;
+  transition: scale 0.12s;
+}
+:where(input[type="radio"]):not(.sr-only)::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  scale: 0;
+  transition: scale 0.12s;
+}
+:where(input[type="checkbox"], input[type="radio"]):not(.sr-only):checked {
+  border-color: var(--red);
+  background: var(--red);
+}
+:where(input[type="checkbox"], input[type="radio"]):not(.sr-only):checked::after {
+  scale: 1;
+}
+:where(input[type="checkbox"], input[type="radio"]):not(.sr-only):hover:not(:disabled) {
+  border-color: var(--red);
+}
+:where(input[type="checkbox"], input[type="radio"]):not(.sr-only):disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+:where(input[type="checkbox"], input[type="radio"]):focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+/* A checkbox with its label beside it. */
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  font-weight: 450;
+  cursor: pointer;
+}
+
+/* Toggle: an on/off setting that takes effect at once. */
+.toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+}
+.toggle-switch {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  margin-top: 1px;
+}
+.toggle-switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+.toggle-switch input:disabled {
+  cursor: default;
+}
+.toggle-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 99px;
+  background: #1e1c182e;
+  transition: background-color 0.2s;
+}
+.toggle-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px #0003;
+  transition: transform 0.25s cubic-bezier(0.3, 0.8, 0.25, 1.2);
+}
+.toggle-switch input:checked + .toggle-track {
+  background: var(--red);
+}
+.toggle-switch input:checked + .toggle-track::after {
+  transform: translateX(18px);
+}
+.toggle-switch input:disabled + .toggle-track {
+  opacity: 0.5;
+}
+.toggle-switch input:focus-visible + .toggle-track {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+.toggle-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.toggle-text strong {
+  font-weight: 600;
+}
+.toggle-text small {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  color: #565b59;
+  line-height: 1.4;
+}
+
+/* Slider */
+:where(input[type="range"]) {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 24px;
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  --fill: 50%;
+}
+:where(input[type="range"])::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(var(--red), var(--red)) 0 / var(--fill) 100% no-repeat, #1e1c1824;
+}
+:where(input[type="range"])::-moz-range-track {
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(var(--red), var(--red)) 0 / var(--fill) 100% no-repeat, #1e1c1824;
+}
+:where(input[type="range"])::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid #1e1c1850;
+  box-shadow: 0 1px 4px #0002;
+}
+:where(input[type="range"])::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid #1e1c1850;
+  box-shadow: 0 1px 4px #0002;
+}
+:where(input[type="range"]):focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+:where(input[type="range"]):disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Colour: preset swatches and one custom swatch that opens the colour picker. */
+.color-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.color-field legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.color-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.color-swatches > button,
+.color-custom {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid #1e1c1840;
+  box-shadow: inset 0 0 0 2px #fff6;
+}
+.color-swatches > button[aria-pressed="true"],
+.color-custom.is-on {
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 4px var(--red);
+}
+.color-custom {
+  display: inline-block;
+  cursor: pointer;
+  overflow: hidden;
+  background: conic-gradient(#d94b4b, #e8c34a, #5bb36b, #4a8fd9, #a35bd9, #d94b4b);
+}
+.color-custom.is-on {
+  background: var(--swatch);
+}
+.color-custom input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+}
+.color-custom:has(input:focus-visible) {
+  outline: 2px solid var(--red);
+  outline-offset: 3px;
+}
+.color-value {
+  font: 400 12px/1 ui-monospace, monospace;
+  color: #6b655c;
+  text-transform: uppercase;
+}
+
+/* Expandable sections in the studio share one marker: a chevron that turns when open. */
+:is(.manage-links, .fine-type, .more-projector, .helper-screen, .usage-preferences, .disclosure) > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  min-height: 44px;
+  font-weight: 600;
+}
+:is(.manage-links, .fine-type, .more-projector, .helper-screen, .usage-preferences, .disclosure) > summary::-webkit-details-marker {
+  display: none;
+}
+:is(.manage-links, .fine-type, .more-projector, .helper-screen, .usage-preferences, .disclosure) > summary::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 3px 0 1px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: -45deg;
+  transition: rotate 0.18s;
+}
+:is(.manage-links, .fine-type, .more-projector, .helper-screen, .usage-preferences, .disclosure)[open] > summary::before {
+  rotate: 45deg;
+}
+
+/* Buttons. Four kinds:
+   .btn            the main action on a screen (solid)
+   .btn.secondary  any other action (outlined)
+   .btn.danger     an action that removes something (outlined red)
+   .link           navigation: opens a page or another view
+   .btn.small makes either button compact for rows of actions. */
+.btn.small {
+  gap: 0.5em;
+  min-height: 38px;
+  padding: 0.5em 0.95em;
+  font-size: 14px;
+  line-height: 1.2;
+}
+.host .btn.small {
+  font-size: 14px;
+  min-height: 38px;
+}
+.btn.danger {
+  background: none;
+  border-color: currentColor;
+  color: var(--red);
+}
+.btn.danger:hover {
+  background: var(--red);
+  border-color: var(--red);
+  color: white;
+}
+.btn.secondary:disabled:hover,
+.btn.danger:disabled:hover {
+  background: none;
+  color: inherit;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+/* Tabs. Two kinds: .tabs (underlined, for views and filters) and .chips (rounded, for picking
+   one of several items inside an editor). */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 26px;
+  border-bottom: 1px solid #1e1c1840;
+}
+.tabs > button {
+  min-height: 46px;
+  margin-bottom: -1px;
+  border-bottom: 3px solid transparent;
+  font-size: 15px;
+  font-weight: 600;
+}
+.tabs > [aria-current],
+.tabs > [aria-pressed="true"] {
+  color: var(--red);
+  border-bottom-color: currentColor;
+}
+.tabs > button span {
+  margin-left: 4px;
+  font-size: 0.82em;
+  font-weight: 550;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chips > button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid #1e1c1833;
+  border-radius: 999px;
+  background: #fffefb;
+  font-size: 14px;
+  font-weight: 560;
+}
+.chips > button:hover {
+  border-color: var(--red);
+}
+.chips > [aria-pressed="true"],
+.chips > [aria-current] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+.chips > [aria-pressed="true"]:hover,
+.chips > [aria-current]:hover {
+  color: var(--paper);
+}
+
+/* Confirmation dialog */
+.confirm-dialog {
+  width: min(440px, 92%);
+  padding: 26px 26px 20px;
+  border: 1px solid #1e1c1833;
+  border-top: 4px double var(--ink);
+}
+.confirm-dialog h2 {
+  font: 560 26px/1.1 var(--serif);
+  letter-spacing: -0.02em;
+}
+.confirm-dialog p {
+  margin-top: 10px;
+  color: #45433d;
+  line-height: 1.45;
+}
+.confirm-dialog .actions {
+  justify-content: flex-end;
+  margin-top: 22px;
+}
+.confirm-dialog .btn {
+  font-size: 15px;
+  padding: 0.7em 1.15em;
+}

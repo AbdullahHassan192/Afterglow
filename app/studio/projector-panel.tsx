@@ -9,7 +9,7 @@ import { ProjectorSettings } from "./presentation-settings";
 
 type Scene = NonNullable<GuestRoom["screen_scene"]>;
 
-// The right half of During the reception: a live preview and the everyday controls, with the rest under
+// The right half of Reception: a live preview and the everyday controls, with the rest under
 // "More projector options". Both studios use it; they differ only in how each change is saved.
 export function ProjectorPanel({
   inbox,
@@ -98,10 +98,10 @@ export function ProjectorPanel({
             </Select>
           </label>
           <div className="projector-step" role="group" aria-label="Move the slideshow">
-            <button className="link" disabled={busy} onClick={() => void run(() => step(-1), "Went back. Rotation paused.")}>
+            <button className="btn secondary small" disabled={busy} onClick={() => void run(() => step(-1), "Went back. The slideshow is paused.")}>
               Previous
             </button>
-            <button className="link" disabled={busy} onClick={() => void run(() => step(1), "Moved on. Rotation paused.")}>
+            <button className="btn secondary small" disabled={busy} onClick={() => void run(() => step(1), "Moved on. The slideshow is paused.")}>
               Next
             </button>
           </div>

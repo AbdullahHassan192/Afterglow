@@ -6,6 +6,7 @@ import "@fontsource/noto-sans-arabic/arabic-400.css";
 import "./globals.css";
 import "./site.css";
 import "./press.css";
+import "./ui/controls.css";
 import AnalyticsPreferences from "./analytics/preferences";
 import { analyticsConfigured } from "./analytics/events";
 

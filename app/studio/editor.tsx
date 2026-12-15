@@ -13,6 +13,8 @@ import { CopyLink, useStudioView } from "./studio-chrome";
 import { isLive, studioAnalytics, useAccountSource, type StudioData, type StudioRoom } from "./studio-data";
 import { db, retireData } from "./supabase";
 import { WeddingTools } from "./wedding-tools";
+import { confirmAction } from "../ui/confirm";
+import { Toggle } from "../ui/controls";
 import type { GuestRoom } from "../guest/shared";
 
 export default function Editor({ id }: { id: string }) {
@@ -56,7 +58,7 @@ function AccountStudio({ weddingId, owner }: { weddingId: string; owner: string 
             <Link href="/studio" className="link">
               Back to my weddings
             </Link>{" "}
-            <button className="link" onClick={() => void refresh()}>
+            <button className="btn secondary small" onClick={() => void refresh()}>
               Try again
             </button>
           </>
@@ -71,12 +73,21 @@ function AccountStudio({ weddingId, owner }: { weddingId: string; owner: string 
   const live = isLive(data);
 
   async function manage(action: LinkAction) {
-    const confirmations: Partial<Record<LinkAction, string>> = {
-      rotate: "Replace every link? Previous table cards, review links, newspaper and projector links will stop working.",
-      revoke: "Stop sharing the review queue with your helper?",
-      replace: "Replace this guest link? The previous link and QR code will stop working.",
+    const confirmations: Partial<Record<LinkAction, Parameters<typeof confirmAction>[0]>> = {
+      rotate: {
+        title: "Replace every link?",
+        message: "Previous table cards, review links, newspaper and projector links will stop working.",
+        confirm: "Replace all links",
+      },
+      revoke: { title: "Stop sharing the review queue?", message: "Your helper's link will stop working.", confirm: "Revoke access" },
+      replace: {
+        title: "Replace the guest link?",
+        message: "The previous link and QR code will stop working. Reprint your table cards afterwards.",
+        confirm: "Replace guest link",
+      },
     };
-    if (confirmations[action] && !confirm(confirmations[action])) return;
+    const question = confirmations[action];
+    if (question && !(await confirmAction(question))) return;
     setBusy(true);
     setStatus("");
     try {
@@ -128,18 +139,24 @@ function AccountStudio({ weddingId, owner }: { weddingId: string; owner: string 
           Replacing the guest link keeps your photos and notes. Existing newspaper and projector links will show the new
           table card.
         </p>
-        <button className="link" disabled={busy} onClick={() => void manage("replace")}>
+        <button className="btn secondary small" disabled={busy} onClick={() => void manage("replace")}>
           Replace guest link
         </button>
-        <button className="link" disabled={busy} onClick={() => void manage("rotate")}>
+        <button className="btn secondary small" disabled={busy} onClick={() => void manage("rotate")}>
           Replace all links
         </button>
         {!live && (
           <button
-            className="link"
+            className="btn danger small"
             disabled={busy}
-            onClick={() => {
-              if (confirm("Delete all rehearsal photos and notes and replace every link? Your wedding details stay saved."))
+            onClick={async () => {
+              if (
+                await confirmAction({
+                  title: "Reset the rehearsal?",
+                  message: "All rehearsal photos and notes will be deleted and every link replaced. Your wedding details stay saved.",
+                  confirm: "Reset rehearsal",
+                })
+              )
                 void retire("reset");
             }}
           >
@@ -158,12 +175,12 @@ function AccountStudio({ weddingId, owner }: { weddingId: string; owner: string 
         {room.helper_token ? (
           <>
             <CopyLink path={"/review#" + room.helper_token} label="Copy private review link" analytics={analytics} action="copy_moderator" />
-            <button className="link" disabled={busy} onClick={() => void manage("revoke")}>
+            <button className="btn danger small" disabled={busy} onClick={() => void manage("revoke")}>
               Revoke access
             </button>
           </>
         ) : (
-          <button className="link" disabled={busy} onClick={() => void manage("helper")}>
+          <button className="btn secondary small" disabled={busy} onClick={() => void manage("helper")}>
             Create private review link
           </button>
         )}
@@ -186,8 +203,8 @@ function AccountStudio({ weddingId, owner }: { weddingId: string; owner: string 
         <div className="start-rehearsal">
           <h2>Try it with a friend</h2>
           <p>
-            Make a table card for yourself or a friend. Send a photo from a phone, then approve it under During the
-            reception. A rehearsal includes five photos and three notes.
+            Make a table card for yourself or a friend. Send a photo from a phone, then approve it under Reception. A
+            rehearsal includes five photos and three notes.
           </p>
           <button className="btn" disabled={busy} onClick={() => void manage("create")}>
             Make a rehearsal table card
@@ -230,13 +247,13 @@ function SampleContentSwitch({ data, room, refresh }: { data: StudioData; room: 
   }
   return (
     <div className="sample-switch">
-      <label className="settings-check">
-        <input type="checkbox" checked={on} disabled={busy || (locked && !on)} onChange={(e) => void change(e.target.checked)} />
-        <span>
-          <strong>Show sample content</strong>
-          <small>Preview your settings with example photos, notes and votes before guests arrive. Guests never see them.</small>
-        </span>
-      </label>
+      <Toggle
+        checked={on}
+        disabled={busy || (locked && !on)}
+        onChange={(show) => void change(show)}
+        label="Show sample content"
+        description="Preview your settings with example photos, notes and votes before guests arrive. Guests never see them."
+      />
       {locked && !on && (
         <p className="sync">
           {hasGuests ? "Sample content is off now that guests are sending photos and notes." : "Sample content is off from your wedding day."}

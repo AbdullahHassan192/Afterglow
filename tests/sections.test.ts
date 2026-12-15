@@ -1,18 +1,21 @@
 import { expect, test } from "vitest";
-import { expiryLine, sectionOf, viewFromHash } from "../app/studio/sections";
+import { expiryLine, studioViews, viewFromHash } from "../app/studio/sections";
 
 test("studio links open the right view, including links saved before the reorganization", () => {
   expect(viewFromHash("#card")).toBe("card");
-  expect(viewFromHash("share")).toBe("share");
+  expect(viewFromHash("newspaper")).toBe("newspaper");
+  expect(viewFromHash("#share")).toBe("newspaper");
+  expect(viewFromHash("#album")).toBe("reception");
   expect(viewFromHash("#invite")).toBe("card");
   expect(viewFromHash("#inbox")).toBe("reception");
   expect(viewFromHash("#screen")).toBe("reception");
   expect(viewFromHash("#print")).toBe("newspaper");
   expect(viewFromHash("#nothing")).toBeUndefined();
   expect(viewFromHash("")).toBeUndefined();
-  expect(sectionOf("game").label).toBe("Before the wedding");
-  expect(sectionOf("reception").label).toBe("During the reception");
-  expect(sectionOf("album").label).toBe("After the wedding");
+});
+
+test("the studio is one row of six views in the order of the wedding", () => {
+  expect(studioViews.map(([view]) => view)).toEqual(["details", "card", "guest", "game", "reception", "newspaper"]);
 });
 
 test("the rehearsal expiry reads as today, tomorrow or a date", () => {
