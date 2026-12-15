@@ -37,7 +37,7 @@ export function Hero({ onStart, onExamples }: { onStart: () => void; onExamples:
       <div className="pitch">
         <h1>
           Your wedding, <br />
-          in your guests' <br />
+          in your guests’ <br />
           own words.
         </h1>
         <p>
@@ -57,14 +57,14 @@ export function Hero({ onStart, onExamples }: { onStart: () => void; onExamples:
           </div>
           <div className="try-row">
             <Link className="btn" href={href} onClick={onStart}>
-              {typed ? <>Start our rehearsal <span aria-hidden="true">→</span></> : "Try the demo"}
+              {typed ? <>Start our rehearsal <span aria-hidden="true">→</span></> : "Start a free rehearsal"}
             </Link>
-            <a className="btn secondary" href="#examples" onClick={onExamples}>
+            <Link className="btn secondary" href="/examples" onClick={onExamples}>
               See examples
-            </a>
+            </Link>
           </div>
         </form>
-        <small>Free · no account · takes 5 minutes</small>
+        <small>A rehearsal is a free 24-hour practice run of your wedding. No account, about 5 minutes.</small>
       </div>
       <HeroNewspaper one={one.trim() || couple.one} two={two.trim() || couple.two} />
     </section>

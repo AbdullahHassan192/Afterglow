@@ -22,19 +22,19 @@ export default function HelpPage() {
         </section>
         <section>
           <h2>Rehearsing with a phone and a screen</h2>
-          <p>Choose <strong>Try the demo</strong>, type your names and choose <strong>Start my rehearsal</strong>. The checklist walks you through each step. Open <strong>Before the wedding → Table card</strong> to find your QR code. Scan it, send a photo, then approve it under <strong>During the reception</strong>. Choose <strong>Open projector</strong> to see the photo on screen.</p>
+          <p>Choose <strong>Start a rehearsal</strong>, type your names and choose <strong>Start my rehearsal</strong>. A rehearsal is a free 24-hour practice run. It opens on your <strong>Table card</strong>: scan its QR code, send a photo, then approve it under <strong>Reception</strong>. Choose <strong>Open projector</strong> to see the photo on screen. The checklist walks you through each step.</p>
           <p>Open the guest page before printing your table cards. Guests can join by scanning the QR code or opening the link.</p>
         </section>
         <section>
           <h2>Games and the projector</h2>
-          <p>Under <strong>Before the wedding → Game</strong>, add a question and choose your answer. Guests vote on their phones. You see the totals in the game and in your album, and the results go on the last page of your newspaper.</p>
-          <p>Under <strong>During the reception</strong>, choose a projector layout and slide duration. <strong>More projector options</strong> sets photos per slide and a custom layout. Turn on automatic approval only if you want new photos to appear without review.</p>
+          <p>Under <strong>Game</strong>, add a question and choose your answer. Guests vote on their phones. You see the totals there, and the results go on the last page of your newspaper.</p>
+          <p>Under <strong>Reception</strong>, choose a projector layout and slide duration. <strong>More projector options</strong> sets photos per slide and a custom layout. Turn on automatic approval only if you want new photos to appear without review.</p>
         </section>
         <section>
           <h2>Going live and printing</h2>
-          <p>Open <strong>After the wedding → Newspaper</strong>. We lay out the pages from your approved photos, notes and game results. Change anything you like: your changes save as you go. Choose <strong>Print or save PDF</strong>. The pages are set to A4 with no margins already. If your browser adds a date or web address to the pages, turn off Headers and footers in the print window. The same goes for table cards.</p>
-          <p>Choose <strong>Go live: $39</strong> at the top of your rehearsal, then sign in to keep the wedding for checkout. After checkout, print the new table card from <strong>Before the wedding → Table card</strong>. If checkout is still confirming, use <strong>Check again</strong> on the checkout page. <Link className="link" href="/pricing">See what going live includes</Link></p>
-          <p>Open <strong>After the wedding → Album</strong> to download every stored photo. <Link className="link" href="/examples">See example newspapers</Link></p>
+          <p>Open <strong>Newspaper</strong>. We lay out the pages from your approved photos, notes and game results. Change anything you like: your changes save as you go. Choose <strong>Print or save PDF</strong>. The pages are set to A4 with no margins already. If your browser adds a date or web address to the pages, turn off Headers and footers in the print window. The same goes for table cards.</p>
+          <p>Choose <strong>Go live: $39</strong> at the top of your rehearsal, then sign in to keep the wedding for checkout. After checkout, print the new table card from <strong>Table card</strong>. If checkout is still confirming, use <strong>Check again</strong> on the checkout page. <Link className="link" href="/pricing">See what going live includes</Link></p>
+          <p>Under <strong>Reception</strong>, choose <strong>All</strong> to see every photo and note, and <strong>Download photos</strong> to save every stored photo. <Link className="link" href="/examples">See example newspapers</Link></p>
         </section>
       </div>
     </SitePage>

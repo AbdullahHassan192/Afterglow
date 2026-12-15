@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
-test("the homepage explains Guestpaper and every main button starts the demo, at phone widths", async ({ page, request }) => {
+test("the homepage explains Guestpaper and every main button starts a rehearsal, at phone widths", async ({ page, request }) => {
   test.setTimeout(75000);
   await page.setViewportSize({ width: 320, height: 680 });
   await page.goto("/");
@@ -10,7 +10,7 @@ test("the homepage explains Guestpaper and every main button starts the demo, at
   await expect(page.locator(".spread").getByText("Meher")).toHaveCount(0);
   const main = page.getByRole("main");
   await expect(main.locator("dialog")).toHaveCount(0);
-  for (const link of await main.getByRole("link", { name: "Try the demo" }).all()) {
+  for (const link of await main.getByRole("link", { name: /Start a (free )?rehearsal/ }).all()) {
     await expect(link).toHaveAttribute("href", "/studio/new");
   }
   // Typed names show up in the newspaper and travel into the rehearsal.
@@ -48,24 +48,30 @@ test("the homepage explains Guestpaper and every main button starts the demo, at
   await expect(homePlans.getByText(/A rehearsal lasts 24 hours/)).toBeVisible();
   await expect(homePlans.getByRole("link", { name: "Start, then go live" })).toHaveAttribute("href", "/studio/new");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-  const nav = page.getByRole("navigation", { name: "Explore Guestpaper" });
-  const pricingLink = await nav.getByRole("link", { name: "Pricing" }).boundingBox();
-  const accountLink = await page.getByRole("link", { name: "My weddings" }).boundingBox();
-  expect(accountLink!.x - (pricingLink!.x + pricingLink!.width)).toBeGreaterThanOrEqual(6);
+  // On a phone the header is one row, with the links in a menu.
+  const header = page.locator(".site-header");
+  expect((await header.boundingBox())!.height).toBeLessThan(80);
+  await header.locator(".site-menu summary").click();
+  const menu = page.getByRole("navigation", { name: "Menu" });
+  await expect(menu.getByRole("link", { name: "Pricing" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "My weddings" })).toBeVisible();
   const demo = await request.get("/demo", { maxRedirects: 0 });
   expect(demo.status()).toBe(307);
   expect(demo.headers().location).toBe("/studio/new");
-  await nav.getByRole("link", { name: "Examples" }).click();
+  await menu.getByRole("link", { name: "Examples" }).click();
   await expect(page).toHaveURL(/\/examples$/);
+  // The same cards as the homepage: flip through in place, or read online.
   await expect(page.getByRole("article")).toHaveCount(3);
   await expect(page.getByRole("link", { name: "Read online" })).toHaveCount(3);
-  await nav.getByRole("link", { name: "Pricing" }).click();
+  await expect(page.getByRole("button", { name: /Flip through/ })).toHaveCount(3);
+  await page.locator(".site-header .site-menu summary").click();
+  await page.getByRole("navigation", { name: "Menu" }).getByRole("link", { name: "Pricing" }).click();
   await expect(page).toHaveURL(/\/pricing$/);
   await expect(page.getByText("USD once per wedding")).toBeVisible();
   // The same plans as the homepage.
   await expect(page.getByText(/A rehearsal lasts 24 hours/)).toBeVisible();
   await expect(page.getByText("A download of every photo your guests send")).toBeVisible();
-  await expect(page.getByRole("main").getByRole("link", { name: "Try the demo" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Start a free rehearsal" })).toBeVisible();
   await expect(page.locator('main a[href^="/checkout"]')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   const footer = page.getByRole("navigation", { name: "Guestpaper information" });

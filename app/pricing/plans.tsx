@@ -28,7 +28,7 @@ export function PricingPlans({
           ))}
         </ul>
         <Link className="btn secondary" href="/studio/new" onClick={onDemo}>
-          Try the demo
+          Start a free rehearsal
         </Link>
       </section>
       <section className="pricing-plan wedding-plan">

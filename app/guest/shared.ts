@@ -12,7 +12,7 @@ export function sampleEdition(sample: SampleName) {
 }
 
 export function samplePublication(city: string) {
-  return city === "Lahore" ? "The Wedding Times" : "The " + city + " Wedding Times";
+  return "The " + city + " Wedding Times";
 }
 
 export function isSampleName(value: unknown): value is SampleName {

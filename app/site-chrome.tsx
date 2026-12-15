@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Brand } from "./brand";
 
-// The rehearsal is how people try Guestpaper, so every "Try the demo" button starts one.
+// A rehearsal is how people try Guestpaper: a free 24-hour practice run. Every "Start a rehearsal" button starts one.
 export const demoHref = "/studio/new";
 
 const pages = [
@@ -20,8 +20,8 @@ export function SiteHeader({
 }: {
   active?: SitePath;
   onAction?: (action: SiteAction) => void;
-  // Inside a wedding's studio the marketing links and "Try the demo" step aside.
-  // "demo" is the page that starts the demo, so its own button isn't repeated.
+  // Inside a wedding's studio the marketing links and "Start a rehearsal" step aside.
+  // "demo" is the page that starts a rehearsal, so its own button isn't repeated.
   variant?: "site" | "studio" | "demo";
 }) {
   const tracked = (action: SiteAction) => (onAction ? () => onAction(action) : undefined);
@@ -48,19 +48,47 @@ export function SiteHeader({
       </nav>
       <div className="site-account">
         <Link href="/studio" onClick={tracked("sign_in")}>My weddings</Link>
-        {variant === "site" && <Link className="btn" href={demoHref} onClick={tracked("try_demo")}>Try the demo</Link>}
+        {variant === "site" && <Link className="btn" href={demoHref} onClick={tracked("try_demo")}>Start a rehearsal</Link>}
+        {/* On phones the links fold into a menu so the header stays one row. */}
+        <details className="site-menu">
+          <summary>
+            <span className="site-menu-label">Menu</span>
+          </summary>
+          <nav aria-label="Menu">
+            {pages.map(({ href, label }) => (
+              <Link key={href} href={href} aria-current={active === href ? "page" : undefined}>
+                {label}
+              </Link>
+            ))}
+            <Link href="/studio" onClick={tracked("sign_in")}>My weddings</Link>
+            <Link href="/help">Help</Link>
+          </nav>
+        </details>
       </div>
     </header>
   );
 }
 
 export function SiteFooter({ active }: { active?: SitePath }) {
+  const links = [
+    ...pages,
+    { href: "/studio", label: "My weddings" },
+    { href: "/help", label: "Help" },
+    { href: "/privacy", label: "Privacy" },
+  ] as const;
   return (
     <footer className="site-footer">
-      <Brand />
+      <div className="site-footer-brand">
+        <Brand />
+        <p>Guests’ photos on the big screen, then in your own wedding newspaper.</p>
+      </div>
       <nav aria-label="Guestpaper information">
-        <Link href="/privacy" aria-current={active === "/privacy" ? "page" : undefined}>Privacy</Link>
-        <Link href="/help" aria-current={active === "/help" ? "page" : undefined}>Help</Link>
+        {links.map(({ href, label }) => (
+          <Link key={href} href={href} aria-current={active === href ? "page" : undefined}>
+            {label}
+          </Link>
+        ))}
+        <Link href={demoHref}>Start a rehearsal</Link>
       </nav>
     </footer>
   );

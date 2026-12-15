@@ -530,7 +530,8 @@
   text-transform: uppercase;
 }
 
-/* Which version shows: scroll-driven where supported, stepped where not, the three cards otherwise. */
+/* Which version shows: scroll-driven where supported, stepped where not, the three cards otherwise.
+   Phones always get the three cards: the pinned version takes over two thousand pixels of scrolling there. */
 @media (prefers-reduced-motion: no-preference) {
   .device-send {
     animation: send-pulse 2.4s ease-in-out infinite;
@@ -538,6 +539,8 @@
   .queue-actions .approve {
     animation: approve-pulse 1.6s ease-out infinite;
   }
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 700px) {
   .journey[data-mode="io"] .journey-story {
     display: block;
   }
@@ -1222,4 +1225,47 @@
   .mini-rail {
     display: none;
   }
+}
+
+/* Phones: the newspaper sits right above the name fields, so typing your names changes it in view. */
+@container (max-width: 590px) {
+  .front .spread {
+    gap: 0;
+  }
+  .front .pitch {
+    display: contents;
+  }
+  .front .pitch h1 {
+    order: 1;
+  }
+  .front .pitch > p {
+    order: 2;
+    margin-bottom: 0;
+  }
+  .front .spread > .press-copy {
+    order: 3;
+    width: min(76%, 300px);
+    margin: 24px auto 22px;
+    --rot: 1deg;
+  }
+  .front .hero-names {
+    order: 4;
+  }
+  .front .pitch > small {
+    order: 5;
+  }
+  .front .press-copy img {
+    aspect-ratio: 16 / 9;
+    height: auto;
+    object-fit: cover;
+  }
+  .front .press-copy :is(.cover-text, .below-fold) {
+    display: none;
+  }
+}
+
+/* /examples shows the same cards under its own title. */
+.examples-page .examples {
+  padding-top: 0;
+  border-bottom: 0;
 }

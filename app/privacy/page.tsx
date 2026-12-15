@@ -27,7 +27,7 @@ export default function PrivacyPage() {
           <ul>
             <li>Rehearsal links expire after 24 hours. Starting a rehearsal also starts cleanup of expired rehearsals and uploads.</li>
             <li>Saved wedding data stays in the host’s account until deleted. Changing links, declining a photo or note, or removing it from the projector leaves the stored copy in place.</li>
-            <li>To remove your photo or note, ask the host to open it under <strong>During the reception</strong> and choose <strong>Delete permanently</strong>. Hosts can also reset a rehearsal or delete a whole wedding from <Link className="link" href="/studio">My weddings</Link>.</li>
+            <li>To remove your photo or note, ask the host to open it under <strong>Reception</strong> and choose <strong>Delete permanently</strong>. Hosts can also reset a rehearsal or delete a whole wedding from <Link className="link" href="/studio">My weddings</Link>.</li>
             <li>Deleting a photo queues its file for removal. Storage cleanup may retry later. An inbox image link already issued can remain usable for up to five minutes. Downloaded PDFs, photos, and printed copies stay with their recipients.</li>
           </ul>
         </section>

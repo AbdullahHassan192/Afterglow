@@ -10,7 +10,14 @@ type Turn = { from: number; to: number; dir: "next" | "prev" };
 const pageCount = 3;
 
 // Example newspapers open in place as a small book you can flip through. "Read online" still opens the full page.
-export function FlipExamples({ onOpen }: { onOpen: (sample: SampleName, placement: "examples") => void }) {
+export function FlipExamples({
+  onOpen,
+  heading = true,
+}: {
+  onOpen: (sample: SampleName, placement: "examples") => void;
+  // The examples page has its own title, so it leaves this one out.
+  heading?: boolean;
+}) {
   const [open, setOpen] = useState<number>();
   const cards = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -22,7 +29,7 @@ export function FlipExamples({ onOpen }: { onOpen: (sample: SampleName, placemen
 
   return (
     <section id="examples" className="examples" aria-labelledby="examples-title">
-      <div className="examples-head reveal">
+      <div className={"examples-head reveal" + (heading ? "" : " sr-only")}>
         <h2 id="examples-title">Inside three wedding newspapers</h2>
         <p>Open one and turn the pages. Every story started as a guest’s photo or note.</p>
       </div>
