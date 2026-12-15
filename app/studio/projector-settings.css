@@ -256,10 +256,8 @@
 }
 .pj-group h4 {
   margin: 0;
-  font: 600 11px/1 "Instrument Sans Variable", Arial, sans-serif;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #7a756b;
+  font: 600 15px/1.2 "Instrument Sans Variable", Arial, sans-serif;
+  color: var(--ink);
 }
 .pj-row {
   display: grid;
@@ -440,7 +438,7 @@
   pointer-events: none;
 }
 
-/* Colour presets */
+/* Color presets */
 .pj-themes {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

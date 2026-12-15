@@ -9,10 +9,6 @@
   font: 550 clamp(36px, 4.25cqw, 54px) / 1 var(--serif);
   letter-spacing: -0.05em;
 }
-.host .btn {
-  font-size: 16px;
-  min-height: 46px;
-}
 
 .host .link {
   display: inline-flex;
@@ -30,6 +26,11 @@
 }
 .settings {
   padding-top: 8px;
+}
+/* Save and other form buttons keep their own width, never the column's. */
+.settings > .btn,
+.settings form > .btn {
+  align-self: flex-start;
 }
 .settings fieldset {
   margin: 8px 0;
@@ -117,6 +118,10 @@
 }
 .sign-in .link {
   justify-content: center;
+}
+.sign-in .sign-in-new {
+  margin: 0;
+  text-align: center;
 }
 .notice,
 .library {
@@ -262,6 +267,8 @@
   margin-block: 12px;
 }
 .collection {
+  display: grid;
+  gap: 18px;
   padding: 16px 0;
   border-block: 1px solid #1e1c1838;
   margin: 22px 0;
@@ -355,17 +362,17 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* Table card: the card, and beside it the live projector in a rehearsal and the guest messages. */
-.card-projector {
-  margin-bottom: 26px;
-  padding-bottom: 22px;
-  border-bottom: 1px solid #1e1c1830;
+/* Table card: the card itself, then a quieter row for sharing the guest link without it. */
+.card-view {
+  max-width: 1100px;
 }
-.card-projector p {
+.card-share {
+  margin-top: 32px;
+  padding-top: 8px;
+  border-top: 1px solid #1e1c1830;
+}
+.card-share p {
   font-size: 15px;
-}
-.card-projector .venue-monitor {
-  margin-bottom: 12px;
 }
 .manage-links {
   margin-top: 14px;
@@ -685,14 +692,10 @@
   background: var(--paper);
   border-top: 4px double;
 }
-.projector-kicker {
-  display: block;
-  margin-bottom: 6px;
-  color: var(--red);
-  font-size: 13px;
-  font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+.reception .projector-hint {
+  margin-top: -6px;
+  font-size: 15px;
+  color: #45433d;
 }
 .projector-stage h2 {
   margin: 0;
@@ -737,9 +740,6 @@
   gap: 10px 18px;
   margin-top: 18px;
 }
-.projector-open .btn:not(.small) {
-  font-size: 18px;
-}
 .projector-open .link {
   font-size: 15px;
 }
@@ -749,6 +749,21 @@
 }
 .projector-controls .screen-controls {
   margin-top: 0;
+}
+/* The studio shows automatic approval in Reception and the pause button with the slideshow
+   controls, so ScreenControls' own copies of them step aside here. The helper's review page keeps them. */
+.projector-controls .screen-controls .approval-mode,
+.projector-controls .screen-controls fieldset > button.btn {
+  display: none;
+}
+.projector-slideshow {
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #1e1c1838;
+}
+.projector-slideshow h4 {
+  font: 550 20px/1.1 var(--serif);
+  margin-top: 10px;
 }
 .projector-controls .screen-controls h3 {
   font-size: 20px;
@@ -767,7 +782,8 @@
 }
 .projector-step {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 8px;
   min-height: 44px;
   align-items: center;
 }
@@ -867,18 +883,22 @@
   .studio-head {
     margin-top: 25px;
   }
-  /* One line on phones; the row scrolls sideways instead of wrapping. */
+  /* Two rows on phones: Details, Table card, Guest page and Game (before the wedding), then
+     Reception, Projector and Newspaper (the day and after). */
   .studio-nav {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    gap: 0 20px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
   }
   .studio-nav > button {
-    flex: none;
-    white-space: nowrap;
     min-height: 46px;
-    font-size: 15px;
+    padding-inline: 2px;
+    font-size: 14px;
+    line-height: 1.15;
+    text-align: center;
+  }
+  .studio-nav > button:nth-child(5) {
+    grid-column: 1;
   }
 }
 
@@ -961,9 +981,7 @@
 }
 .cover-preview > small {
   font-weight: 600;
-  font-size: 0.8rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 14px;
   color: var(--muted, #6b655c);
 }
 .cover-preview .sheet-holder {

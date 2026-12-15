@@ -45,50 +45,79 @@ export function HostGame({
   return (
     <div className="game-setup">
       <h3>Who is more likely to...</h3>
-      <p>Add up to six questions. Choose your own answers and compare them with your guests' votes here.</p>
+      <p>Add up to six questions. Choose your own answers and compare them with your guests&rsquo; votes here.</p>
       {questions.map((q, i) => {
         const tally = tallies[q.id] ?? [0, 0];
+        const votes = tally[0] + tally[1];
         return (
-          <fieldset className="ballot" key={i} disabled={busy}>
-            <label>
-              Question {i + 1}
-              <input
-                maxLength={100}
-                value={q.prompt}
-                placeholder="cry during the vows?"
-                onChange={(e) => change(i, { prompt: e.target.value, id: newId() })}
-              />
-            </label>
-            <p>Your answer</p>
-            {partners.map((name, j) => (
-              <button
-                key={j}
-                aria-pressed={q.answer === (j ? "second" : "first")}
-                onClick={() => change(i, { answer: j ? "second" : "first" })}
-              >
-                {name} · {tally[j]} votes
+          <fieldset className="ballot host-ballot" key={i} disabled={busy}>
+            <div className="host-ballot-head">
+              <label htmlFor={"question-" + i}>Question {i + 1}</label>
+              <button className="link" type="button" onClick={() => edit(questions.filter((_, k) => i !== k))}>
+                Remove question
               </button>
-            ))}
-            <button className="btn danger small" type="button" onClick={() => edit(questions.filter((_, k) => i !== k))}>
-              Remove question
-            </button>
+            </div>
+            <input
+              id={"question-" + i}
+              maxLength={100}
+              value={q.prompt}
+              placeholder="cry during the vows?"
+              onChange={(e) => change(i, { prompt: e.target.value, id: newId() })}
+            />
+            {/* Your answer is a choice; the guests' votes are results, shown apart so neither reads as the other. */}
+            <div className="host-answer" role="group" aria-label={"Your answer to question " + (i + 1)}>
+              <span>Your answer</span>
+              {partners.map((name, j) => {
+                const chosen = q.answer === (j ? "second" : "first");
+                return (
+                  <button
+                    key={j}
+                    type="button"
+                    aria-pressed={chosen}
+                    onClick={() => change(i, { answer: j ? "second" : "first" })}
+                  >
+                    <span className="host-answer-mark" aria-hidden="true" />
+                    {name}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="host-results">
+              <span>Guest votes</span>
+              {votes ? (
+                <ul>
+                  {partners.map((name, j) => (
+                    <li key={j}>
+                      <span>
+                        {name}: {tally[j]} {tally[j] === 1 ? "vote" : "votes"}
+                      </span>
+                      <span className="host-results-bar" aria-hidden="true">
+                        <i style={{ width: (tally[j] / votes) * 100 + "%" }} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>No votes yet.</p>
+              )}
+            </div>
           </fieldset>
         );
       })}
       <p>Changing a question starts a fresh vote.</p>
-      <button
-        className="btn secondary small"
-        type="button"
-        disabled={busy || questions.length >= 6}
-        onClick={() =>
-          edit([...questions, blank()])
-        }
-      >
-        Add question
-      </button>
-      <button className="btn" disabled={busy} onClick={save}>
-        Save game
-      </button>
+      <div className="actions">
+        <button
+          className="btn secondary"
+          type="button"
+          disabled={busy || questions.length >= 6}
+          onClick={() => edit([...questions, blank()])}
+        >
+          Add question
+        </button>
+        <button className="btn" disabled={busy} onClick={save}>
+          Save game
+        </button>
+      </div>
       <p role="status">{status}</p>
     </div>
   );

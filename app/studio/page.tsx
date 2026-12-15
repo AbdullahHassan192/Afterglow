@@ -128,7 +128,7 @@ function Papers({ email, owner }: { email?: string; owner: string }) {
             <div>
               <strong>{couple(w)}</strong>
               <p>
-                {title(w)} · {dateLine(w.wedding_date)}
+                {[title(w), dateLine(w.wedding_date)].filter(Boolean).join(", ")}
               </p>
               <small>
                 {!room
@@ -140,7 +140,7 @@ function Papers({ email, owner }: { email?: string; owner: string }) {
                       : room.capacity === 200
                         ? "Live"
                         : "Rehearsal open"}
-                {w.updated_at && " · Saved " + new Date(w.updated_at).toLocaleDateString()}
+                {w.updated_at && ", saved " + new Date(w.updated_at).toLocaleDateString()}
               </small>
               <div className="issue-links-row">
                 <Link className="link" href={room ? path + "#reception" : path}>
@@ -185,7 +185,7 @@ function Papers({ email, owner }: { email?: string; owner: string }) {
           </article>
         );
       })}
-      {papers?.length === 0 && <p>Start a free rehearsal to try Afterglow. Weddings you keep by going live appear here.</p>}
+      {papers?.length === 0 && <p>Start a rehearsal to try Afterglow. It&rsquo;s free. Weddings you keep by going live appear here.</p>}
     </section>
   );
 }

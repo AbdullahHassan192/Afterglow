@@ -94,7 +94,7 @@ export function GuestSettings({
             <option value="evening">Evening</option>
           </Select>
         </label>
-        <ColorField label="Accent colour" value={draft.accent} onChange={(value) => change("accent", value)} />
+        <ColorField label="Accent color" value={draft.accent} onChange={(value) => change("accent", value)} />
         <label>
           Photo section title
           <input
@@ -408,8 +408,8 @@ function ProjectorEditor({ value, save, title, stories = [], close }: ProjectorS
           </section>
 
           <section className="pj-group">
-            <h4>Colours</h4>
-            <div className="pj-themes" role="group" aria-label="Colour presets">
+            <h4>Colors</h4>
+            <div className="pj-themes" role="group" aria-label="Color presets">
               {projectorThemes.map((t) => (
                 <button
                   key={t.name}
@@ -432,7 +432,7 @@ function ProjectorEditor({ value, save, title, stories = [], close }: ProjectorS
               onChange={(value) => change("background", value)}
             />
             <ColorField
-              label="Text colour"
+              label="Text color"
               value={draft.ink}
               presets={[...new Set(projectorThemes.map((t) => t.ink))]}
               onChange={(value) => change("ink", value)}

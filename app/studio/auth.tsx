@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { db } from "./supabase";
@@ -171,5 +172,7 @@ export function SignIn({ draftId, onVerified }: { draftId?: string; onVerified?:
       sessionStorage.removeItem(pendingEmail);
       setError(""); setSent(false); setToken("");
     }}>Change email or try again</button>}
+    {/* Someone signing in for the first time has nothing to sign in to yet. */}
+    {!sent && !onVerified && !draftId && <p className="sign-in-new">New here? <Link className="link" href="/studio/new">Start a rehearsal</Link></p>}
   </form>;
 }

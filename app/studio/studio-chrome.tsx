@@ -62,14 +62,11 @@ export function StudioHeader({
   );
 }
 
+// On phones the tabs wrap into two rows: the four views for before the wedding, then the three for
+// the day and after. Every tab stays in sight, with nothing to scroll sideways.
 export function StudioNav({ view, go }: { view: StudioView; go: (view: StudioView) => void }) {
-  const nav = useRef<HTMLElement>(null);
-  // On phones the row scrolls sideways. Keep the open view in sight.
-  useEffect(() => {
-    nav.current?.querySelector<HTMLElement>("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [view]);
   return (
-    <nav className="studio-nav tabs" aria-label="Studio" ref={nav}>
+    <nav className="studio-nav tabs" aria-label="Studio">
       {studioViews.map(([id, label]) => (
         <button key={id} aria-current={id === view ? "page" : undefined} onClick={() => go(id)}>
           {label}
@@ -132,7 +129,7 @@ export function CopyLink({
       >
         {/* The button keeps its width: the label and "Copied" share one grid cell. */}
         <span className="copy-label" aria-hidden={copied}>{label}</span>
-        <span className="copy-done" aria-hidden={!copied}>Copied ✓</span>
+        <span className="copy-done" aria-hidden={!copied}>Copied</span>
       </button>
       <span className="sr-only" role="status">{copied ? "Copied" : ""}</span>
     </div>

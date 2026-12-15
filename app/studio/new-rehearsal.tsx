@@ -144,7 +144,7 @@ export default function NewRehearsal() {
           <div className="date-wrap">
             <DateField
               id={ids.date}
-              label={<>Wedding date <small>Optional</small></>}
+              label={<>Wedding date <small>(optional)</small></>}
               placeholder="Not set yet"
               optional
               value={date}
@@ -157,14 +157,14 @@ export default function NewRehearsal() {
             )}
           </div>
           <label>
-            Newspaper title <small>Optional</small>
+            Newspaper title <small>(optional)</small>
             <input maxLength={60} value={publication}
               placeholder={suggestedTitle({ partner_one: one || "Emma", partner_two: two || "James" })}
               onChange={(e) => setPublication(e.target.value)} />
           </label>
         </fieldset>
         {failure && <p role="alert">{failure}</p>}
-        <button className="btn" disabled={busy}>{busy ? "Starting your rehearsal…" : "Start my rehearsal"}</button>
+        <button className="btn" disabled={busy}>{busy ? "Starting your rehearsal…" : "Start a rehearsal"}</button>
         <small>Your rehearsal stays open for 24 hours. Sign in when you go live.</small>
       </form>
       </div>

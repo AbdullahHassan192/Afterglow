@@ -36,6 +36,7 @@ export function Studio({
   linkTools,
   noRoom,
   erase,
+  guide,
   children,
 }: {
   source: StudioSource & { data: StudioData };
@@ -50,6 +51,8 @@ export function Studio({
   noRoom?: ReactNode;
   // Signed-in weddings can delete a guest's photo or note for good.
   erase?: (id: string) => Promise<void>;
+  // The rehearsal's checklist, shown under the tabs.
+  guide?: ReactNode;
   children?: ReactNode;
 }) {
   const { data, actions, error, refresh, editorToken } = source;
@@ -88,7 +91,7 @@ export function Studio({
           noteCapacity ? `${noteCapacity - notesLeft} of ${noteCapacity} notes` : "",
         ]
           .filter(Boolean)
-          .join(" · ") + " used"
+          .join(" and ") + " used"
       : undefined;
   const analytics = studioAnalytics(data);
   useAnalyticsView("studio_section_viewed", { ...analytics, section: view }, wedding.id + ":" + view);
@@ -109,7 +112,8 @@ export function Studio({
     }
   }
 
-  // Pausing submissions is a reception setting, so it lives in Reception only.
+  // What guests can send and whether it needs review are reception settings, so they live together in Reception.
+  const autoApprove = !!inbox?.screen.auto_approve;
   const collection = room && (
     <div className="collection">
       <Toggle
@@ -124,11 +128,26 @@ export function Studio({
               : "Turn this off to pause new photos and notes."
         }
       />
+      {inbox && (
+        <Toggle
+          checked={autoApprove}
+          onChange={(auto) =>
+            void run(() => actions.screen({ p_auto: auto }), auto ? "New photos are approved automatically." : "You approve each new photo.")
+          }
+          label="Approve new photos automatically"
+          description={
+            autoApprove
+              ? "New photos go straight to the projector and online newspaper. Notes still need review."
+              : "You or your helper approve each photo before it appears."
+          }
+        />
+      )}
     </div>
   );
+  const reviewLabel = "Review " + pending + " " + (pending === 1 ? "photo or note" : "photos and notes");
   const dateline = [wedding.wedding_date ? dateLine(wedding.wedding_date) : "", wedding.venue.trim()]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
   const lead = approvedPhotos.find((story) => story.featured);
 
   return (
@@ -154,6 +173,7 @@ export function Studio({
         }
       />
       <StudioNav view={view} go={go} />
+      {guide}
       <section className="reception" aria-label="Wedding studio">
         {error && (
           <p role="alert">
@@ -181,45 +201,29 @@ export function Studio({
         {view !== "details" && !room && noRoom}
 
         {room && view === "card" && links && (
-          <div className="reception-grid card-view">
-            <div>
-              <h2>Table card</h2>
-              <p>
-                Guests scan the QR code to send photos and notes. No app to install.{" "}
-                {!live && "Try it now: scan it with your phone camera, or open the guest page."}
-              </p>
-              <InviteCard
-                key={room.join_token}
-                token={room.join_token}
-                alias={links.alias}
-                weddingId={wedding.id}
-                mode={live ? "Live" : "Rehearsal"}
-                names={names}
-                newspaper={newspaper}
-                dateline={dateline}
-                analytics={{ ...analytics, surface: "invite" }}
-              />
-              {linkTools?.card}
-            </div>
-            <aside>
-              {!live && (
-                <div className="card-projector">
-                  <h3>Your projector, live</h3>
-                  <p>Send a photo from your phone and approve it. It appears here and on the big screen.</p>
-                  <div className="venue-monitor">
-                    <iframe title="Projector preview" src={links.screen} tabIndex={-1} />
-                  </div>
-                  {pending > 0 && (
-                    <button className="btn secondary small" onClick={() => go("reception")}>
-                      Review {pending} pending
-                    </button>
-                  )}
-                </div>
-              )}
-              <h3>Share with family</h3>
+          <div className="card-view">
+            <h2>Table card</h2>
+            <p>
+              Guests scan the QR code to send photos and notes. No app to install.{" "}
+              {!live && "Try it now: scan it with your phone camera, or open the guest page."}
+            </p>
+            <InviteCard
+              key={room.join_token}
+              token={room.join_token}
+              alias={links.alias}
+              weddingId={wedding.id}
+              mode={live ? "Live" : "Rehearsal"}
+              names={names}
+              newspaper={newspaper}
+              dateline={dateline}
+              analytics={{ ...analytics, surface: "invite" }}
+            />
+            {linkTools?.card}
+            <section className="card-share" aria-labelledby="card-share-title">
+              <h3 id="card-share-title">Share without the card</h3>
               {room.open && !full ? (
                 <>
-                  <p>Send the guest link, or ask for one more photo the morning after.</p>
+                  <p>Send the guest link to family who can&rsquo;t scan the card, or ask for one more photo the morning after.</p>
                   <div className="actions">
                     <CopyLink
                       path={withGuestSource(links.join, "copied_link")}
@@ -248,7 +252,7 @@ export function Studio({
                 </p>
               )}
               {linkTools?.invitation}
-            </aside>
+            </section>
           </div>
         )}
 
@@ -332,6 +336,18 @@ export function Studio({
                   opens the newspaper.
                 </p>
               }
+              hint={
+                !live && (
+                  <>
+                    Send a photo from your phone and approve it under Reception. It appears here and on the big screen.{" "}
+                    {pending > 0 && (
+                      <button className="link" onClick={() => go("reception")}>
+                        {reviewLabel}
+                      </button>
+                    )}
+                  </>
+                )
+              }
             />
           </>
         )}
@@ -348,7 +364,7 @@ export function Studio({
                 </p>
                 {pending > 0 && (
                   <button className="btn secondary small" onClick={() => go("reception")}>
-                    Review {pending} pending {pending === 1 ? "photo or note" : "photos and notes"}
+                    {reviewLabel}
                   </button>
                 )}
               </div>
@@ -525,24 +541,24 @@ function DetailsForm({
               onChange={(e) => edit({ partner_two: e.target.value })} />
           </label>
         </div>
-        <DateField label="Wedding date" value={form.wedding_date} onChange={(wedding_date) => edit({ wedding_date })} />
+        <DateField label={<>Wedding date <small>(optional)</small></>} value={form.wedding_date} onChange={(wedding_date) => edit({ wedding_date })} />
         <label>
           <span>
-            Newspaper title <small>Optional</small>
+            Newspaper title <small>(optional)</small>
           </span>
           <input maxLength={60} value={form.publication} placeholder={suggestedTitle(form)}
             onChange={(e) => edit({ publication: e.target.value })} />
         </label>
         <label>
           <span>
-            Venue <small>Optional</small>
+            Venue <small>(optional)</small>
           </span>
           <input maxLength={64} value={form.venue} placeholder="Venue or city"
             onChange={(e) => edit({ venue: e.target.value })} />
         </label>
         <label>
           <span>
-            Opening story <small>Optional</small>
+            Opening story <small>(optional)</small>
           </span>
           <textarea maxLength={280} rows={3} value={form.opening_story} placeholder="We met at a friend's barbecue in 2019…"
             onChange={(e) => edit({ opening_story: e.target.value })} />

@@ -20,7 +20,7 @@ test("the demo starts from a short form that explains what is missing", async ({
   await expect(page.getByLabel("Opening story")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Save wedding" })).toHaveCount(0);
   await page.getByLabel("Second partner").fill("Sam");
-  await page.getByRole("button", { name: "Start my rehearsal" }).click();
+  await page.getByRole("button", { name: "Start a rehearsal" }).click();
   await expect(page.getByText("Add both names to start.")).toBeVisible();
   await expect(page.getByLabel("First partner")).toBeFocused();
   expect(sent).toBeUndefined();
@@ -28,7 +28,7 @@ test("the demo starts from a short form that explains what is missing", async ({
   await expect(page.getByText("Add both names to start.")).toHaveCount(0);
   await expect(page.getByLabel("Newspaper title")).toHaveAttribute("placeholder", "The Alex & Sam Times");
   expect(await page.evaluate(() => document.body.scrollWidth)).toBe(360);
-  await page.getByRole("button", { name: "Start my rehearsal" }).click();
+  await page.getByRole("button", { name: "Start a rehearsal" }).click();
   await expect(page.getByRole("heading", { name: "Rehearsal opened" })).toBeVisible();
   expect(editor).toMatch(/^Bearer [a-f0-9-]{36}$/);
   expect(Object.fromEntries(sent!)).toMatchObject({ partner_one: "Alex", partner_two: "Sam", wedding_date: "", publication: "" });
@@ -45,7 +45,7 @@ test("names typed on the homepage start the rehearsal without retyping", async (
   await page.goto("/");
   await page.getByLabel("First partner").fill("Claire");
   await page.getByLabel("Second partner").fill("Daniel");
-  await page.getByRole("link", { name: "Start our rehearsal" }).click();
+  await page.getByRole("link", { name: "Start a rehearsal" }).click();
   await expect(page.getByRole("heading", { name: "Rehearsal opened" })).toBeVisible();
   expect(Object.fromEntries(sent!)).toMatchObject({ partner_one: "Claire", partner_two: "Daniel" });
 });
@@ -55,7 +55,7 @@ test("one name from the homepage is filled in and waits for the other", async ({
   await expect(page.getByLabel("First partner")).toHaveValue("Claire");
   await expect(page.getByLabel("Second partner")).toHaveValue("");
   await expect(page).toHaveURL(/\/studio\/new$/);
-  await expect(page.getByRole("button", { name: "Start my rehearsal" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Start a rehearsal" })).toBeEnabled();
 });
 
 test("sign in, preview the guest invitation, edit, reopen and sign out", async ({ page, context, browser }) => {
@@ -207,7 +207,7 @@ test("sign in, preview the guest invitation, edit, reopen and sign out", async (
   await context.route("**/api/checkout", (route) => route.fulfill({ json: { state: "ready" } }));
   await page.getByRole("button", { name: "Go live: $39" }).click();
   await expect(page).toHaveURL(new RegExp(`/checkout\\?wedding=${weddingId}`));
-  await expect(page.getByRole("button", { name: /Continue to Stripe/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /with Stripe/ })).toBeVisible();
   await page.getByRole("link", { name: "Return to rehearsal" }).click();
   await expect(page).toHaveURL(/#reception$/);
   await nav.getByRole("button",{name:"Projector"}).click();
