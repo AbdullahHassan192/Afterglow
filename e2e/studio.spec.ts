@@ -45,7 +45,7 @@ test("names typed on the homepage start the rehearsal without retyping", async (
   await page.goto("/");
   await page.getByLabel("First partner").fill("Claire");
   await page.getByLabel("Second partner").fill("Daniel");
-  await page.getByRole("link", { name: "Start a rehearsal" }).click();
+  await page.getByRole("form").getByRole("link", { name: "Start a rehearsal" }).click();
   await expect(page.getByRole("heading", { name: "Rehearsal opened" })).toBeVisible();
   expect(Object.fromEntries(sent!)).toMatchObject({ partner_one: "Claire", partner_two: "Daniel" });
 });

@@ -178,11 +178,29 @@ export function Tour({
   useEffect(() => {
     if (!focus || !done.has(focus)) return;
     const next = nextStep(done, focus)?.id ?? null;
-    const move = () => !document.querySelector("dialog[open]") && (point(next), true);
-    if (move()) return;
-    setPointing(false);
-    const timer = setInterval(() => move() && clearInterval(timer), 400);
-    return () => clearInterval(timer);
+    // Check once this update's effects have run, so a dialog opening in the same update counts (the
+    // checklist renders above the views, so its effects run before theirs). One dialog can close as
+    // the next opens (the review moves on to the next photo), so after a dialog, wait for two clear checks.
+    let waited = false;
+    let clear = 0;
+    const check = () => {
+      if (document.querySelector("dialog[open]")) {
+        waited = true;
+        clear = 0;
+        setPointing(false);
+        return;
+      }
+      if (waited && ++clear < 2) return;
+      clearTimeout(first);
+      clearInterval(timer);
+      point(next);
+    };
+    const first = setTimeout(check, 0);
+    const timer = setInterval(check, 300);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
   }, [done, focus, point]);
 
   if (!progress) return null;

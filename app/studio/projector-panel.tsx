@@ -82,7 +82,7 @@ export function ProjectorPanel({
             <span>Open projector</span>
           </a>
         </div>
-        <div className="projector-open">
+        <div className="projector-open" data-tour="projector-open">
           <a className="btn" href={screen} target="_blank" rel="noreferrer" onClick={opened}>
             Open projector
           </a>
@@ -114,7 +114,6 @@ export function ProjectorPanel({
             <div className="projector-step" role="group" aria-label="Move the slideshow">
               <button
                 className="btn secondary"
-                aria-pressed={paused}
                 onClick={async () => {
                   setPausing(!paused);
                   await run(

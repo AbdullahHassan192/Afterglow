@@ -142,7 +142,7 @@ test("the tour follows one photo from the couple's phone into the newspaper", as
   await expect(yours).toContainText("Hello from my phone");
   await expect(page.locator(".invite-stories li").first()).toHaveAttribute("data-tour", "your-photo");
 
-  await yours.getByRole("button").click();
+  await yours.getByRole("button", { name: /^View story/ }).click();
   await page.getByRole("button", { name: "Approve", exact: true }).click();
   await expect(checklist.getByText("3 of 5 done")).toBeVisible();
   // The review moves on to the next pending item. The pointer waits until it's closed.
