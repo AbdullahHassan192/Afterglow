@@ -5,7 +5,7 @@ export const weddingEdition = {
   code: "wedding-edition",
   amount: 3900,
   currency: "usd",
-  capacity: 200,
+  capacity: 300,
 } as const;
 
 export const editionPrice = "$" + weddingEdition.amount / 100;

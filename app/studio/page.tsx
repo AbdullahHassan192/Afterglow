@@ -9,6 +9,7 @@ import { rehearsalKey, type RehearsalLink } from "./rehearsal";
 import type { Draft } from "./wedding";
 import { db, listWeddings, retireData } from "./supabase";
 import { couple, dateLine, title } from "./wedding";
+import { isLiveCapacity } from "../guest/shared";
 
 export default function Library() {
   const { host, emailLink } = useHost();
@@ -137,7 +138,7 @@ function Papers({ email, owner }: { email?: string; owner: string }) {
                     ? "Paused"
                     : full
                       ? "Submissions full"
-                      : room.capacity === 200
+                      : isLiveCapacity(room.capacity)
                         ? "Live"
                         : "Rehearsal open"}
                 {w.updated_at && ", saved " + new Date(w.updated_at).toLocaleDateString()}

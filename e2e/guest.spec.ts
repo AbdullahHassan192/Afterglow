@@ -48,7 +48,7 @@ test("the homepage explains Afterglow and every main button starts a rehearsal, 
   await expect(page.getByText(/without signing in/)).toBeVisible();
   await expect(page.getByText(/Rehearse free\. Go live for \$39 per wedding/)).toBeVisible();
   const homePlans = page.getByRole("region", { name: /Rehearse free/ });
-  await expect(homePlans.getByText("Up to 200 photos and notes from your guests, in total")).toBeVisible();
+  await expect(homePlans.getByText("Up to 300 photos and notes from your guests, in total")).toBeVisible();
   await expect(homePlans.getByText(/A rehearsal lasts 24 hours/)).toBeVisible();
   await expect(homePlans.getByRole("link", { name: "Start a rehearsal" }).last()).toHaveAttribute("href", "/studio/new");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);

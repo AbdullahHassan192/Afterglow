@@ -7,7 +7,7 @@ import { scheduleAnalyticsDrain } from "../analytics/outbox";
 import { requestAnalytics } from "../analytics/server";
 import { couple, dateLine, title } from "../studio/wedding";
 import {
-  guestPhotoBucket, guestStoryColumns, isUUID, photoBytes, rehearsalLimit, sampleEdition,
+  guestPhotoBucket, guestStoryColumns, isLiveCapacity, isUUID, photoBytes, rehearsalLimit, sampleEdition,
   screenLayouts, moderationParams, samplePhotoUrl, samplePublication, storyTextLimits, visibleStories,
   type GuestAvailability, type GuestPage, type GuestRoom, type GuestStory, type Inbox, type Moderation, type SampleName,
 } from "./shared";
@@ -71,7 +71,7 @@ export async function loadGuestPage(token: string): Promise<GuestPage | null> {
   if (error) throw error;
   const shared = await sharedPhotos(db, room.reader_token);
   return { shared, names: couple(data), publication: title(data), date: data.wedding_date ? dateLine(data.wedding_date) : "",
-    availability: status, notesOpen:notes===undefined?undefined:notes==="open", appearance:room.guest_style, opening:data.opening_story, autoApprove:room.auto_approve,game:{partners:[data.partner_one,data.partner_two],questions:(room.questions??[]).map(({id,prompt})=>({id,prompt}))},language:room.guest_language, live:room.capacity===200, hasCover:!!data.cover_path, note: data.editor_note, sample: null, readerToken: room.reader_token, analytics };
+    availability: status, notesOpen:notes===undefined?undefined:notes==="open", appearance:room.guest_style, opening:data.opening_story, autoApprove:room.auto_approve,game:{partners:[data.partner_one,data.partner_two],questions:(room.questions??[]).map(({id,prompt})=>({id,prompt}))},language:room.guest_language, live:isLiveCapacity(room.capacity), hasCover:!!data.cover_path, note: data.editor_note, sample: null, readerToken: room.reader_token, analytics };
 }
 
 // The approved photos anyone with the newspaper link can already see, read the same way as the reader.
@@ -154,7 +154,7 @@ export async function demoInbox(editorToken: string, db = guestDatabase(), exist
   const photos = new Map(urls?.map(photo => [photo.path, photo.signedUrl]));
   return {
     readerToken: room.reader_token, capacity: room.capacity, noteCapacity: room.note_capacity,
-    analytics: analyticsConfigured ? { room_id: room.id, wedding_id: room.wedding_id ?? undefined, mode: room.sample ? "qr_demo" : room.capacity === 200 ? "live" : "rehearsal" } : undefined,
+    analytics: analyticsConfigured ? { room_id: room.id, wedding_id: room.wedding_id ?? undefined, mode: room.sample ? "qr_demo" : isLiveCapacity(room.capacity) ? "live" : "rehearsal" } : undefined,
     screen: { projector_style:room.projector_style, screen_count:room.screen_count,auto_approve:room.auto_approve,screen_layout: room.screen_layout, rotation_paused: room.rotation_paused },
     stories: data.map(({ photo_path, ...story }) => ({ ...story, isMessage: photo_path === null,
       photo: photo_path ? samplePhotoUrl(photo_path) ?? photos.get(photo_path) ?? undefined : undefined })),

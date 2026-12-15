@@ -46,7 +46,7 @@ test("drafts require ownership and send only approved text to the model", async 
     select,
     eq,
     maybeSingle: owner,
-    single: async () => ({ data: { capacity: 200, show_samples: true }, error: null }),
+    single: async () => ({ data: { capacity: 300, show_samples: true }, error: null }),
     order: vi.fn().mockReturnThis(),
     neq: vi.fn().mockReturnThis(),
     not: vi.fn().mockReturnThis(),

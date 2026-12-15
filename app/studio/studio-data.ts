@@ -15,6 +15,7 @@ import {
   samplePhotoUrl,
   samplesVisible,
   screenFields,
+  isLiveCapacity,
   screenPath,
   visibleStories,
   type GuestRoom,
@@ -90,7 +91,7 @@ export function studioLinks(room: StudioRoom) {
 }
 
 export function isLive(data: StudioData) {
-  return data.wedding.access_level === "paid" || data.room?.capacity === 200;
+  return data.wedding.access_level === "paid" || isLiveCapacity(data.room?.capacity);
 }
 
 export function studioAnalytics(data: StudioData | undefined, surface: NonNullable<AnalyticsContext["surface"]> = "studio") {

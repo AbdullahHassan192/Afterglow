@@ -4,6 +4,8 @@ import { editions } from "../editions";
 export const sampleNames = ["brooklyn", "tuscany", "lahore"] as const;
 export type SampleName = (typeof sampleNames)[number];
 export const rehearsalLimit = 5;
+// A room above the rehearsal limit is a live wedding. Compare with this, never with the live limit itself.
+export const isLiveCapacity = (capacity?: number | null) => (capacity ?? rehearsalLimit) > rehearsalLimit;
 export const guestPhotoBucket = "guest-photos";
 export const photoBytes = 3 * 1024 * 1024;
 
@@ -86,7 +88,7 @@ export const samplePhotoUrl = (path: string) => (path.startsWith("sample/") ? "/
 // A live wedding stops showing sample content on its wedding day. Dates are plain YYYY-MM-DD strings.
 export function samplesVisible(room: Pick<GuestRoom, "show_samples" | "capacity">, weddingDate?: string) {
   if (room.show_samples === false) return false;
-  return room.capacity !== 200 || !weddingDate || weddingDate > new Date().toISOString().slice(0, 10);
+  return !isLiveCapacity(room.capacity) || !weddingDate || weddingDate > new Date().toISOString().slice(0, 10);
 }
 
 // Keep sample rows only while sample content is visible.

@@ -314,7 +314,7 @@ test("helpers only moderate, revocation takes effect and a reset retires private
   expect((await pg.query("select id from guest_rooms where wedding_id=$1 and id<>$2",[wedding,room.id])).rows).toHaveLength(1);
 });
 
-test("verified activation is isolated, idempotent and admits exactly 200 stories", async () => {
+test("verified activation is isolated, idempotent and admits exactly 300 stories", async () => {
   await asUser(alice);
   const wedding=crypto.randomUUID();
   await pg.query("insert into weddings(id,partner_one,partner_two,wedding_date) values ($1,'Jo','Ana','2027-06-11')",[wedding]);
@@ -358,7 +358,7 @@ test("verified activation is isolated, idempotent and admits exactly 200 stories
   expect(live.id).not.toBe(room.id);
   expect((await pg.query("select id from guest_stories where room_id=$1",[room.id])).rows).toEqual([]);
   await pg.exec("set role service_role");
-  expect((await add(live,200)).rows.every(row=>row.result==="saved")).toBe(true);
+  expect((await add(live,300)).rows.every(row=>row.result==="saved")).toBe(true);
   expect((await add(live)).rows).toEqual([{result:"full"}]);
   await expect(pg.query("select retire_wedding_data($1,$2,'reset')",[alice,wedding])).rejects.toThrow(/Invalid action/);
   await pg.query("select retire_wedding_data($1,$2,'delete')",[alice,wedding]);

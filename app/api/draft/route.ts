@@ -1,6 +1,6 @@
 import { groqJson } from "../../guest/groq";
 import { editorRoom, guestDatabase, guestFailure, GuestError } from "../../guest/server";
-import { isUUID } from "../../guest/shared";
+import { isLiveCapacity, isUUID } from "../../guest/shared";
 
 // Keep drafted text to one clean line of printable characters within the limit.
 function printText(value: unknown, limit: number) {
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
       .eq("status", "approved")
       .not("photo_path", "is", null)
       .neq("caption", "");
-    if (settings.capacity === 200 || !settings.show_samples) query = query.eq("sample", false);
+    if (isLiveCapacity(settings.capacity) || !settings.show_samples) query = query.eq("sample", false);
     const { data: photos, error } = await query.order("published_at", { ascending: false }).limit(24);
     if (error) throw error;
     if (!photos.length) throw new GuestError("Approve a photo with a caption first.", 400);
