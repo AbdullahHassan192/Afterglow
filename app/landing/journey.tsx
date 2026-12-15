@@ -12,8 +12,8 @@ const steps = [
 ] as const;
 
 const star = photos.grandpa;
-// Where each step sits still in the journey-pan keyframes, as a fraction of the story's scroll.
-const stepCentres = [0.08, 0.36, 0.64, 0.92];
+// The middle of each step, as a fraction of the story's scroll.
+const stepCentres = [0.125, 0.375, 0.625, 0.875];
 
 // One photo travels from a guest's phone to the printed page as the visitor scrolls. Browsers with scroll-driven
 // animations follow the scroll exactly; others step through with an IntersectionObserver. Reduced motion, and
@@ -63,14 +63,14 @@ export function PhotoJourney() {
           <ol className="journey-captions">
             {steps.map((s, i) => (
               <li key={s.label} data-active={mode && step === i ? "" : undefined}>
-                <small>{i + 1} · {s.label}</small>
+                <small>Step {i + 1}: {s.label}</small>
                 <h3>{s.title}</h3>
                 <p>{s.text}</p>
               </li>
             ))}
           </ol>
           <div className="journey-stage" aria-hidden="true">
-            <div className="journey-track">
+            <div className="journey-track" data-step={mode ? step : undefined}>
               <PhoneScene />
               <QueueScene />
               <ProjectorScene />
@@ -133,7 +133,7 @@ function PhoneScene() {
         <span className="device-mast">Emma &amp; James</span>
         <StarPhoto className="s-photo" sizes="(max-width: 700px) 40vw, 220px" />
         <span className="device-field">{star.headline}</span>
-        <span className="device-field faint">Ben · Table 4</span>
+        <span className="device-field faint">Ben, table 4</span>
         <span className="device-send">Send photo</span>
       </div>
     </div>
@@ -148,7 +148,7 @@ function QueueScene() {
         <span className="queue-title">Waiting for review <b>3</b></span>
         <div className="queue-row is-new">
           <StarPhoto className="s-photo" sizes="(max-width: 700px) 18vw, 110px" />
-          <span><strong>{star.headline}</strong><small>Ben · just now</small></span>
+          <span><strong>{star.headline}</strong><small>Ben, just now</small></span>
           <span className="queue-actions"><i className="approve">Approve</i><i>Decline</i></span>
         </div>
         {others.map((p) => (

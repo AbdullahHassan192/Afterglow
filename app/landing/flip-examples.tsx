@@ -46,7 +46,7 @@ export function FlipExamples({
                 </span>
                 <small>{city}</small>
                 <strong>{story.headline}</strong>
-                <span className="dispatch-hint" aria-hidden="true">Flip through <span>→</span></span>
+                <span className="dispatch-hint" aria-hidden="true">Flip through</span>
               </button>
               <Link className="link" href={"/examples/" + sampleNames[i]}>Read online</Link>
             </article>
@@ -130,7 +130,7 @@ function FlipBook({ edition, sample, onClose }: { edition: Edition; sample: Samp
         </button>
         <span className="flip-count" aria-live="polite">Page {current + 1} of {pageCount}</span>
         <button type="button" className="btn secondary" onClick={() => go(current + 1)} disabled={current === pageCount - 1}>
-          Next page <span aria-hidden="true">→</span>
+          Next page
         </button>
       </div>
       <div className="flip-links">

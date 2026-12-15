@@ -24,7 +24,6 @@ export function Hero({ onStart, onExamples }: { onStart: () => void; onExamples:
   const router = useRouter();
   const ids = { one: useId(), two: useId(), names: useId() };
   const href = rehearsalHref(one, two);
-  const typed = href !== demoHref;
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -57,7 +56,7 @@ export function Hero({ onStart, onExamples }: { onStart: () => void; onExamples:
           </div>
           <div className="try-row">
             <Link className="btn" href={href} onClick={onStart}>
-              {typed ? <>Start our rehearsal <span aria-hidden="true">→</span></> : "Start a free rehearsal"}
+              Start a rehearsal
             </Link>
             <Link className="btn secondary" href="/examples" onClick={onExamples}>
               See examples
