@@ -113,6 +113,12 @@
   grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
   gap: clamp(18px, 3vw, 38px);
 }
+/* The online lead is read on a screen, not printed: keep it big but not poster-sized. */
+.edition-reader .reader-stories > .edition-article h2 {
+  font-size: clamp(32px, 4vw, 58px);
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+}
 .reader-stories > .edition-article .edition-photo {
   aspect-ratio: 1.72;
   margin-bottom: clamp(13px, 2vw, 22px);

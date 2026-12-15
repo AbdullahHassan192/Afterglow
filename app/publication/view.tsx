@@ -48,7 +48,8 @@ export function LiveEdition({
     <VenueScreen token={token} edition={edition} stories={stories} reconnecting={reconnecting} analytics={initial.analytics} initialGuestStory={initial.stories.length > 0} />
   ) : (
     <Reader edition={edition}
-      stories={edition.opening && edition.mode!=="Demo wedding" ? [edition.opening,...edition.stories] : stories}
+      // Lead with the couple's cover story, like the printed front page.
+      stories={edition.opening ? [edition.opening,...edition.stories] : stories}
       reconnecting={reconnecting} />
   );
 }
@@ -79,7 +80,7 @@ function Photograph({ story }: { story: PublishedStory }) {
   if (broken)
     return (
       <button className="link" onClick={() => setBroken(false)}>
-        Photo unavailable · Retry
+        Photo unavailable. Retry
       </button>
     );
   return (
@@ -190,7 +191,7 @@ export function Reader({
     [s.headline, s.caption, s.byline].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
   );
   const [lead, ...support] = matches;
-  const invite = example ? <Link className="link" href="/studio/new">Start a free rehearsal</Link> :
+  const invite = example ? <Link className="link" href="/studio/new">Start a rehearsal</Link> :
     edition.availability === "open" ? (
       <Link className="link" href={withGuestSource(joinPath(edition.joinToken), "reader_cta")}>
         {labels.invite}
