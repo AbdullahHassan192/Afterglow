@@ -1,55 +1,154 @@
-/* Rehearsal checklist: one compact strip under the studio tabs, in the page's flow so it never
-   covers a control. Folded, it is one line with the next step; open, it lists every step. */
+/* Rehearsal checklist: a sidebar on the right on wide screens, a bottom sheet below that.
+   Collapsed, it is a small pill in the corner. */
 .tour {
-  margin-top: 18px;
-  padding: 12px 16px;
-  background: var(--paper);
-  border: 1px solid #1e1c1833;
-  border-radius: 6px;
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 40;
   font-size: 15px;
 }
-.tour-head {
-  display: flex;
-  flex-wrap: wrap;
+/* Leave room under the last controls so the pill or sheet never covers them. */
+body:has(.tour) {
+  padding-bottom: 88px;
+}
+.tour-pill {
+  display: inline-flex;
   align-items: center;
-  gap: 8px 14px;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 18px 8px 10px;
+  border-radius: 999px;
+  background: var(--reception);
+  color: var(--paper);
+  font-weight: 600;
+  box-shadow: 0 8px 24px #18120a40;
 }
-.tour-head-text {
-  flex: 1 1 160px;
-  min-width: 0;
+.tour-pill:hover {
+  color: var(--reception-accent);
 }
-.tour-head h2 {
-  font: 600 17px/1.2 "Instrument Sans Variable", Arial, sans-serif;
-}
-.tour-head p {
-  margin: 0;
-  font-size: 14px;
-  color: #5d574d;
-}
-.tour-head .link {
-  min-height: 44px;
-  font-size: 15px;
+@media (max-width: 1099px) {
+  .tour {
+    right: 12px;
+    bottom: 12px;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+  }
+  .tour-pill {
+    min-height: 40px;
+    gap: 8px;
+    padding: 6px 14px 6px 7px;
+    font-size: 14px;
+  }
+  .tour-pill .tour-ring {
+    width: 24px;
+    height: 24px;
+    mask: radial-gradient(circle, transparent 7px, #000 8px);
+  }
+  .tour[data-tucked] {
+    transform: translateY(calc(100% + 24px));
+    opacity: 0;
+    pointer-events: none;
+  }
+  .tour:focus-within {
+    transform: none;
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 .tour-ring {
-  flex: none;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  background: conic-gradient(var(--red) calc(var(--turn) * 360deg), #1e1c1824 0);
-  mask: radial-gradient(circle, transparent 10px, #000 11px);
+  background: conic-gradient(var(--reception-accent) calc(var(--turn) * 360deg), #ffffff30 0);
+  mask: radial-gradient(circle, transparent 9px, #000 10px);
 }
 .tour-panel {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-  gap: 4px 32px;
-  margin-top: 10px;
-  padding-top: 6px;
-  border-top: 1px solid #e4dfd3;
+  --pad: 18px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  padding: var(--pad) var(--pad) 10px;
 }
-.tour-phase h3 {
-  margin: 8px 0 2px;
-  font: 600 14px/1.4 "Instrument Sans Variable", Arial, sans-serif;
+/* The title and Hide button stay put while the list scrolls. */
+.tour-panel header {
+  position: sticky;
+  top: calc(var(--pad) * -1);
+  z-index: 1;
+  margin: calc(var(--pad) * -1) calc(var(--pad) * -1) 0;
+  padding: var(--pad) var(--pad) 0;
+  background: var(--paper);
+}
+@media (min-width: 1100px) {
+  .tour:has(.tour-panel) {
+    top: 0;
+    right: 0;
+    bottom: 0;
+  }
+  .tour-panel {
+    --pad: 22px;
+    width: 340px;
+    height: 100%;
+    border-left: 1px solid var(--ink);
+  }
+  /* The page moves over so the sidebar sits beside it, not on top. */
+  body:has(.tour-panel) {
+    padding-right: 340px;
+  }
+}
+@media (max-width: 1099px) {
+  .tour:has(.tour-panel) {
+    left: 0;
+    right: 0;
+    bottom: 0;
+  }
+  .tour-panel {
+    width: 100%;
+    max-height: 55dvh;
+    border-top: 1px solid var(--ink);
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 -10px 30px #18120a30;
+  }
+  /* The sheet covers the bottom of the page, so the page can scroll past it. */
+  body:has(.tour-panel) {
+    padding-bottom: 56dvh;
+  }
+  /* While the pointer is up, the sheet steps aside so it doesn't cover the control. */
+  .tour[data-pointing] .tour-panel {
+    display: none;
+  }
+}
+.tour-panel header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+}
+.tour-panel h2 {
+  font: 550 24px/1.1 var(--serif);
+  letter-spacing: -0.03em;
+}
+.tour-panel header p {
+  margin-top: 4px;
   color: #5d574d;
+}
+.tour-panel progress {
+  appearance: none;
+  flex-basis: 100%;
+  width: 100%;
+  height: 4px;
+  margin: 12px 0 6px;
+  border: 0;
+  background: #e4dfd3;
+}
+.tour-panel progress::-webkit-progress-bar {
+  background: #e4dfd3;
+}
+.tour-panel progress::-webkit-progress-value {
+  background: var(--red);
+  transition: width 0.3s;
+}
+.tour-panel progress::-moz-progress-bar {
+  background: var(--red);
 }
 .tour-panel ol {
   list-style: none;
@@ -59,20 +158,26 @@
 .tour-panel li {
   display: grid;
   grid-template-columns: 26px 1fr auto;
-  align-items: center;
+  align-items: start;
   gap: 10px;
-  min-height: 44px;
+  padding: 10px 0;
   border-top: 1px solid #e4dfd3;
 }
 .tour-panel li:first-child {
   border-top: 0;
 }
 .tour-panel li strong {
-  font-weight: 550;
+  display: block;
+  font-weight: 600;
   line-height: 1.3;
 }
+.tour-panel li small {
+  display: block;
+  margin-top: 2px;
+  color: #5d574d;
+  line-height: 1.35;
+}
 .tour-panel li .link {
-  min-height: 44px;
   white-space: nowrap;
   font-size: 14px;
 }
@@ -100,28 +205,46 @@
   border-color: var(--red);
   color: var(--red);
 }
-/* When every step is done: remove the samples, then go live. */
-.tour-final {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-  gap: 12px 32px;
-  margin-top: 8px;
-  padding: 14px 16px;
+.tour-panel .tour-final {
+  grid-template-columns: 26px 1fr;
+}
+.tour-panel .tour-final > button {
+  grid-column: 2;
+  justify-self: start;
+}
+.tour-panel .tour-final .btn {
+  font-size: 15px;
+  min-height: 42px;
+  padding: 0.6em 1.1em;
+}
+.tour-final .tour-tick {
+  border-color: var(--reception-accent);
+  color: #9a7631;
+}
+.tour-final.ready {
   background: #f3ead6;
-  border-radius: 4px;
+  margin: 4px calc(var(--pad) * -1) 0;
+  padding: 12px var(--pad);
 }
-.tour-final > div {
-  display: grid;
-  gap: 4px;
-  justify-items: start;
+
+/* Welcome on first open */
+.tour-welcome {
+  width: min(460px, 94%);
+  padding: 30px;
+  border: 1px solid var(--ink);
 }
-.tour-final small {
-  color: #5d574d;
-  line-height: 1.4;
+.tour-welcome h2 {
+  font: 550 32px/1.05 var(--serif);
+  letter-spacing: -0.04em;
 }
-.tour-final .btn {
-  margin-top: 6px;
+.tour-welcome p {
+  margin: 12px 0 22px;
+  line-height: 1.5;
+}
+.tour-welcome p.tour-note {
+  margin-top: -10px;
+  font-size: 14px;
+  color: #5d574c;
 }
 .tour-actions {
   display: flex;
@@ -129,15 +252,8 @@
   align-items: center;
   gap: 18px;
 }
-@media (max-width: 800px) {
-  .tour {
-    margin-top: 12px;
-    padding: 10px 12px;
-  }
-  .tour-next {
-    order: 3;
-    flex-basis: 100%;
-  }
+.tour-welcome .btn {
+  font-size: 16px;
 }
 
 /* Pointer: dims the page except the outlined control, with a caption beside it. */
@@ -179,6 +295,7 @@
 .tour-caption small {
   color: var(--reception-accent);
   font-weight: 600;
+  letter-spacing: 0.02em;
 }
 .tour-caption strong {
   display: block;
@@ -204,6 +321,11 @@
   color: var(--reception-accent);
   text-align: left;
 }
+.tour-caption .btn {
+  font-size: 15px;
+  min-height: 40px;
+  padding: 0.5em 1.2em;
+}
 .tour-caption .link {
   color: var(--paper);
 }
@@ -218,9 +340,23 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tour,
   .tour-spotlight,
-  .tour-caption {
+  .tour-caption,
+  .tour-panel progress::-webkit-progress-value {
     transition: none;
     animation: none;
   }
+}
+
+.tour-phase h3 {
+  margin: 14px 0 2px;
+  font: 650 11px/1.4 "Instrument Sans Variable", Arial, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--red);
+}
+.tour-phase + ol {
+  margin-top: 8px;
+  border-top: 1px solid #e4dfd3;
 }

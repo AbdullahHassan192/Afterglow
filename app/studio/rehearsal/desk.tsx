@@ -11,6 +11,7 @@ import { goLiveLabel, useStudioView } from "../studio-chrome";
 import { useRehearsalSource } from "../studio-data";
 import { samplesVisible } from "../../guest/shared";
 import { db } from "../supabase";
+import { couple } from "../wedding";
 import { Tour } from "../tour/tour";
 
 // A rehearsal started without an account, opened in the browser that started it.
@@ -102,32 +103,24 @@ export default function RehearsalDesk() {
 
   const goLive = () => (host ? void claim() : upgrade.current?.showModal());
   return (
-    <Studio
-      source={{ ...source, data }}
-      view={view}
-      go={open}
-      expiresAt={link.expiresAt}
-      goLive={goLive}
-      busy={busy}
-      guide={
-        <Tour
-          weddingId={data.wedding.id}
-          roomId={data.room!.id}
-          wedding={data.wedding}
-          questions={data.room?.questions ?? []}
-          stories={data.inbox?.stories ?? []}
-          show={open}
-          goLive={goLive}
-          goLiveLabel={busy ? "Opening checkout…" : goLiveLabel}
-          samples={{ on: !!data.room && samplesVisible(data.room, data.wedding.wedding_date), set: source.actions.samples }}
-        />
-      }
-    >
+    <Studio source={{ ...source, data }} view={view} go={open} expiresAt={link.expiresAt} goLive={goLive} busy={busy}>
       {notice && !upgrade.current?.open && (
         <p className="notice" role="alert">
           {notice}
         </p>
       )}
+      <Tour
+        weddingId={data.wedding.id}
+        roomId={data.room!.id}
+        names={couple(data.wedding)}
+        wedding={data.wedding}
+        questions={data.room?.questions ?? []}
+        stories={data.inbox?.stories ?? []}
+        show={open}
+        goLive={goLive}
+        goLiveLabel={busy ? "Opening checkout…" : goLiveLabel}
+        samples={{ on: !!data.room && samplesVisible(data.room, data.wedding.wedding_date), set: source.actions.samples }}
+      />
       <dialog ref={upgrade} className="auth-dialog" aria-labelledby="sign-title">
         <button className="close" aria-label="Close" onClick={() => upgrade.current?.close()}>
           ×

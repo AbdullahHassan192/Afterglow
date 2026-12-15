@@ -92,12 +92,13 @@ test("the tour follows one photo from the couple's phone into the newspaper", as
   // The rehearsal opens on the table card and its QR code, not on a form.
   await expect(page).not.toHaveURL(/#details$/);
   await expect(page.getByRole("button", { name: "Customize card" })).toBeVisible();
-  // No welcome dialog: the checklist sits under the tabs, and Show me opens a step's pointer.
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const welcome = page.getByRole("dialog", { name: "This is Emma & James’s rehearsal" });
+  await expect(welcome).toBeVisible();
+  await welcome.getByRole("button", { name: "Start tour" }).click();
+
   const checklist = page.getByRole("complementary", { name: "Rehearsal checklist" });
   await expect(checklist.getByText("0 of 5 done")).toBeVisible();
   await expect(checklist.getByRole("region", { name: "Make it yours (optional)" })).toBeVisible();
-  await checklist.getByRole("button", { name: "Show me: Pick a table card design" }).click();
   const pointer = page.getByRole("dialog", { name: "Pick a table card design" });
   await expect(pointer).toBeVisible();
   await expect(pointer.getByText("Step 1 of 5")).toBeVisible();
@@ -184,43 +185,40 @@ test("the tour follows one photo from the couple's phone into the newspaper", as
   const sheets = await editor.locator(".print-run .sheet-holder").count();
   expect(pages).toBe(sheets);
 
-  // Hiding the steps folds the checklist to one line, and progress survives a reload.
-  await checklist.getByRole("button", { name: "Hide steps" }).click();
-  await expect(checklist.getByText("5 of 5 done")).toBeVisible();
-  await expect(checklist.getByRole("button", { name: "Show all steps" })).toBeVisible();
+  // Collapsing keeps a pill, and progress survives a reload without the welcome again.
+  await checklist.getByRole("button", { name: "Hide" }).click();
+  await expect(checklist.getByRole("button", { name: /5 of 5/ })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("complementary", { name: "Rehearsal checklist" }).getByText("5 of 5 done")).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Rehearsal checklist" }).getByRole("button", { name: /5 of 5/ })).toBeVisible();
   await expect(page.getByRole("region", { name: "Newspaper editor" })).toBeVisible();
+  await expect(welcome).toBeHidden();
 });
 
 test("on a phone, the send-a-photo step points to the guest page instead of the QR code", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openRehearsal(page);
-  // On a phone the checklist starts folded to one line, with the next step beside it.
-  await page.getByRole("button", { name: "Show me: Pick a table card design" }).click();
+  await page.getByRole("button", { name: "Start tour" }).click();
   await page.getByRole("dialog", { name: "Pick a table card design" }).getByRole("button", { name: "Next" }).click();
   const guest = page.getByRole("dialog", { name: "Be your own first guest" });
   await expect(guest).toContainText("Open the guest page");
   await expect(guest).not.toContainText("Scan");
 });
 
-test("the folded checklist offers the next step and never covers the studio", async ({ page }) => {
+test("I'll explore skips the tour and folds the checklist into the pill", async ({ page }) => {
   await openRehearsal(page);
-  const checklist = page.getByRole("complementary", { name: "Rehearsal checklist" });
-  await checklist.getByRole("button", { name: "Hide steps" }).click();
+  await page.getByRole("button", { name: "I’ll explore" }).click();
   await expect(page.locator(".tour-caption")).toHaveCount(0);
+  const checklist = page.getByRole("complementary", { name: "Rehearsal checklist" });
   await expect(checklist.locator(".tour-panel")).toHaveCount(0);
+  await checklist.getByRole("button", { name: /0 of 5/ }).click();
   await expect(checklist.getByText("0 of 5 done")).toBeVisible();
-  // It sits in the page under the tabs, not over it.
-  await expect(checklist).toHaveCSS("position", "static");
-  await checklist.getByRole("button", { name: "Show me: Pick a table card design" }).click();
-  await expect(page.getByRole("dialog", { name: "Pick a table card design" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: /Go live: \$39/ }).first()).toBeVisible();
 });
 
 test("the studio is one row of views, and old links still open the right place", async ({ page }) => {
   await openRehearsal(page, "#inbox");
+  await page.getByRole("button", { name: "I’ll explore" }).click();
   const nav = page.getByRole("navigation", { name: "Studio" });
   await expect(nav.getByRole("button", { name: "Reception" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "Review photos & notes" })).toBeVisible();
@@ -248,6 +246,7 @@ test("the studio is one row of views, and old links still open the right place",
 
 test("the table card view shows the card itself, and confirmations use the app's own dialog", async ({ page }) => {
   await openRehearsal(page, "#card");
+  await page.getByRole("button", { name: "I’ll explore" }).click();
   const stage = page.locator(".card-stage");
   await expect(stage.getByAltText("Guest QR code")).toBeVisible();
   await expect(stage).toContainText("The Emma & James Times");
@@ -272,6 +271,7 @@ test("the table card view shows the card itself, and confirmations use the app's
 
 test("Go live on the pricing page continues from this browser's rehearsal", async ({ page }) => {
   await openRehearsal(page);
+  await page.getByRole("button", { name: "I’ll explore" }).click();
   await page.goto("/pricing");
   const goLive = page.getByRole("main").getByRole("link", { name: "Go live: $39" });
   await expect(goLive).toHaveAttribute("href", "/studio/rehearsal?go-live");

@@ -36,6 +36,7 @@ const calm = () => typeof window !== "undefined" && matchMedia("(prefers-reduced
 export function Tour({
   weddingId,
   roomId,
+  names,
   wedding,
   questions,
   stories,
@@ -46,27 +47,39 @@ export function Tour({
 }: Omit<TourState, "signals" | "baselineQuestions"> & {
   weddingId: string;
   roomId: string;
+  names: string;
   show: (section: TourSection) => void;
   goLive: () => void;
   goLiveLabel: string;
-  // A rehearsal opens with sample content. The checklist offers to remove it once the steps are done.
+  // The tour fills the rehearsal with sample content. Exploring alone starts empty.
   samples: { on: boolean; set: (show: boolean) => Promise<void> };
 }) {
   const [sampleError, setSampleError] = useState("");
-  const { on: samplesOn, set: setSamples } = samples;
-  const showSamples = useCallback(
-    (show: boolean) => {
-      if (samplesOn === show) return;
-      setSampleError("");
-      setSamples(show).catch(() => setSampleError("Couldn't change the sample content. Use the Sample content switch next to Go live."));
-    },
-    [samplesOn, setSamples],
-  );
+  const showSamples = (show: boolean) => {
+    if (samples.on === show) return;
+    setSampleError("");
+    samples.set(show).catch(() => setSampleError("Couldn't change the sample content. Use the Sample content switch next to Go live."));
+  };
   const [progress, setProgress] = useState<Progress>();
   // The step the tour is guiding, and whether its pointer is on screen. Clicking the outlined
   // control hides the pointer but keeps following the step, so it can move on when it's done.
   const [focus, setFocus] = useState<StepId | null>(null);
   const [pointing, setPointing] = useState(false);
+  const welcome = useRef<HTMLDialogElement>(null);
+  // On a phone the pill floats over the page. It slides away while the page scrolls down,
+  // so it doesn't sit on top of what's being read, and comes back on the way up.
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    let last = scrollY;
+    const scrolled = () => {
+      const now = scrollY;
+      if (Math.abs(now - last) < 8) return;
+      setTucked(narrow() && now > last && now > 80);
+      last = now;
+    };
+    addEventListener("scroll", scrolled, { passive: true });
+    return () => removeEventListener("scroll", scrolled);
+  }, []);
   const analytics = useMemo<AnalyticsContext>(
     () => ({
       mode: "rehearsal",
@@ -92,10 +105,6 @@ export function Tour({
 
   // Load saved progress. The first time, remember the sample game so only the couple's own question counts.
   const first = useRef({ questions });
-  const fillSamples = useRef(showSamples);
-  useEffect(() => {
-    fillSamples.current = showSamples;
-  }, [showSamples]);
   useEffect(() => {
     let active = true;
     void (async () => {
@@ -107,22 +116,17 @@ export function Tour({
       const loaded: Progress = saved ?? {
         signals: [],
         baselineQuestions: questionSignature(first.current.questions),
-        welcomed: true,
+        welcomed: false,
         collapsed: narrow(),
         reported: [],
       };
       if (card && !loaded.signals.includes("card-saved")) loaded.signals = [...loaded.signals, "card-saved"];
-      // On a return visit the checklist starts folded to one line, so the studio has the room.
+      // On a return visit the checklist starts as the small pill, so the studio has the room.
       const seen = "afterglow:tour-seen:" + weddingId;
       if (saved?.welcomed && !sessionStorage.getItem(seen)) loaded.collapsed = true;
       sessionStorage.setItem(seen, "1");
       setProgress(loaded);
-      // The first time the rehearsal opens, fill it with sample photos, notes and votes so the studio
-      // shows what a real night looks like. The Sample content switch next to Go live turns them off.
-      if (!saved) {
-        void set(progressKey(weddingId), loaded).catch(() => {});
-        fillSamples.current(true);
-      }
+      if (!saved) void set(progressKey(weddingId), loaded).catch(() => {});
     })();
     return () => {
       active = false;
@@ -178,69 +182,105 @@ export function Tour({
   useEffect(() => {
     if (!focus || !done.has(focus)) return;
     const next = nextStep(done, focus)?.id ?? null;
-    // Check once this update's effects have run, so a dialog opening in the same update counts (the
-    // checklist renders above the views, so its effects run before theirs). One dialog can close as
-    // the next opens (the review moves on to the next photo), so after a dialog, wait for two clear checks.
-    let waited = false;
-    let clear = 0;
-    const check = () => {
-      if (document.querySelector("dialog[open]")) {
-        waited = true;
-        clear = 0;
-        setPointing(false);
-        return;
-      }
-      if (waited && ++clear < 2) return;
-      clearTimeout(first);
-      clearInterval(timer);
-      point(next);
-    };
-    const first = setTimeout(check, 0);
-    const timer = setInterval(check, 300);
-    return () => {
-      clearTimeout(first);
-      clearInterval(timer);
-    };
+    const move = () => !document.querySelector("dialog[open]:not(.tour-welcome)") && (point(next), true);
+    if (move()) return;
+    setPointing(false);
+    const timer = setInterval(() => move() && clearInterval(timer), 400);
+    return () => clearInterval(timer);
   }, [done, focus, point]);
+
+  useEffect(() => {
+    if (progress && !progress.welcomed && !welcome.current?.open) welcome.current?.showModal();
+  }, [progress]);
 
   if (!progress) return null;
   const count = coreSteps.filter((step) => done.has(step.id)).length;
   const total = coreSteps.length;
   const finished = count === total;
-  const upcoming = nextStep(done);
-  const open = !progress.collapsed;
 
-  function skip(step: StepId) {
+  function skip(step: StepId | "intro") {
     track("onboarding_skipped", { ...analytics, step });
-    point(null);
+    // Exploring on their own, the checklist folds down to the pill so the studio has the room.
+    if (step === "intro") {
+      save((current) => ({ ...current, welcomed: true, collapsed: true }));
+      showSamples(false);
+    }
+    else point(null);
   }
 
   return (
     <>
-      <aside className="tour" aria-label="Rehearsal checklist" data-open={open || undefined}>
-        <header className="tour-head">
-          <Ring count={count} />
-          <div className="tour-head-text">
-            <h2>Try it with your phone</h2>
-            <p>
-              {count} of {total} done
-            </p>
-          </div>
-          {!open && upcoming && (
-            <button className="btn secondary tour-next" aria-label={"Show me: " + upcoming.title} onClick={() => point(upcoming.id)}>
-              Next: {upcoming.title}
-            </button>
-          )}
+      <dialog
+        ref={welcome}
+        className="tour-welcome"
+        aria-labelledby="tour-welcome-title"
+        onCancel={() => skip("intro")}
+      >
+        <h2 id="tour-welcome-title">This is {names}&rsquo;s rehearsal</h2>
+        <p>
+          The tour adds sample photos, notes and votes so you can see how a real night looks. Then you follow one photo
+          of your own: pick a card, send a photo from your phone, approve it, watch it on the projector and find it in
+          your newspaper. At the end we&rsquo;ll show you how to remove the samples.
+        </p>
+        <p className="tour-note">Exploring on your own starts with an empty rehearsal. You can add sample content any time with the switch next to Go live.</p>
+        <div className="tour-actions">
+          <button
+            className="btn"
+            onClick={() => {
+              welcome.current?.close();
+              showSamples(true);
+              save((current) => ({ ...current, welcomed: true, collapsed: false }));
+              point(nextStep(done)?.id ?? null);
+            }}
+          >
+            Start tour
+          </button>
           <button
             className="link"
-            aria-expanded={open}
-            onClick={() => save((current) => ({ ...current, collapsed: open }))}
+            onClick={() => {
+              welcome.current?.close();
+              skip("intro");
+            }}
           >
-            {open ? "Hide steps" : "Show all steps"}
+            I&rsquo;ll explore
           </button>
-        </header>
-        {open && (
+        </div>
+      </dialog>
+
+      <aside
+        className="tour"
+        aria-label="Rehearsal checklist"
+        data-pointing={pointing || undefined}
+        data-tucked={(tucked && progress.collapsed) || undefined}
+      >
+        {progress.collapsed ? (
+          <button
+            className="tour-pill"
+            aria-expanded="false"
+            onClick={() => save((current) => ({ ...current, collapsed: false }))}
+          >
+            <Ring count={count} />
+            {count} of {total}
+            <span className="sr-only"> steps done. Open the checklist</span>
+          </button>
+        ) : (
           <div className="tour-panel">
+            <header>
+              <div>
+                <h2>Try it with your phone</h2>
+                <p>
+                  {count} of {total} done
+                </p>
+              </div>
+              <button
+                className="link"
+                aria-expanded="true"
+                onClick={() => save((current) => ({ ...current, collapsed: true }))}
+              >
+                Hide
+              </button>
+              <progress max={total} value={count} aria-hidden="true" />
+            </header>
             {(
               [
                 ["Try it", coreSteps],
@@ -257,10 +297,13 @@ export function Tour({
                         <span className="tour-tick" aria-hidden="true">
                           {ticked ? "✓" : step.optional ? "+" : i + 1}
                         </span>
-                        <strong>
-                          {step.title}
-                          {ticked && <span className="sr-only"> (done)</span>}
-                        </strong>
+                        <div>
+                          <strong>
+                            {step.title}
+                            {ticked && <span className="sr-only"> (done)</span>}
+                          </strong>
+                          {!ticked && <small>{step.body}</small>}
+                        </div>
                         {!ticked && (
                           <button className="link" aria-label={"Show me: " + step.title} onClick={() => point(step.id)}>
                             Show me
@@ -272,30 +315,44 @@ export function Tour({
                 </ol>
               </section>
             ))}
-            {finished && (
-              <div className="tour-final">
-                {samples.on && (
+            <ol>
+              {finished && samples.on && (
+                <li className="tour-final ready">
+                  <span className="tour-tick" aria-hidden="true">
+                    ✕
+                  </span>
                   <div>
                     <strong>Remove the sample content</strong>
                     <small>
-                      Photos, notes and votes marked Sample are examples. The Sample content switch next to Go live
-                      brings them back.
+                      Photos, notes and votes marked Sample are examples. Remove them to see only what your guests send.
+                      The Sample content switch next to Go live brings them back.
                     </small>
                     {sampleError && <small role="alert">{sampleError}</small>}
-                    <button className="btn secondary" onClick={() => showSamples(false)}>
-                      Remove samples
-                    </button>
                   </div>
-                )}
+                  <button className="btn secondary small" onClick={() => showSamples(false)}>
+                    Remove samples
+                  </button>
+                </li>
+              )}
+              <li className={"tour-final" + (finished ? " ready" : "")}>
+                <span className="tour-tick" aria-hidden="true">
+                  ★
+                </span>
                 <div>
                   <strong>Ready for the real thing?</strong>
-                  <small>Keep your settings and open your wedding to every guest.</small>
+                  <small>
+                    {finished
+                      ? "Keep your settings and open your wedding to every guest."
+                      : "When you're ready, Go live at the top of the studio keeps your settings."}
+                  </small>
+                </div>
+                {finished && (
                   <button className="btn" onClick={goLive}>
                     {goLiveLabel}
                   </button>
-                </div>
-              </div>
-            )}
+                )}
+              </li>
+            </ol>
           </div>
         )}
       </aside>
@@ -409,7 +466,10 @@ function Pointer({
   let style: CSSProperties;
   if (box) {
     // Beside the control when there's room, so the caption doesn't cover the fields under it.
-    const right = innerWidth;
+    // The checklist sidebar takes the right edge of wide screens.
+    // Only the sidebar (full height, from the top) takes the right edge. The phone's bottom sheet doesn't.
+    const panel = document.querySelector(".tour-panel")?.getBoundingClientRect();
+    const right = panel && panel.width && panel.top <= 1 ? panel.left : innerWidth;
     const beside = box.left + box.width + pad + gap;
     const before = box.left - pad - gap - size.width;
     const edge = Math.min(right, innerWidth);

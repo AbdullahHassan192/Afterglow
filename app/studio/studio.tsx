@@ -36,7 +36,6 @@ export function Studio({
   linkTools,
   noRoom,
   erase,
-  guide,
   children,
 }: {
   source: StudioSource & { data: StudioData };
@@ -51,8 +50,6 @@ export function Studio({
   noRoom?: ReactNode;
   // Signed-in weddings can delete a guest's photo or note for good.
   erase?: (id: string) => Promise<void>;
-  // The rehearsal's checklist, shown under the tabs.
-  guide?: ReactNode;
   children?: ReactNode;
 }) {
   const { data, actions, error, refresh, editorToken } = source;
@@ -173,7 +170,6 @@ export function Studio({
         }
       />
       <StudioNav view={view} go={go} />
-      {guide}
       <section className="reception" aria-label="Wedding studio">
         {error && (
           <p role="alert">

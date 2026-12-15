@@ -121,9 +121,7 @@ export const steps: TourStep[] = [
     title: "Watch it on the projector",
     body: "Open the projector, then try another layout.",
     section: "projector",
-    // The Open projector button, not the whole view, so the caption sits under it instead of over it.
-    target: "projector-open",
-    placement: "stack",
+    target: "projector",
     caption: "Open projector opens a new tab with your photo in it. Then pick another layout and watch the preview change.",
     tip: { text: "Between photos, the projector can run your game.", step: "game" },
     done: (state) => has(state, "screen-opened") && has(state, "layout-changed"),
