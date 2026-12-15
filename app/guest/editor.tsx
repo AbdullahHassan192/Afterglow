@@ -93,16 +93,18 @@ export default function GuestEditor({
   }[language];
   const [suggested,setSuggested]=useState("");
   const [writing,setWriting]=useState(false);
+  // Writes a short caption from the guest's headline. The photo never leaves the phone for this.
   async function suggest(){
-    const caption=draft?.caption.trim();
-    if(!caption||caption.length<8)return;
+    const title=draft?.headline.trim();
+    if(!title||title.length<8)return;
     setWriting(true);
     setSuggested("");
     try {
-      const result=await fetch("/api/headline",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token,caption})});
+      const result=await fetch("/api/headline",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token,headline:title,kind:"caption"})});
       const data=await result.json();
-      setSuggested(data.headline||caption.replace(/[.!?]\s*$/,"").split(/(?<=[.!?])\s+/u)[0].split(/\s+/u).slice(0,10).join(" ").slice(0,72));
-    }catch{setSuggested(caption.slice(0,72));}
+      setSuggested(data.caption||"");
+      if(!data.caption)setError("Couldn’t suggest a caption right now. Write your own, or send it without one.");
+    }catch{setError("Couldn’t suggest a caption right now. Write your own, or send it without one.");}
     finally{setWriting(false);}
   }
   const headline = draftTitle(draft);
@@ -509,36 +511,36 @@ export default function GuestEditor({
               {picker(labels.changePhoto, "link guest-change-photo")}
               <fieldset disabled={locked} className="guest-fields">
                 <label>
-                  {labels.caption} <small>({labels.optional})</small>
-                  <textarea
-                    rows={2}
-                    maxLength={storyTextLimits.caption}
-                    placeholder={labels.captionHint}
-                    value={draft.caption}
-                    onChange={(e) => change({ caption: e.target.value })}
+                  {labels.headline} <small>({labels.optional})</small>
+                  <input
+                    value={draft.headline}
+                    maxLength={storyTextLimits.headline}
+                    placeholder={defaultHeadline}
+                    onChange={(e) => change({ headline: e.target.value })}
                   />
                 </label>
-                {(!!draft.caption.trim() || !!draft.headline) && (
-                  <div className="guest-headline">
-                    <label>
-                      {labels.headline} <small>({labels.optional})</small>
-                      <input
-                        value={draft.headline}
-                        maxLength={storyTextLimits.headline}
-                        placeholder={headline}
-                        onChange={(e) => change({ headline: e.target.value })}
-                      />
-                    </label>
+                <div className="guest-headline">
+                  <label>
+                    {labels.caption} <small>({labels.optional})</small>
+                    <textarea
+                      rows={2}
+                      maxLength={storyTextLimits.caption}
+                      placeholder={labels.captionHint}
+                      value={draft.caption}
+                      onChange={(e) => change({ caption: e.target.value })}
+                    />
+                  </label>
+                  {draft.headline.trim().length >= 8 && !draft.caption.trim() && (
                     <div className="headline-suggestion">
-                      <button type="button" className="link" disabled={writing || draft.caption.trim().length < 8} onClick={suggest}>
-                        {writing ? "Writing…" : "Suggest a headline"}
+                      <button type="button" className="link" disabled={writing} onClick={suggest}>
+                        {writing ? "Writing…" : "Suggest a caption from my headline"}
                       </button>
-                      {suggested && <button type="button" className="link" onClick={() => { change({ headline: suggested }); setSuggested(""); }}>
+                      {suggested && <button type="button" className="link" onClick={() => { change({ caption: suggested }); setSuggested(""); }}>
                         Use “{suggested}”
                       </button>}
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
                 <label>
                   {labels.yourName} <small>({labels.optional})</small>
                   <input maxLength={storyTextLimits.byline} value={draft.byline} autoComplete="name"
@@ -547,7 +549,6 @@ export default function GuestEditor({
               </fieldset>
               {(!closed || draft.uncertain) && (
                 <div className="guest-send">
-                  {draft.uncertain&&<p className="guest-status">Retry to confirm delivery. This will send only one copy.</p>}
                   <button className="btn" disabled={!preview || !!busy} onClick={() => {
                     if (!draft.uncertain) {
                       track("guest_writing_completed", { ...eventContext, has_byline: !!draft.byline.trim(), headline_source: draft.headline.trim() || draft.caption.trim() ? "edited" : "default" }, { once: attempt ?? "writing" });

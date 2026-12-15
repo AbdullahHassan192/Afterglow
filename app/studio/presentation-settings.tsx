@@ -69,8 +69,15 @@ export function GuestSettings({
   return (
     <section className="reception-grid advanced-guest">
       <form className="settings presentation-form" onSubmit={submit} data-tour="welcome">
-        <h2>Guest page</h2>
-        <p>Choose what guests see when they scan your QR code.</p>
+        <div className="guest-settings-head">
+          <div>
+            <h2>Guest page</h2>
+            <p>Choose what guests see when they scan your QR code.</p>
+          </div>
+          <a className="btn secondary" href={guestUrl} target="_blank" rel="noreferrer">
+            Open guest page
+          </a>
+        </div>
         {welcome && (
           <label>
             Guest welcome
@@ -168,9 +175,6 @@ export function GuestSettings({
           </div>
         </div>
         </div>
-        <a className="link" href={guestUrl} target="_blank" rel="noreferrer">
-          Open the real guest page
-        </a>
       </aside>
     </section>
   );

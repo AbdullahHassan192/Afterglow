@@ -1010,3 +1010,15 @@
   color: #8d877c;
   font-size: 13px;
 }
+
+/* Guest page: the heading with a way to open the real page beside it. */
+.guest-settings-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.guest-settings-head p {
+  margin-top: 6px;
+}

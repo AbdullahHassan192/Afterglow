@@ -39,6 +39,29 @@ export function PhotoJourney() {
     return () => observer.disconnect();
   }, []);
 
+  // How far through the story the visitor has scrolled, from 0 to 1. The step bars fill with it and the
+  // scene drifts a little, so scrolling always visibly does something, even between steps.
+  useEffect(() => {
+    const el = story.current;
+    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const travel = Math.max(1, el.offsetHeight - window.innerHeight);
+      const progress = Math.min(1, Math.max(0, -el.getBoundingClientRect().top / travel));
+      el.style.setProperty("--journey-progress", progress.toFixed(4));
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, []);
+
   // Scroll to the middle of a step's hold, where both the scroll-driven animation and the observer show it.
   function goTo(i: number) {
     const el = story.current;
@@ -71,15 +94,14 @@ export function PhotoJourney() {
           </ol>
           <div className="journey-stage" aria-hidden="true">
             <div className="journey-track" data-step={mode ? step : undefined}>
-              <PhoneScene />
-              <QueueScene />
-              <ProjectorScene />
-              <PaperScene />
+              {[PhoneScene, QueueScene, ProjectorScene, PaperScene].map((Scene, i) => (
+                <div key={i} className="scene-slot" style={{ "--i": i } as React.CSSProperties}><Scene /></div>
+              ))}
             </div>
           </div>
           <ol className="journey-progress" aria-label="Steps">
             {steps.map((s, i) => (
-              <li key={s.label} data-active={mode && step === i ? "" : undefined}>
+              <li key={s.label} data-active={mode && step === i ? "" : undefined} style={{ "--i": i } as React.CSSProperties}>
                 <button type="button" onClick={() => goTo(i)} aria-current={mode && step === i ? "step" : undefined}>
                   {s.label}
                 </button>
