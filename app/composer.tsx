@@ -592,7 +592,41 @@ export function Composer({ entries, pub, addition, cover, votes, partners, layou
           ))}
           <button onClick={() => newPage()}>+ Page</button>
         </div>
-        <h3 className="page-tools-title">{cover && n === 0 ? "Cover" : "Page " + (n + 1)}</h3>
+        <details className="fine-type design-panel">
+          <summary>
+            Design <small>{issue.format}</small>
+          </summary>
+          <div className="design-fields">
+            <p className="from-details">
+              {[pub.title, pub.date].filter(Boolean).join(", ")}. The name and date come from Details.{" "}
+              {editDetails && (
+                <button type="button" className="link" onClick={editDetails}>
+                  Edit details
+                </button>
+              )}
+            </p>
+            <div className="tool-line">
+              <label>
+                Design
+                <Select value={issue.format} onChange={(e) => change({ format: e.target.value })}>
+                  {formats.map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+                </Select>
+              </label>
+              <label>
+                Title lettering
+                <Select value={issue.type} onChange={(e) => change({ type: e.target.value })}>
+                  {["Design default", "Blackletter", "Serif", "Sans serif"].map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+                </Select>
+              </label>
+            </div>
+            <ColorField label="Ink" value={issue.accent} onChange={(accent) => change({ accent })} />
+            <Toggle checked={issue.mono} onChange={(mono) => change({ mono })} label="Black and white photos" />
+          </div>
+        </details>
         {lockedCover ? (
           <p className="cover-lock">
             This is the cover you made for your wedding. Choose an inside page to arrange photos and notes.
@@ -859,88 +893,51 @@ export function Composer({ entries, pub, addition, cover, votes, partners, layou
             )}
           </>
         )}
-        <section className="paper-wide" aria-labelledby="paper-wide-title">
-          <h3 id="paper-wide-title">Whole newspaper</h3>
-          <details className="fine-type design-panel">
-            <summary>
-              Design <small>{issue.format}</small>
-            </summary>
-            <div className="design-fields">
-              <p className="from-details">
-                {[pub.title, pub.date].filter(Boolean).join(", ")}. The name and date come from Details.{" "}
-                {editDetails && (
-                  <button type="button" className="link" onClick={editDetails}>
-                    Edit details
-                  </button>
-                )}
-              </p>
-              <div className="tool-line">
-                <label>
-                  Design
-                  <Select value={issue.format} onChange={(e) => change({ format: e.target.value })}>
-                    {formats.map((x) => (
-                      <option key={x}>{x}</option>
-                    ))}
-                  </Select>
-                </label>
-                <label>
-                  Title lettering
-                  <Select value={issue.type} onChange={(e) => change({ type: e.target.value })}>
-                    {["Design default", "Blackletter", "Serif", "Sans serif"].map((x) => (
-                      <option key={x}>{x}</option>
-                    ))}
-                  </Select>
-                </label>
-              </div>
-              <ColorField label="Ink" value={issue.accent} onChange={(accent) => change({ accent })} />
-              <Toggle checked={issue.mono} onChange={(mono) => change({ mono })} label="Black and white photos" />
-            </div>
-          </details>
-          {lead && (
-            <label className="lead-photo">
-              Lead photo
-              <Select value={lead.current ?? ""} onChange={(e) => lead.choose(e.target.value || null)}>
-                <option value="">The newest photo</option>
-                {lead.photos.map((photo) => (
-                  <option key={photo.id} value={photo.id}>
-                    {photo.headline}
-                  </option>
-                ))}
-              </Select>
-              <small>Comes first in the online newspaper and starts the projector slideshow.</small>
-            </label>
-          )}
-          <div className="auto-layout">
-            <div className="actions">
-              <button
-                className="btn secondary small"
-                onClick={async () => {
-                  if (
-                    !(await confirmAction({
-                      title: "Lay out every page again?",
-                      message: "Your pages are rebuilt from the approved photos and notes. Your page edits will be lost.",
-                      confirm: "Re-arrange pages",
-                    }))
-                  )
-                    return;
-                  edited.current = true;
-                  update(initial(entries, pub, !!cover));
-                  visit(0);
-                  say("Pages re-arranged.");
-                }}
-              >
-                Re-arrange automatically
-              </button>
-              {pub.room && (
-                <button className="btn secondary small" disabled={working} onClick={draft}>
-                  Draft new pages with AI
-                </button>
-              )}
-            </div>
+        {lead && (
+          <label className="lead-photo">
+            Lead photo
+            <Select value={lead.current ?? ""} onChange={(e) => lead.choose(e.target.value || null)}>
+              <option value="">The newest photo</option>
+              {lead.photos.map((photo) => (
+                <option key={photo.id} value={photo.id}>
+                  {photo.headline}
+                </option>
+              ))}
+            </Select>
+            <small>Comes first in the online newspaper and starts the projector slideshow.</small>
+          </label>
+        )}
+        <section className="auto-layout">
+          <h3>Let us lay it out</h3>
+          <div className="actions">
+            <button
+              className="btn secondary small"
+              onClick={async () => {
+                if (
+                  !(await confirmAction({
+                    title: "Lay out every page again?",
+                    message: "Your pages are rebuilt from the approved photos and notes. Your page edits will be lost.",
+                    confirm: "Re-arrange pages",
+                  }))
+                )
+                  return;
+                edited.current = true;
+                update(initial(entries, pub, !!cover));
+                visit(0);
+                say("Pages re-arranged.");
+              }}
+            >
+              Re-arrange automatically
+            </button>
             {pub.room && (
-              <p>AI drafts stories from up to 24 approved captions. Only the text goes to the AI provider. Photos stay private.</p>
+              <button className="btn secondary small" disabled={working} onClick={draft}>
+                Draft new pages with AI
+              </button>
             )}
           </div>
+          {pub.room && (
+            <p>AI drafts stories from up to 24 approved captions. Only the text goes to the AI provider. Photos stay private.</p>
+          )}
         </section>
       </div>
       <div className="desk-preview">

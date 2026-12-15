@@ -31,7 +31,7 @@
 
 .compose {
   display: grid;
-  grid-template-columns: minmax(340px, 34%) minmax(0, 1fr);
+  grid-template-columns: minmax(355px, 38%) minmax(0, 1fr);
   align-items: start;
   background: #e8e5dc;
   min-height: calc(94dvh - 145px);
@@ -593,17 +593,3 @@
 .sheet:has(.note-flow) .press-results ol{flex:0 1 auto}
 .cover-lock{padding:4px 0;color:#5a5147}
 
-/* The editor's tools: this page first, then settings for the whole newspaper in their own group. */
-.press-tools .page-tools-title {
-  margin-top: 4px;
-}
-.paper-wide {
-  display: grid;
-  gap: 14px;
-  margin-top: 10px;
-  padding-top: 18px;
-  border-top: 3px double #1e1c1855;
-}
-.paper-wide > h3 {
-  margin: 0;
-}
