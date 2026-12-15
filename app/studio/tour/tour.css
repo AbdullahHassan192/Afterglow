@@ -299,3 +299,15 @@ body:has(.tour) {
     animation: none;
   }
 }
+
+.tour-phase h3 {
+  margin: 14px 0 2px;
+  font: 650 11px/1.4 "Instrument Sans Variable", Arial, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--red);
+}
+.tour-phase + ol {
+  margin-top: 8px;
+  border-top: 1px solid #e4dfd3;
+}

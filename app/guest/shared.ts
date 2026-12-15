@@ -146,4 +146,6 @@ export type GuestPage = {
   sample: SampleName | null;
   readerToken: string;
   analytics?: { room_id: string; wedding_id?: string };
+  // Photos already in the online newspaper: how many, and a few of the latest to show guests.
+  shared?: { count: number; photos: { id: string; photo: string }[] };
 };

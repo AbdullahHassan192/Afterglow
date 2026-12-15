@@ -13,8 +13,28 @@ const pages = [
 type SitePath = Exclude<(typeof pages)[number]["href"], "/#how"> | "/privacy" | "/help";
 export type SiteAction = "try_demo" | "sign_in" | "price" | "examples";
 
-export function SiteHeader({ active, onAction }: { active?: SitePath; onAction?: (action: SiteAction) => void }) {
+export function SiteHeader({
+  active,
+  onAction,
+  variant = "site",
+}: {
+  active?: SitePath;
+  onAction?: (action: SiteAction) => void;
+  // Inside a wedding's studio the marketing links and "Try the demo" step aside.
+  // "demo" is the page that starts the demo, so its own button isn't repeated.
+  variant?: "site" | "studio" | "demo";
+}) {
   const tracked = (action: SiteAction) => (onAction ? () => onAction(action) : undefined);
+  if (variant === "studio")
+    return (
+      <header className="site-header studio-bar">
+        <Brand />
+        <div className="site-account">
+          <Link href="/studio" onClick={tracked("sign_in")}>My weddings</Link>
+          <Link href="/help" target="_blank">Help</Link>
+        </div>
+      </header>
+    );
   return (
     <header className="site-header">
       <Brand />
@@ -28,7 +48,7 @@ export function SiteHeader({ active, onAction }: { active?: SitePath; onAction?:
       </nav>
       <div className="site-account">
         <Link href="/studio" onClick={tracked("sign_in")}>My weddings</Link>
-        <Link className="btn" href={demoHref} onClick={tracked("try_demo")}>Try the demo</Link>
+        {variant === "site" && <Link className="btn" href={demoHref} onClick={tracked("try_demo")}>Try the demo</Link>}
       </div>
     </header>
   );

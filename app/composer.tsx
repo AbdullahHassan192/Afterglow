@@ -51,13 +51,13 @@ function initial(entries: Entry[], pub: Publication, cover = false) {
   for (let i = 0; i < photos.length; i += 3)
     pages.push({
       layout: layouts[0],
-      section: i || cover ? "Inside the wedding" : "Wedding edition",
+      section: i || cover ? "Inside the wedding" : "Wedding day",
       items: photos.slice(i, i + 3).map(item),
     });
   for (let i = 0; i < notes.length; i += 6)
     pages.push({ layout: layouts[1], section: messagesSection, items: notes.slice(i, i + 6).map(item) });
-  if (cover) pages.unshift({ layout: layouts[0], section: "Wedding edition", items: [] });
-  if (!pages.length) pages.push({ layout: layouts[0], section: "Wedding edition", items: [] });
+  if (cover) pages.unshift({ layout: layouts[0], section: "Wedding day", items: [] });
+  if (!pages.length) pages.push({ layout: layouts[0], section: "Wedding day", items: [] });
   return {
     title: pub.title,
     date: pub.date,
@@ -122,12 +122,15 @@ function CoverSheet({
         <header>
           <strong>{title}</strong>
           <div>
-            <b>Wedding edition</b>
+            <b>Wedding day</b>
             <span>{date}</span>
           </div>
         </header>
         {cover.photo && (
-          <img src={cover.photo} alt="" style={{ objectPosition: "50% " + (cover.crop ?? 50) + "%" }} />
+          <figure className="cover-figure">
+            <img src={cover.photo} alt="" style={{ objectPosition: "50% " + (cover.crop ?? 50) + "%" }} />
+            {cover.sample && <span className="sample-tag">Sample photo</span>}
+          </figure>
         )}
         <h2>{cover.headline}</h2>
         {cover.caption && <p>{cover.caption}</p>}

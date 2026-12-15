@@ -1,11 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { del, get, set } from "idb-keyval";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { newId } from "../guest/shared";
 import { rehearsalKey, type RehearsalLink } from "./rehearsal";
-import { suggestedTitle } from "./wedding";
+import { dateLine, suggestedTitle } from "./wedding";
 
 // Kept between attempts so a retried request reuses the same rehearsal instead of starting a second one.
 const pendingKey = "guestpaper:rehearsal-start";
@@ -89,13 +90,15 @@ export default function NewRehearsal() {
 
   return (
     <section className="new-rehearsal">
+      <div className="new-rehearsal-form">
       <h1>Whose wedding?</h1>
       <p className="sync">
         Free, no account. We&rsquo;ll set up a rehearsal with sample photos so you can see how the night works.
       </p>
       {existing && (
         <p className="resume">
-          You have a rehearsal in progress. <Link className="link" href="/studio/rehearsal">Resume it</Link>
+          You have a rehearsal in progress. <Link className="link" href="/studio/rehearsal">Resume it</Link>, or start
+          a new one below to replace it on this device.
         </p>
       )}
       <form className="settings" onSubmit={start} noValidate>
@@ -137,6 +140,29 @@ export default function NewRehearsal() {
         <button className="btn" disabled={busy}>{busy ? "Starting your rehearsal…" : "Start my rehearsal"}</button>
         <small>Your rehearsal stays open for 24 hours. Sign in when you go live.</small>
       </form>
+      </div>
+      <Preview one={one.trim()} two={two.trim()} date={date} publication={publication.trim()} />
     </section>
+  );
+}
+
+// The front page of their newspaper, filling in as they type.
+function Preview({ one, two, date, publication }: { one: string; two: string; date: string; publication: string }) {
+  const names = { partner_one: one || "Emma", partner_two: two || "James" };
+  const couple = names.partner_one + " & " + names.partner_two;
+  return (
+    <figure className="new-rehearsal-preview" aria-label="A preview of your newspaper's front page">
+      <div className="mini-paper" aria-hidden="true">
+        <strong className="mini-masthead">{publication || suggestedTitle(names)}</strong>
+        <div className="mini-dateline">
+          <span>Wedding day</span>
+          <span>{date ? dateLine(date) : "Your wedding date"}</span>
+        </div>
+        <Image src="/weddings/sample/exit-confetti.webp" alt="" width={420} height={280} sizes="(max-width: 900px) 80vw, 340px" loading="eager" />
+        <b className="mini-headline">{couple} tie the knot</b>
+        <p>Photos and notes from your guests fill the pages inside.</p>
+      </div>
+      <figcaption>Your newspaper&rsquo;s front page. You can change everything later.</figcaption>
+    </figure>
   );
 }

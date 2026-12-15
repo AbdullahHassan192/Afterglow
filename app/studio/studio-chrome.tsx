@@ -88,16 +88,21 @@ export function StudioNav({ view, go }: { view: StudioView; go: (view: StudioVie
   );
 }
 
-// Keep the open view in the address so a refresh or a shared link returns to it.
+// Keep the open view in the address so a refresh or a shared link returns to it. Each view is a
+// history entry, so the browser's Back and Forward buttons move between views.
 export function useStudioView(initial: StudioView, read: (hash: string) => StudioView | undefined) {
   const [view, setView] = useState<StudioView>(initial);
+  const first = useRef(initial);
   useEffect(() => {
+    const sync = () => setView(read(location.hash) ?? first.current);
     const saved = read(location.hash);
     if (saved) setView(saved);
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
   }, [read]);
   const go = (next: StudioView) => {
     setView(next);
-    history.replaceState(null, "", "#" + next);
+    if (location.hash !== "#" + next) history.pushState(null, "", "#" + next);
     window.scrollTo(0, 0);
   };
   return [view, go, setView] as const;

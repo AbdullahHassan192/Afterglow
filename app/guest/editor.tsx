@@ -92,6 +92,7 @@ export default function GuestEditor({
   const [game,setGame]=useState(wedding.game);
   const [welcome,setWelcome]=useState(wedding.note);
   const [opening,setOpening]=useState(wedding.opening);
+  const [shared,setShared]=useState(wedding.shared);
   const [notesOpen,setNotesOpen]=useState(wedding.notesOpen);
   const [availability, setAvailability] = useState<string>(wedding.availability);
   const [reader, setReader] = useState(wedding.readerToken);
@@ -169,6 +170,7 @@ export default function GuestEditor({
           setAvailability(page.availability);setGame(page.game);
           setAppearance({...defaultGuest,...page.appearance});setWelcome(page.note);setOpening(page.opening);setNotesOpen(page.notesOpen);
           setReader(page.readerToken);
+          if (page.shared) setShared(page.shared);
           setStoryId(page.storyId ?? "");
         }
       } catch {
@@ -477,13 +479,20 @@ export default function GuestEditor({
               <>
                 <div className="guest-intro">
                   <h2>{appearance.photoTitle||labels.make}</h2>
-                  <p>{labels.intro}</p>
                 </div>
                 <div className="guest-pickers">
                   {picker(labels.camera, "environment")}
                   {picker(labels.choose)}
                 </div>
                 <small>JPEG, PNG or WebP up to 15 MB</small>
+                {!!shared?.count && (
+                  <a className="guest-shared" href={"/paper/" + reader}>
+                    <span className="guest-shared-photos" aria-hidden="true">
+                      {shared.photos.map((item) => <img key={item.id} src={item.photo} alt="" />)}
+                    </span>
+                    {labels.shared.replace("{count}", String(shared.count))}
+                  </a>
+                )}
                 {sample && (
                   <div className="guest-samples">
                     {sample.stories.map((story) => (

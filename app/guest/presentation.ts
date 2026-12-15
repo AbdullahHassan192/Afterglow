@@ -26,7 +26,7 @@ export type ProjectorAppearance = {
 export const defaultGuest: GuestAppearance = {
   theme: "paper",
   accent: "#850e19",
-  showCover: false,
+  showCover: true,
   showDate: true,
   photoTitle: "",
   thanks: "",

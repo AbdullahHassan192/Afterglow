@@ -1,4 +1,4 @@
-import { SiteHeader } from "../site-chrome";
+import { StudioSiteHeader } from "./studio-site-header";
 import "./studio.css";
 import "./tools.css";
 import "../guest/invite.css";
@@ -7,7 +7,7 @@ export const metadata = { title: "Wedding studio | Guestpaper", robots: { index:
 
 export default function StudioLayout({ children }: { children: React.ReactNode }) {
   return <main className="shell host">
-    <SiteHeader />
+    <StudioSiteHeader />
     {children}
   </main>;
 }

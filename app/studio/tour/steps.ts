@@ -75,7 +75,7 @@ export const steps: TourStep[] = [
   {
     id: "details",
     title: "Add your cover photo and opening story",
-    body: "The first page of your newspaper. Before → Details.",
+    body: "The first page of your newspaper.",
     section: "details",
     target: "cover",
     caption: "Add a photo of the two of you here. Then write how you met under Opening story and save.",
@@ -84,7 +84,7 @@ export const steps: TourStep[] = [
   {
     id: "card",
     title: "Customize your table card",
-    body: "Pick a design and wording, then save it. Before → Table card.",
+    body: "Pick a design and wording, then save it.",
     section: "card",
     target: "table-card",
     caption: "Open the card editor, choose a design and press Save card.",
@@ -102,7 +102,7 @@ export const steps: TourStep[] = [
   {
     id: "welcome",
     title: "Write what guests see",
-    body: "A short welcome at the top of the guest page. Before → Guest page.",
+    body: "A short welcome at the top of the guest page.",
     section: "guest",
     target: "welcome",
     caption: "Write a line or two for your guests. The phone preview shows what they'll see. Then save.",
@@ -111,7 +111,7 @@ export const steps: TourStep[] = [
   {
     id: "game",
     title: "Add a game question",
-    body: "Guests vote on who is more likely to… Before → Game.",
+    body: "Guests vote on who is more likely to…",
     section: "game",
     target: "game",
     caption: "Write your own question, pick your answer and save the game.",
@@ -130,7 +130,7 @@ export const steps: TourStep[] = [
   {
     id: "approve",
     title: "Approve your photo",
-    body: "It waits at the top of the review list. During → Review & projector.",
+    body: "It waits at the top of the review list.",
     section: "reception",
     target: "your-photo",
     caption: "This is the photo you sent. Open it and approve it.",
@@ -148,7 +148,7 @@ export const steps: TourStep[] = [
   {
     id: "newspaper",
     title: "Build your newspaper",
-    body: "Find your photo, edit a headline, try Draft with AI and open print preview. After → Newspaper.",
+    body: "Find your photo, edit a headline, try Draft with AI and open print preview.",
     section: "newspaper",
     target: "newspaper",
     caption: "Your pages are laid out already. Change something: a headline, a layout or a page title.",

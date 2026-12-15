@@ -18,6 +18,8 @@ import { CopyLink, StudioHeader, StudioNav } from "./studio-chrome";
 import { isLive, studioAnalytics, studioLinks, type Details, type StudioData, type StudioSource } from "./studio-data";
 import { couple, dateLine, preparePhoto, suggestedTitle, title, type Wedding } from "./wedding";
 
+const sampleCoverPhoto = "/weddings/sample/exit-confetti.webp";
+
 // One studio for every wedding. A rehearsal and a live wedding share every view. Being live changes only
 // the limits, the watermark, the Go live button and the sample content switch.
 export function Studio({
@@ -62,6 +64,8 @@ export function Studio({
       : undefined;
   const stories = inbox?.stories ?? [];
   const showingSamples = !!room && samplesVisible(room, wedding.wedding_date);
+  // A rehearsal newspaper starts with a sample cover so the first page isn't blank.
+  const sampleCover = !live && showingSamples;
   const approved = stories
     .filter((story) => story.status === "approved")
     .sort((a, b) => Number(!!b.featured) - Number(!!a.featured));
@@ -146,7 +150,15 @@ export function Studio({
           <div className="reception-grid">
             <DetailsForm key={wedding.id} wedding={wedding} save={actions.details} />
             <aside>
-              <CoverPhoto key={wedding.cover_path ?? "none"} photo={cover} save={actions.cover} />
+              <CoverPhoto
+                key={wedding.cover_path ?? "none"}
+                photo={cover}
+                crop={wedding.crop}
+                save={actions.cover}
+                saveCrop={actions.coverCrop}
+                remove={actions.removeCover}
+                report={setNotice}
+              />
             </aside>
           </div>
         )}
@@ -186,7 +198,7 @@ export function Studio({
                         ? "Share a photo or leave a message for " + names + ". "
                         : "Help us rehearse for " + names + " by sharing a photo or a message. "
                     }
-                    label="Copy invitation message"
+                    label="Copy message for guests"
                     analytics={analytics}
                     action="copy_invite"
                   />
@@ -246,6 +258,7 @@ export function Studio({
                 refresh={refresh}
                 moderate={actions.moderate}
                 erase={erase}
+                showLimits={live}
               />
               {collection}
               {linkTools?.review}
@@ -297,7 +310,12 @@ export function Studio({
                 caption: wedding.opening_story,
                 byline: "",
                 crop: wedding.crop,
-                photo: wedding.cover_path ? "/api" + links.reader + "/photo/opening" : undefined,
+                photo: wedding.cover_path
+                  ? "/api" + links.reader + "/photo/opening"
+                  : sampleCover
+                    ? sampleCoverPhoto
+                    : undefined,
+                sample: !wedding.cover_path && sampleCover,
               }}
               votes={voteResults(room, partners, showingSamples)}
               partners={partners}
@@ -415,17 +433,23 @@ function DetailsForm({ wedding, save }: { wedding: Wedding; save: (details: Deta
             onChange={(e) => edit({ wedding_date: e.target.value })} />
         </label>
         <label>
-          Newspaper title <small>Optional</small>
+          <span>
+            Newspaper title <small>Optional</small>
+          </span>
           <input maxLength={60} value={form.publication} placeholder={suggestedTitle(form)}
             onChange={(e) => edit({ publication: e.target.value })} />
         </label>
         <label>
-          Venue <small>Optional</small>
+          <span>
+            Venue <small>Optional</small>
+          </span>
           <input maxLength={64} value={form.venue} placeholder="Venue or city"
             onChange={(e) => edit({ venue: e.target.value })} />
         </label>
         <label>
-          Opening story <small>Optional</small>
+          <span>
+            Opening story <small>Optional</small>
+          </span>
           <textarea maxLength={280} rows={3} value={form.opening_story} placeholder="We met at a friend's barbecue in 2019…"
             onChange={(e) => edit({ opening_story: e.target.value })} />
         </label>
@@ -438,39 +462,101 @@ function DetailsForm({ wedding, save }: { wedding: Wedding; save: (details: Deta
   );
 }
 
-function CoverPhoto({ photo, save }: { photo?: string; save: (photo: Blob) => Promise<void> }) {
+function CoverPhoto({
+  photo,
+  crop: savedCrop,
+  save,
+  saveCrop,
+  remove,
+  report,
+}: {
+  photo?: string;
+  crop: number;
+  save: (photo: Blob) => Promise<void>;
+  saveCrop?: (crop: number) => Promise<void>;
+  remove?: () => Promise<void>;
+  // Saving a new cover remounts this panel, so results are announced by the studio.
+  report: (notice: string) => void;
+}) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  async function upload(file: File) {
+  const [crop, setCrop] = useState(savedCrop);
+  async function attempt(action: () => Promise<void>, done: string, failed: string) {
     setBusy(true);
     setNotice("");
+    report("");
     try {
-      await save(await preparePhoto(file));
+      await action();
+      if (done) report(done);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Could not save your cover photo. Try again.");
+      setNotice(error instanceof Error && error.message ? error.message : failed);
+    } finally {
       setBusy(false);
     }
   }
+  const upload = (file: File) =>
+    attempt(async () => save(await preparePhoto(file)), "", "Could not save your cover photo. Try again.");
   return (
     <div className="cover-photo" data-tour="cover">
       <h3>Cover photo</h3>
       <p>The first photo in your newspaper. Guests can see it on their page too.</p>
-      {photo && <img src={photo} alt="Your cover photo" />}
-      <label className="upload">
-        <span className="link">{busy ? "Saving…" : photo ? "Change cover photo" : "Add a cover photo"}</span>
-        <input
-          type="file"
-          className="sr-only"
-          accept="image/jpeg,image/png,image/webp"
-          disabled={busy}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            if (file) void upload(file);
-          }}
-        />
-      </label>
-      {notice && <p role="alert">{notice}</p>}
+      {photo && <img src={photo} alt="Your cover photo" style={{ objectPosition: "50% " + crop + "%" }} />}
+      {photo && saveCrop && (
+        <div className="cover-crop">
+          <label>
+            Crop position
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={crop}
+              disabled={busy}
+              onChange={(event) => {
+                setCrop(Number(event.target.value));
+                setNotice("");
+              }}
+            />
+          </label>
+          {crop !== savedCrop && (
+            <button
+              className="link"
+              disabled={busy}
+              onClick={() => void attempt(() => saveCrop(crop), "Crop saved.", "Could not save the crop. Try again.")}
+            >
+              Save crop
+            </button>
+          )}
+        </div>
+      )}
+      <div className="cover-actions">
+        <label className="upload">
+          <span className="link">{busy ? "Saving…" : photo ? "Change cover photo" : "Add a cover photo"}</span>
+          <input
+            type="file"
+            className="sr-only"
+            accept="image/jpeg,image/png,image/webp"
+            disabled={busy}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) void upload(file);
+            }}
+          />
+        </label>
+        {photo && remove && (
+          <button
+            className="link"
+            disabled={busy}
+            onClick={() => {
+              if (confirm("Remove the cover photo from your newspaper?"))
+                void attempt(remove, "Cover photo removed.", "Could not remove the cover photo. Try again.");
+            }}
+          >
+            Remove
+          </button>
+        )}
+      </div>
+      {notice && <p role="status">{notice}</p>}
     </div>
   );
 }

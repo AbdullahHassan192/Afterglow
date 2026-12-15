@@ -360,3 +360,29 @@
 .crop-extras label{display:inline-flex;align-items:center;gap:6px}
 .crop-extras .select{display:inline-block;margin:0;min-width:84px}
 .crop-extras .select-trigger.select-trigger{min-height:40px;padding:6px 10px;font-size:14px}
+
+/* How many photos guests have shared so far, linking to the newspaper. */
+.guest-shared {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.guest-shared-photos {
+  display: flex;
+}
+.guest-shared-photos img {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid var(--paper, #faf8f1);
+}
+.guest-shared-photos img + img {
+  margin-left: -10px;
+}

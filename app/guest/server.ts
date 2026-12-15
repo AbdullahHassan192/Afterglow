@@ -69,8 +69,29 @@ export async function loadGuestPage(token: string): Promise<GuestPage | null> {
   const { data, error } = await db.from("weddings")
     .select("partner_one,partner_two,publication,wedding_date,opening_story,editor_note,cover_path").eq("id", room.wedding_id!).single();
   if (error) throw error;
-  return { names: couple(data), publication: title(data), date: dateLine(data.wedding_date),
+  const shared = await sharedPhotos(db, room.reader_token);
+  return { shared, names: couple(data), publication: title(data), date: dateLine(data.wedding_date),
     availability: status, notesOpen:notes===undefined?undefined:notes==="open", appearance:room.guest_style, opening:data.opening_story, autoApprove:room.auto_approve,game:{partners:[data.partner_one,data.partner_two],questions:(room.questions??[]).map(({id,prompt})=>({id,prompt}))},language:room.guest_language, live:room.capacity===200, hasCover:!!data.cover_path, note: data.editor_note, sample: null, readerToken: room.reader_token, analytics };
+}
+
+// The approved photos anyone with the newspaper link can already see, read the same way as the reader.
+async function sharedPhotos(db: Database, readerToken: string): Promise<GuestPage["shared"]> {
+  try {
+    const { data } = await db.rpc("read_guest_edition", { p_token: readerToken, p_samples: false });
+    const stories = ((data as { stories?: { id: string; photo_path: string | null }[] } | null)?.stories ?? []).filter(
+      (story): story is { id: string; photo_path: string } => !!story.photo_path,
+    );
+    return {
+      count: stories.length,
+      photos: stories.slice(0, 4).map((story) => ({
+        id: story.id,
+        photo: samplePhotoUrl(story.photo_path) ?? "/api/paper/" + readerToken + "/photo/" + story.id,
+      })),
+    };
+  } catch {
+    // The guest page still works without the strip.
+    return undefined;
+  }
 }
 
 export async function createDemo(sample: SampleName) {

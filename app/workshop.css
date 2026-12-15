@@ -473,7 +473,9 @@
 }
 
 .original-cover{gap:3cqw;text-align:center;background:#fffef6}
-.original-cover>img{width:100%;height:62cqw;object-fit:cover}
+.original-cover>.cover-figure{position:relative;margin:0}
+.original-cover>.cover-figure>img{display:block;width:100%;height:62cqw;object-fit:cover}
+.original-cover>.cover-figure>.sample-tag{position:absolute;top:2cqw;left:2cqw;margin:0}
 .original-cover h2{font:620 9cqw/1 var(--serif);text-wrap:balance}
 .original-cover p{font:440 4.6cqw/1.17 var(--serif)}
 .original-cover footer{margin-top:auto}

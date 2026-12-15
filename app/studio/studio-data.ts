@@ -41,6 +41,9 @@ export type StudioActions = {
   details: (details: Details) => Promise<void>;
   welcome: (note: string) => Promise<void>;
   cover: (photo: Blob) => Promise<void>;
+  // Signed-in weddings can move the cover's crop and remove it. A rehearsal only replaces it.
+  coverCrop?: (crop: number) => Promise<void>;
+  removeCover?: () => Promise<void>;
   moderate: (edit: Moderation) => Promise<void>;
   screen: (change: ScreenChange) => Promise<void>;
   presentation: (kind: "guest" | "projector", settings: Partial<GuestAppearance> | ProjectorAppearance) => Promise<void>;
@@ -226,7 +229,7 @@ export function useAccountSource(weddingId: string, owner: string): StudioSource
       if (error) throw error;
       await refresh();
     };
-    const saveWeddingFields = async (patch: Partial<Wedding> & { replacement?: Blob }) => {
+    const saveWeddingFields = async (patch: Partial<Wedding> & { replacement?: Blob | null }) => {
       await saveWedding({ ...data!.wedding, ...patch }, owner);
       await refresh();
     };
@@ -235,6 +238,8 @@ export function useAccountSource(weddingId: string, owner: string): StudioSource
         saveWeddingFields({ ...details, publication: publication.trim() || null }),
       welcome: (note) => saveWeddingFields({ editor_note: note }),
       cover: (photo) => saveWeddingFields({ replacement: photo, crop: 50 }),
+      coverCrop: (crop) => saveWeddingFields({ crop }),
+      removeCover: () => saveWeddingFields({ replacement: null, crop: 50 }),
       moderate: async (edit) => {
         const { data: saved, error } = await db!.rpc("moderate_guest_story", moderationParams(room!.id, edit));
         if (error || !saved)

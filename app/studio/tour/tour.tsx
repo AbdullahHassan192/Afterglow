@@ -15,6 +15,7 @@ import {
   type TourSignal,
   type TourState,
 } from "./steps";
+import { sectionOf, studioSections } from "../sections";
 import "./tour.css";
 
 type Progress = {
@@ -96,6 +97,10 @@ export function Tour({
         reported: [],
       };
       if (card && !loaded.signals.includes("card-saved")) loaded.signals = [...loaded.signals, "card-saved"];
+      // On a return visit the checklist starts as the small pill, so the studio has the room.
+      const seen = "guestpaper:tour-seen:" + weddingId;
+      if (saved?.welcomed && !sessionStorage.getItem(seen)) loaded.collapsed = true;
+      sessionStorage.setItem(seen, "1");
       setProgress(loaded);
       if (!saved) void set(progressKey(weddingId), loaded).catch(() => {});
     })();
@@ -239,40 +244,58 @@ export function Tour({
               </button>
               <progress max={steps.length} value={count} aria-hidden="true" />
             </header>
+            {studioSections.map((section) => {
+              const group = steps.filter((step) => sectionOf(step.section).id === section.id);
+              if (!group.length) return null;
+              return (
+                <section key={section.id} className="tour-phase" aria-label={section.label}>
+                  <h3>{section.label}</h3>
+                  <ol>
+                    {group.map((step) => {
+                      const i = steps.indexOf(step);
+                      const ticked = done.has(step.id);
+                      return (
+                        <li key={step.id} className={(ticked ? "done " : "") + (focus === step.id ? "current" : "")}>
+                          <span className="tour-tick" aria-hidden="true">
+                            {ticked ? "✓" : i + 1}
+                          </span>
+                          <div>
+                            <strong>
+                              {step.title}
+                              {ticked && <span className="sr-only"> (done)</span>}
+                            </strong>
+                            {!ticked && <small>{step.body}</small>}
+                          </div>
+                          {!ticked && (
+                            <button className="link" aria-label={"Show me: " + step.title} onClick={() => point(step.id)}>
+                              Show me
+                            </button>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </section>
+              );
+            })}
             <ol>
-              {steps.map((step, i) => {
-                const ticked = done.has(step.id);
-                return (
-                  <li key={step.id} className={(ticked ? "done " : "") + (focus === step.id ? "current" : "")}>
-                    <span className="tour-tick" aria-hidden="true">
-                      {ticked ? "✓" : i + 1}
-                    </span>
-                    <div>
-                      <strong>
-                        {step.title}
-                        {ticked && <span className="sr-only"> (done)</span>}
-                      </strong>
-                      {!ticked && <small>{step.body}</small>}
-                    </div>
-                    {!ticked && (
-                      <button className="link" aria-label={"Show me: " + step.title} onClick={() => point(step.id)}>
-                        Show me
-                      </button>
-                    )}
-                  </li>
-                );
-              })}
               <li className={"tour-final" + (finished ? " ready" : "")}>
                 <span className="tour-tick" aria-hidden="true">
                   ★
                 </span>
                 <div>
                   <strong>Ready for the real thing?</strong>
-                  <small>Keep your settings and open your wedding to every guest.</small>
+                  <small>
+                    {finished
+                      ? "Keep your settings and open your wedding to every guest."
+                      : "When you're ready, Go live at the top of the studio keeps your settings."}
+                  </small>
                 </div>
-                <button className={finished ? "btn" : "link"} onClick={goLive}>
-                  {goLiveLabel}
-                </button>
+                {finished && (
+                  <button className="btn" onClick={goLive}>
+                    {goLiveLabel}
+                  </button>
+                )}
               </li>
             </ol>
           </div>

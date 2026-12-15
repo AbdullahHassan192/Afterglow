@@ -14,7 +14,7 @@ test("the demo starts from a short form that explains what is missing", async ({
   await page.route("**/studio/rehearsal", (route) => route.fulfill({ body: "<h1>Rehearsal opened</h1>", contentType: "text/html" }));
   await page.goto("/");
   await page.getByRole("link", { name: "Try the demo" }).first().click();
-  await expect(page.getByRole("heading", { name: "Whose wedding?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Whose wedding?" })).toBeVisible({ timeout: 30000 }); // The dev server compiles this page on first visit.
   await expect(page.getByLabel("First partner")).toHaveAttribute("placeholder", "Emma");
   await expect(page.getByLabel("Newspaper title")).toHaveAttribute("placeholder", "The Emma & James Times");
   await expect(page.getByLabel("Opening story")).toHaveCount(0);
@@ -201,9 +201,10 @@ test("sign in, preview the guest invitation, edit, reopen and sign out", async (
   await expect(page.getByRole("button", { name: "During the reception" })).toHaveAttribute("aria-current", "true");
   await page.getByRole("button", { name: "Before the wedding" }).click();
   await expect(page.getByLabel("Venue")).toHaveValue("Little Italy");
+  await expect(page.getByLabel("Crop position")).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Remove" }).click();
-  await page.getByText("Save changes").click();
-  await expect(page.getByText("Wedding saved to your account.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Cover photo removed.", { exact: true })).toBeVisible();
   expect(saved?.cover_path).toBeNull();
   await page.getByRole("link", { name: "My weddings" }).click();
   await page.getByText("Sign out").click();

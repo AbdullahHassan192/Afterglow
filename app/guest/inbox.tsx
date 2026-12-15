@@ -35,8 +35,11 @@ export function StoryInbox({
   erase,
   capacity = rehearsalLimit,
   noteCapacity,
+  showLimits = true,
 }: {
   capacity?: number;
+  // The rehearsal studio shows its limits in the header instead.
+  showLimits?: boolean;
   noteCapacity?: number;
   stories: Story[];
   erase?: (id: string) => Promise<void>;
@@ -77,14 +80,15 @@ export function StoryInbox({
         </button>
       </div>
       <p className="invite-count">
-        {queue.length} pending. {noteCapacity
+        {queue.length} pending.{" "}
+        {showLimits && (noteCapacity
           ? Math.max(0, capacity-real.filter(story=>!story.isMessage).length)+" photos and "+
             Math.max(0,noteCapacity-real.filter(story=>story.isMessage).length)+" notes left."
-          : Math.max(0, capacity-real.length)+" of "+capacity+" submissions left."}
+          : Math.max(0, capacity-real.length)+" of "+capacity+" photos and notes left.")}
       </p>
       {queue.length > 0 && filter === "Pending" && (
         <button className="btn queue-start" onClick={() => setSelected(queue[0])}>
-          {queue.length === 1 ? (queue[0].isMessage ? "Review message" : "Review photo") : `Review ${queue.length} submissions`}
+          {queue.length === 1 ? (queue[0].isMessage ? "Review message" : "Review photo") : `Review ${queue.length} photos and notes`}
         </button>
       )}
       <div className="inbox-filters" role="group" aria-label="Filter photos and notes">

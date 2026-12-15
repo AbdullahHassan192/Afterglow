@@ -32,7 +32,7 @@ test("the homepage explains Guestpaper and every main button starts the demo, at
   await nav.getByRole("link", { name: "Pricing" }).click();
   await expect(page).toHaveURL(/\/pricing$/);
   await expect(page.getByText("USD once per wedding")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Start a rehearsal" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Try the demo without an account" })).toBeVisible();
   await expect(page.locator('main a[href^="/checkout"]')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   const footer = page.getByRole("navigation", { name: "Guestpaper information" });
