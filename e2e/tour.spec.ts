@@ -137,8 +137,8 @@ test("the tour follows one photo from the couple's phone into the newspaper", as
   await expect(approve).toBeVisible({ timeout: 15000 });
   await expect(page.getByRole("navigation", { name: "Studio" }).getByRole("button", { name: "Reception" })).toHaveAttribute("aria-current", "page");
   await expect(checklist.getByText("2 of 5 done")).toBeVisible();
-  // Review on the left, projector on the right, on one screen.
-  await expect(page.getByRole("heading", { name: "Projector", exact: true })).toBeVisible();
+  // Reception is the review queue. The projector has its own view.
+  await expect(page.getByRole("heading", { name: "Projector", exact: true })).toHaveCount(0);
   const yours = page.locator('[data-tour="your-photo"]');
   await expect(yours).toContainText("Hello from my phone");
   await expect(page.locator(".invite-stories li").first()).toHaveAttribute("data-tour", "your-photo");
@@ -227,9 +227,9 @@ test("the studio is one row of views, and old links still open the right place",
   await expect(page.getByRole("button", { name: "View story The cake survives (barely)" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Download photos (.zip)" })).toBeVisible();
 
-  for (const view of ["Details", "Table card", "Guest page", "Game", "Reception", "Newspaper"])
+  for (const view of ["Details", "Table card", "Guest page", "Game", "Reception", "Projector", "Newspaper"])
     await expect(nav.getByRole("button", { name: view, exact: true })).toBeVisible();
-  await expect(nav.getByRole("button")).toHaveCount(6);
+  await expect(nav.getByRole("button")).toHaveCount(7);
   // Sharing the newspaper lives in the Newspaper view, and old #share links land there.
   await page.goto("/studio/rehearsal#share");
   await expect(nav.getByRole("button", { name: "Newspaper" })).toHaveAttribute("aria-current", "page");

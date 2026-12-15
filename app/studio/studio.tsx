@@ -308,6 +308,11 @@ export function Studio({
                 {linkTools?.review}
               </aside>
             </div>
+          </>
+        )}
+
+        {room && inbox && links && view === "projector" && (
+          <>
             <ProjectorPanel
               inbox={inbox}
               preview={live && showingSamples ? links.screen + "?samples" : links.screen}

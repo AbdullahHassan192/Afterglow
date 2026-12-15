@@ -5,6 +5,7 @@ export const studioViews = [
   ["guest", "Guest page"],
   ["game", "Game"],
   ["reception", "Reception"],
+  ["projector", "Projector"],
   ["newspaper", "Newspaper"],
 ] as const;
 
@@ -17,7 +18,7 @@ const views = studioViews.map(([view]) => view) as StudioView[];
 const legacy: Record<string, StudioView> = {
   invite: "card",
   inbox: "reception",
-  screen: "reception",
+  screen: "projector",
   album: "reception",
   print: "newspaper",
   share: "newspaper",
