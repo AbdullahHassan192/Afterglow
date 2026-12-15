@@ -141,7 +141,7 @@ export function GuestSettings({
           <div className="guest-heading">
             <h3>{title}</h3>
             <strong>{names}</strong>
-            {draft.showDate && <p>{date}</p>}
+            {draft.showDate && date && <p>{date}</p>}
           </div>
           {draft.showCover &&
             (cover ? (

@@ -44,10 +44,11 @@ export function title(w: Names & Pick<Wedding, "publication">) {
   return w.publication?.trim() || suggestedTitle(w);
 }
 
+// Empty until the couple picks a date, so nothing prints a placeholder.
 export function dateLine(date: string | null) {
   return date ? new Intl.DateTimeFormat("en-GB", {
     day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
-  }).format(new Date(date + "T00:00:00Z")) : "Wedding date";
+  }).format(new Date(date + "T00:00:00Z")) : "";
 }
 
 export function fields(w: Draft, path: string | null) {

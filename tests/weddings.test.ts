@@ -127,6 +127,7 @@ test("a custom title survives name changes and the date is independent of time z
   expect(title({ ...w, publication: "Our Paper" })).toBe("Our Paper");
   expect(fields({ ...w, publication: " " }, null).publication).toBe(null);
   expect(dateLine("2027-01-01")).toBe("1 January 2027");
+  expect(dateLine(null)).toBe("");
 });
 
 test("only a wedding owner can manage and read its rehearsal stories", async () => {
