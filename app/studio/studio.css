@@ -596,31 +596,34 @@
 .cover-photo .upload {
   align-self: flex-start;
 }
-.sample-switch {
-  margin-top: 20px;
-  margin-bottom: 28px;
-  padding: 14px 16px;
-  background: #f3efe6;
-  border-radius: 4px;
-}
-.sample-switch label {
+/* The sample content switch sits in the studio header, beside Go live. */
+.studio-head-actions {
   display: flex;
-  gap: 10px;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px 28px;
 }
-.sample-switch input {
-  margin-top: 4px;
-  width: 18px;
-  height: 18px;
+.sample-switch .toggle-text small {
+  white-space: nowrap;
 }
-.sample-switch small {
-  display: block;
-  margin-top: 2px;
-  font-weight: 400;
-  color: #565b59;
+@media (max-width: 800px) {
+  .studio-head-actions {
+    justify-content: flex-start;
+  }
 }
-.sample-switch .sync {
-  margin: 8px 0 0;
+.sample-switch .toggle {
+  align-items: center;
+}
+.sample-switch .toggle-text strong {
+  font-size: 15px;
+}
+.sample-switch .toggle-text small {
+  font-size: 13px;
+}
+.sample-switch [role="alert"] {
+  margin: 6px 0 0;
+  font-size: 13px;
 }
 
 /* Studio header and navigation: Before the wedding / During the reception / After the wedding. */

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { track } from "../analytics/browser";
 import type { AnalyticsContext, EventProperties } from "../analytics/events";
 import { editionPrice } from "../checkout/offer";
@@ -17,7 +17,10 @@ export function StudioHeader({
   goLive,
   busy,
   usage,
+  extra,
 }: {
+  // Shown beside the Go live button, such as the sample content switch.
+  extra?: ReactNode;
   names: string;
   live: boolean;
   expiresAt?: string | null;
@@ -45,10 +48,15 @@ export function StudioHeader({
           {usage && <span>{usage}</span>}
         </p>
       </div>
-      {!live && goLive && (
-        <button className="btn" disabled={busy} onClick={goLive} data-tour="go-live">
-          {busy ? "Opening checkout…" : goLiveLabel}
-        </button>
+      {(extra || (!live && goLive)) && (
+        <div className="studio-head-actions">
+          {extra}
+          {!live && goLive && (
+            <button className="btn" disabled={busy} onClick={goLive} data-tour="go-live">
+              {busy ? "Opening checkout…" : goLiveLabel}
+            </button>
+          )}
+        </div>
       )}
     </header>
   );

@@ -17,7 +17,7 @@ import { NewspaperEditor } from "./newspaper";
 import { GuestSettings } from "./presentation-settings";
 import { ProjectorPanel } from "./projector-panel";
 import { SampleContentSwitch } from "./sample-switch";
-import { beforeTheWedding, type StudioView } from "./sections";
+import { type StudioView } from "./sections";
 import { CopyLink, StudioHeader, StudioNav } from "./studio-chrome";
 import { isLive, studioAnalytics, studioLinks, type Details, type StudioActions, type StudioData, type StudioSource } from "./studio-data";
 import { couple, dateLine, preparePhoto, suggestedTitle, title, type Wedding } from "./wedding";
@@ -141,6 +141,17 @@ export function Studio({
         goLive={goLive}
         busy={busy}
         usage={usage}
+        extra={
+          room && (
+            <SampleContentSwitch
+              on={showingSamples}
+              live={live}
+              hasGuests={real.length > 0}
+              weddingDate={wedding.wedding_date}
+              set={actions.samples}
+            />
+          )
+        }
       />
       <StudioNav view={view} go={go} />
       <section className="reception" aria-label="Wedding studio">
@@ -153,16 +164,6 @@ export function Studio({
           </p>
         )}
         {notice && <p role="status">{notice}</p>}
-        {/* While sample content shows, the switch to remove it is on every view. Off, it waits in the set-up views. */}
-        {room && (showingSamples || beforeTheWedding.includes(view)) && (
-          <SampleContentSwitch
-            on={showingSamples}
-            live={live}
-            hasGuests={real.length > 0}
-            weddingDate={wedding.wedding_date}
-            set={actions.samples}
-          />
-        )}
 
         {view === "details" && (
           <DetailsView

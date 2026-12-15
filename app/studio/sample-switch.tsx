@@ -30,24 +30,16 @@ export function SampleContentSwitch({
       setError(error instanceof Error && error.message ? error.message : "Couldn't change this setting. Try again.");
     }
   }
+  // A live wedding that can't show samples any more has nothing to switch.
+  if (locked && !on) return null;
   return (
     <div className="sample-switch" data-tour="samples">
       <Toggle
         checked={on}
-        disabled={locked && !on}
         onChange={(show) => void change(show)}
-        label="Show sample content"
-        description={
-          on
-            ? "Example photos, notes and votes marked Sample are showing. Guests never see them. Turn this off to see only what your guests send."
-            : "Add example photos, notes and votes to preview your projector and newspaper. Guests never see them."
-        }
+        label="Sample content"
+        description={on ? "On. Only you can see it" : "Off. Turn on to preview examples"}
       />
-      {locked && !on && (
-        <p className="sync">
-          {hasGuests ? "Sample content is off now that guests are sending photos and notes." : "Sample content is off from your wedding day."}
-        </p>
-      )}
       {error && <p role="alert">{error}</p>}
     </div>
   );
