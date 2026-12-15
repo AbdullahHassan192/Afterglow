@@ -3,19 +3,19 @@ import { editionPrice, weddingEdition } from "../checkout/offer";
 import { SitePage } from "../site-chrome";
 import { SupportLink } from "../support";
 
-export const metadata = { title: "Terms | Guestpaper", description: "The terms for hosting a wedding on Guestpaper and for sending photos and notes as a guest." };
+export const metadata = { title: "Terms | Afterglow", description: "The terms for hosting a wedding on Afterglow and for sending photos and notes as a guest." };
 
 export default function TermsPage() {
   return (
     <SitePage active="/terms">
       <header className="site-intro">
         <h1>Terms</h1>
-        <p>The rules for hosting a wedding on Guestpaper and for sending a photo or note as a guest.</p>
+        <p>The rules for hosting a wedding on Afterglow and for sending a photo or note as a guest.</p>
       </header>
       <div className="site-prose">
         <section>
-          <h2>Using Guestpaper</h2>
-          <p>By using Guestpaper you agree to these terms. Guests can send photos and notes without an account. Hosts sign in with an email link to keep a wedding. If you use Guestpaper for someone else’s wedding, you confirm you can accept these terms for them.</p>
+          <h2>Using Afterglow</h2>
+          <p>By using Afterglow you agree to these terms. Guests can send photos and notes without an account. Hosts sign in with an email link to keep a wedding. If you use Afterglow for someone else’s wedding, you confirm you can accept these terms for them.</p>
         </section>
         <section>
           <h2>Rehearsals and going live</h2>
@@ -24,7 +24,7 @@ export default function TermsPage() {
         </section>
         <section>
           <h2>Photos and notes</h2>
-          <p>The person who sends a photo or note owns it. By sending it you let the host and Guestpaper store it, show it on the projector and in the online newspaper, and print it in the newspaper for that wedding. This permission is only for running that wedding and ends when it is deleted. Guestpaper doesn’t use guest photos or notes for advertising.</p>
+          <p>The person who sends a photo or note owns it. By sending it you let the host and Afterglow store it, show it on the projector and in the online newspaper, and print it in the newspaper for that wedding. This permission is only for running that wedding and ends when it is deleted. Afterglow doesn’t use guest photos or notes for advertising.</p>
           <p>Only send photos and notes you have the right to share, and only photos that people at the wedding would expect to be shared. Don’t send anything illegal, hateful, sexual, or that targets or harasses someone, or anything that infringes someone else’s rights.</p>
           <p>Hosts decide what appears. New photos and notes wait for review unless you turn on automatic approval, and with automatic approval on, you’re responsible for what appears. We can remove content or close a wedding that breaks these terms or the law.</p>
         </section>
@@ -39,15 +39,15 @@ export default function TermsPage() {
         </section>
         <section>
           <h2>Availability and changes</h2>
-          <p>We work to keep Guestpaper running during your reception, but we can’t promise it will always be available or error-free. Rehearse on your venue’s Wi-Fi and keep a downloaded copy of your photos. We may change Guestpaper, these terms or the price. A change to the price doesn’t affect a wedding you’ve already paid for, and we’ll update the date below when these terms change.</p>
+          <p>We work to keep Afterglow running during your reception, but we can’t promise it will always be available or error-free. Rehearse on your venue’s Wi-Fi and keep a downloaded copy of your photos. We may change Afterglow, these terms or the price. A change to the price doesn’t affect a wedding you’ve already paid for, and we’ll update the date below when these terms change.</p>
         </section>
         <section>
           <h2>Liability</h2>
-          <p>Guestpaper is provided as it is. To the extent the law allows, our liability for any claim about a wedding is limited to what you paid for that wedding. We aren’t liable for lost memories or events, or for content that guests send. Nothing here limits rights you have that can’t be limited by law.</p>
+          <p>Afterglow is provided as it is. To the extent the law allows, our liability for any claim about a wedding is limited to what you paid for that wedding. We aren’t liable for lost memories or events, or for content that guests send. Nothing here limits rights you have that can’t be limited by law.</p>
         </section>
         <section>
           <h2>Questions</h2>
-          <p>Write to <SupportLink subject="Guestpaper terms" /> or see <Link className="link" href="/contact">how to reach us</Link>. These terms were last updated on 15 December 2026.</p>
+          <p>Write to <SupportLink subject="Afterglow terms" /> or see <Link className="link" href="/contact">how to reach us</Link>. These terms were last updated on 15 December 2026.</p>
         </section>
       </div>
     </SitePage>

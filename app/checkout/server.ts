@@ -64,7 +64,7 @@ export async function fulfillCheckout(db: Database, stripe: Stripe, order: Order
     session.client_reference_id !== order.id || session.metadata?.wedding_id !== order.wedding_id ||
     session.metadata?.owner_id !== order.owner_id || session.metadata?.offer !== offer.code ||
     session.currency !== offer.currency || session.amount_subtotal !== offer.amount || session.amount_total !== offer.amount) {
-    throw new Error("Paid Stripe session did not match its Guestpaper order.");
+    throw new Error("Paid Stripe session did not match its Afterglow order.");
   }
 
   const lines = await stripe.checkout.sessions.listLineItems(session.id, {
@@ -116,7 +116,7 @@ async function createStripeSession(db: Database, stripe: Stripe, order: Order, m
     expires_at: order.expires_at,
     success_url: checkout + "&result=returned",
     cancel_url: checkout + "&result=cancelled",
-  }, { idempotencyKey: "guestpaper-checkout-" + order.id });
+  }, { idempotencyKey: "afterglow-checkout-" + order.id });
 
   if (session.livemode !== live || !session.id.startsWith(live ? "cs_live_" : "cs_test_"))
     throw new Error("Stripe returned a session for a different payment mode.");

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Brand } from "./brand";
 
-// A rehearsal is how people try Guestpaper: a free 24-hour practice run. Every "Start a rehearsal" button starts one.
+// A rehearsal is how people try Afterglow: a free 24-hour practice run. Every "Start a rehearsal" button starts one.
 export const demoHref = "/studio/new";
 
 const pages = [
@@ -38,7 +38,7 @@ export function SiteHeader({
   return (
     <header className="site-header">
       <Brand />
-      <nav className="site-nav" aria-label="Explore Guestpaper">
+      <nav className="site-nav" aria-label="Explore Afterglow">
         {pages.map(({ href, label }) => (
           <Link key={href} href={href} aria-current={active === href ? "page" : undefined}
             onClick={href === "/pricing" ? tracked("price") : href === "/examples" ? tracked("examples") : undefined}>
@@ -83,9 +83,9 @@ export function SiteFooter({ active }: { active?: SitePath }) {
     <footer className="site-footer">
       <div className="site-footer-brand">
         <Brand />
-        <p>Guests’ photos on the big screen, then in your own wedding newspaper.</p>
+        <p>Your wedding, as everyone saw it. Guests’ photos on the big screen, then in your own wedding newspaper.</p>
       </div>
-      <nav aria-label="Guestpaper information">
+      <nav aria-label="Afterglow information">
         {links.map(({ href, label }) => (
           <Link key={href} href={href} aria-current={active === href ? "page" : undefined}>
             {label}

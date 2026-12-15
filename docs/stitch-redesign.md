@@ -1,16 +1,16 @@
-# Guestpaper screen prompts for Google Stitch
+# Afterglow screen prompts for Google Stitch
 
 Choose one style prompt, then append the prompt for the screen you want. Supply logo.jpeg with the brief. Use the same wedding and photos across screens so a couple can follow one submission through the product.
 
 ## Classic broadsheet
 
-Design Guestpaper, a live wedding photo gallery and newspaper editor. Use a warm ivory background #FCF9F2, ink #1C1C18, fine rules #C9C6C0 and editor red #850E19. Use the supplied newspaper mark beside the Guestpaper blackletter wordmark. Set publication titles in UnifrakturMaguntia, headlines in Newsreader and controls in Instrument Sans. Double rules frame the masthead. Keep other dividers thin. Use short sentence case labels. Give the primary action a dark red fill. Use black text on paper for secondary actions. Keep color photography central. Let a printed page cast a slight shadow. Keep controls flat.
+Design Afterglow, a live wedding photo gallery and newspaper editor. Use a warm ivory background #FCF9F2, ink #1C1C18, fine rules #C9C6C0 and editor red #850E19. Use the supplied newspaper mark beside the Afterglow blackletter wordmark. Set publication titles in UnifrakturMaguntia, headlines in Newsreader and controls in Instrument Sans. Double rules frame the masthead. Keep other dividers thin. Use short sentence case labels. Give the primary action a dark red fill. Use black text on paper for secondary actions. Keep color photography central. Let a printed page cast a slight shadow. Keep controls flat.
 
 Use Emma and James's barn wedding in the Hudson Valley on 12 June 2027. The paper is The Wedding Times. Show candid photographs of the couple walking through confetti, Grandpa Joe twirling Emma on the dance floor, dinner under festoon lights and the cake cutting. Use Ben's headline "Grandpa Joe hits the dance floor". His caption reads "He taught the best man a step from 1962. By the second song, the whole table had joined in." Show real photos and readable text. Leave the guest photo in color unless the couple selects black and white.
 
 ## Wedding archive
 
-Design Guestpaper as a private wedding album with an editable printed edition. Keep the supplied Guestpaper logo in the header. Use linen #F8F2E7, charcoal #25231F, olive #354A3C, muted gold #9A8052 for fine rules and wine #850E19 for the main action. Set the couple's names and the paper title in Newsreader italic. Use regular Newsreader for stories and Instrument Sans for navigation and forms. Give photographs generous margins, a fine inset border and small captions below. Arrange portraits and wide shots at their natural proportions. Use a contact sheet for browsing and a single large photograph for selection. Reserve blackletter for the logo. Keep paper texture out of fields and photos. On the projector, use charcoal around a framed photograph, an ivory headline and a high contrast QR card.
+Design Afterglow as a private wedding album with an editable printed edition. Keep the supplied Afterglow logo in the header. Use linen #F8F2E7, charcoal #25231F, olive #354A3C, muted gold #9A8052 for fine rules and wine #850E19 for the main action. Set the couple's names and the paper title in Newsreader italic. Use regular Newsreader for stories and Instrument Sans for navigation and forms. Give photographs generous margins, a fine inset border and small captions below. Arrange portraits and wide shots at their natural proportions. Use a contact sheet for browsing and a single large photograph for selection. Reserve blackletter for the logo. Keep paper texture out of fields and photos. On the projector, use charcoal around a framed photograph, an ivory headline and a high contrast QR card.
 
 Use Emma and James's wedding in the Hudson Valley on 12 June 2027. The Wedding Times opens with the couple walking through confetti. Inside, pair a dance floor photograph with Ben's headline "Grandpa Joe hits the dance floor". Include Aunt Carol's note "Wishing you a lifetime of Sunday pancakes." Include a guest vote about who will start dancing first. Keep the examples consistent across the album, projector and print editor.
 
@@ -20,7 +20,7 @@ Create a 1440 by 960 desktop design and a 390 by 844 mobile design unless the pr
 
 ## Homepage
 
-Put the logo, How it works, Examples, Pricing, My weddings and a red "Try the demo" button in the header. Pair a headline and two actions with a large, slightly angled printed newspaper showing Emma and James. Use "Your wedding, in your guests' own words." Explain how guests scan a table QR code and see their photos on the projector, then how the couple edits and prints a newspaper after the reception. Show "Try the demo" and "See examples" above the fold, with "Free · no account · takes 5 minutes" beneath. Below, show Before, During and After in three columns, then the Brooklyn, Tuscany and Lahore examples, in that order. End with "Rehearse free. Go live for $39 per wedding."
+Put the logo, How it works, Examples, Pricing, My weddings and a red "Try the demo" button in the header. Pair a headline and two actions with a large, slightly angled printed newspaper showing Emma and James. Use "Your wedding, as everyone saw it." Explain how guests scan a table QR code and see their photos on the projector, then how the couple edits and prints a newspaper after the reception. Show "Try the demo" and "See examples" above the fold, with "Free · no account · takes 5 minutes" beneath. Below, show Before, During and After in three columns, then the Brooklyn, Tuscany and Lahore examples, in that order. End with "Rehearse free. Go live for $39 per wedding."
 
 ## Try a wedding
 

@@ -1,7 +1,7 @@
 import type { GuestRoom, Inbox } from "../guest/shared";
 import type { Wedding } from "./wedding";
 
-export const rehearsalKey = "guestpaper:open-rehearsal";
+export const rehearsalKey = "afterglow:open-rehearsal";
 export type RehearsalLink = { weddingId: string; editor: string; expiresAt: string };
 export type RehearsalDeskData = {
   wedding: Wedding;

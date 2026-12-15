@@ -12,7 +12,7 @@ export async function POST(request: Request) {
     if (!isSampleName(sample)) return Response.json({ error: "Choose a sample wedding." }, { status: 400 });
     after(async () => {
       try { await cleanExpiredDemos(); await removeRetiredPhotos(); }
-      catch { console.error("Couldn't clean expired Guestpaper demos."); }
+      catch { console.error("Couldn't clean expired Afterglow demos."); }
     });
     return Response.json(await createDemo(sample), { status: 201 });
   } catch (error) {

@@ -1,4 +1,4 @@
-# Guestpaper
+# Afterglow
 
 Collect guest photos by QR code, show approved photos on a live wall, customize a wedding newspaper and download the full photo archive.
 
@@ -11,11 +11,11 @@ npm ci
 npm run dev
 ```
 
-Open [Guestpaper](http://127.0.0.1:3000). The homepage demo, sample newspaper and local wedding drafts work without Supabase. Two-device demo rooms, account-free rehearsals, and account saves need the Supabase settings below.
+Open [Afterglow](http://127.0.0.1:3000). The homepage demo, sample newspaper and local wedding drafts work without Supabase. Two-device demo rooms, account-free rehearsals, and account saves need the Supabase settings below.
 
 ## Deploy the rehearsal on Vercel
 
-Set the Guestpaper repository and production branch in Vercel. If the production branch is `main`, merging to it starts a production deployment. Configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and the server-only `SUPABASE_SECRET_KEY` for the deployed environment. Apply migrations to that same Supabase project through `20261215120000_presentation_settings.sql`. Add the server-only `GROQ_API_KEY` for AI features.
+Set the Afterglow repository and production branch in Vercel. If the production branch is `main`, merging to it starts a production deployment. Configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and the server-only `SUPABASE_SECRET_KEY` for the deployed environment. Apply migrations to that same Supabase project through `20261215120000_presentation_settings.sql`. Add the server-only `GROQ_API_KEY` for AI features.
 
 Create new QR cards from the Vercel production address. A card always points to the address where it was created. Guests must be able to reach that URL without Vercel Deployment Protection. The free rehearsal uses no Supabase sign-in, SMTP, or Stripe. Those services are needed when someone saves to an account or checks out.
 
@@ -56,7 +56,7 @@ Set the server-only `GROQ_API_KEY` to enable headline suggestions and newspaper 
 
 The public [Privacy page](http://localhost:3000/privacy) covers upload visibility, retention, and removal. [Help](http://localhost:3000/help) explains the guest and host workflows.
 
-Guests need no account. Their browser stores the current draft or delivery receipt. After confirmed delivery, Guestpaper removes the local photo. A dropped response locks the submission for a safe retry. Choose **Clear this device** to remove the draft or receipt.
+Guests need no account. Their browser stores the current draft or delivery receipt. After confirmed delivery, Afterglow removes the local photo. A dropped response locks the submission for a safe retry. Choose **Clear this device** to remove the draft or receipt.
 
 ## Reception controls and newspaper editor
 
@@ -70,13 +70,13 @@ The browser re-encodes photos to discard metadata. The upload handler validates 
 
 ## Stripe checkout
 
-Going live costs US $39 once per wedding. Start a rehearsal, check the QR under **Before the wedding → Table card**, then choose **Go live: $39** at the top of the studio. Stripe hosts the card form. Guestpaper creates the product and price as part of Checkout, so you can skip the Stripe product catalog. Use test keys and test cards during setup. To accept real payments, set `STRIPE_PAYMENT_MODE=live`, a live Stripe secret key, the signing secret for the live webhook, and your deployed HTTPS origin. Configure Supabase Auth email delivery and the deployed redirect URLs so new customers can sign in to keep their rehearsal.
+Going live costs US $39 once per wedding. Start a rehearsal, check the QR under **Before the wedding → Table card**, then choose **Go live: $39** at the top of the studio. Stripe hosts the card form. Afterglow creates the product and price as part of Checkout, so you can skip the Stripe product catalog. Use test keys and test cards during setup. To accept real payments, set `STRIPE_PAYMENT_MODE=live`, a live Stripe secret key, the signing secret for the live webhook, and your deployed HTTPS origin. Configure Supabase Auth email delivery and the deployed redirect URLs so new customers can sign in to keep their rehearsal.
 
-Stripe sends a signed webhook after payment. Guestpaper also checks with Stripe when the host returns. The server verifies the paid session, its line item and the saved order before it opens the live room. Retrying checkout reuses the open session. Repeated confirmations use the same order. Activation opens new guest, reader and venue screen links, allows 200 submissions and unlocks the full A4 PDF. The saved wedding opening carries over. Rehearsal stories stay in the archive until the owner deletes the wedding.
+Stripe sends a signed webhook after payment. Afterglow also checks with Stripe when the host returns. The server verifies the paid session, its line item and the saved order before it opens the live room. Retrying checkout reuses the open session. Repeated confirmations use the same order. Activation opens new guest, reader and venue screen links, allows 200 submissions and unlocks the full A4 PDF. The saved wedding opening carries over. Rehearsal stories stay in the archive until the owner deletes the wedding.
 
 ### Set up Stripe for the first time
 
-1. Create a [Stripe account](https://dashboard.stripe.com/register). In the account picker choose **Switch to sandbox**, then **Create sandbox**. Name it Guestpaper. You can test before activating Stripe for live payments. [Stripe sandbox setup](https://docs.stripe.com/sandboxes/dashboard/manage#create-a-sandbox)
+1. Create a [Stripe account](https://dashboard.stripe.com/register). In the account picker choose **Switch to sandbox**, then **Create sandbox**. Name it Afterglow. You can test before activating Stripe for live payments. [Stripe sandbox setup](https://docs.stripe.com/sandboxes/dashboard/manage#create-a-sandbox)
 2. In that sandbox, open **Developers** and **API keys**. Copy the secret key that starts with `sk_test_`. Set it as `STRIPE_SECRET_KEY` on your server. Keep it out of Git and chat. [Stripe API keys](https://docs.stripe.com/keys)
 3. Apply [the Stripe checkout migration](supabase/migrations/20261213150000_stripe_checkout.sql) to the Supabase project that your test app uses. On an existing project with the earlier migrations applied, paste this migration into a new query in **SQL Editor** and run it. For a new project, follow the Supabase setup below first.
 

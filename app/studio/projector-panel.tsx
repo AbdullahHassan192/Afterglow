@@ -48,7 +48,7 @@ export function ProjectorPanel({
   const frame = useRef<HTMLIFrameElement>(null);
   // The preview shows a change at once, then reloads when the change has saved.
   const nudge = (patch?: object) =>
-    frame.current?.contentWindow?.postMessage({ type: "guestpaper:screen", patch }, location.origin);
+    frame.current?.contentWindow?.postMessage({ type: "afterglow:screen", patch }, location.origin);
   async function run(action: () => Promise<void>, done: string, patch?: object) {
     setStatus("");
     if (patch) nudge(patch);

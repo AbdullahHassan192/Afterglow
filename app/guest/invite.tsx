@@ -84,7 +84,7 @@ export function InviteCard({
         </span>
         {qr && (
           <a
-            download={"guestpaper-" + mode.toLowerCase() + "-qr.png"}
+            download={"afterglow-" + mode.toLowerCase() + "-qr.png"}
             className="btn secondary small"
             href={qr}
             onClick={() => {

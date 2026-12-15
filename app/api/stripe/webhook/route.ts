@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     await fulfillStripeEvent(stripe, event.data.object.id, settings.live);
     return Response.json({ received: true });
   } catch (error) {
-    console.error("Guestpaper Stripe fulfillment failed.", event.id, error instanceof Error ? error.name : undefined);
+    console.error("Afterglow Stripe fulfillment failed.", event.id, error instanceof Error ? error.name : undefined);
     return new Response("Checkout fulfillment failed.", { status: 503 });
   }
 }

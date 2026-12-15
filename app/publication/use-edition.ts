@@ -59,7 +59,7 @@ export function useEdition(token: string, initial: PublishedEdition, samples = f
     const studio = (event: MessageEvent) => {
       if (event.origin !== location.origin || event.source !== window.parent || window.parent === window) return;
       const message = event.data as { type?: string; patch?: Partial<PublishedEdition> } | null;
-      if (message?.type !== "guestpaper:screen") return;
+      if (message?.type !== "afterglow:screen") return;
       if (message.patch) {
         const patch = message.patch;
         setEdition((edition) => edition && { ...edition, ...patch });

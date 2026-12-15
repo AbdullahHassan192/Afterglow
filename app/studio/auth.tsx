@@ -67,12 +67,12 @@ export function EmailLinkProblem({ problem }: { problem: "browser" | "invalid" }
   return <section className="library">
     <h1>{problem === "browser" ? "Open this link in your original tab" : "This sign-in link didn't work"}</h1>
     {problem === "browser" ? <>
-      <p>Copy the link and paste it into the Guestpaper tab where you asked for the email.
+      <p>Copy the link and paste it into the Afterglow tab where you asked for the email.
         That tab uses the browser profile where your draft and sign-in request are stored.</p>
       <button className="btn" onClick={async () => {
         try {
           await navigator.clipboard.writeText(location.href);
-          setStatus("Link copied. Paste it into the address bar of your original Guestpaper tab.");
+          setStatus("Link copied. Paste it into the address bar of your original Afterglow tab.");
         } catch {
           setStatus("Copy the link directly from this tab's address bar.");
         }
@@ -84,7 +84,7 @@ export function EmailLinkProblem({ problem }: { problem: "browser" | "invalid" }
 }
 
 const codesEnabled = process.env.NEXT_PUBLIC_AUTH_METHOD === "code";
-const pendingEmail = "guestpaper:verification";
+const pendingEmail = "afterglow:verification";
 export function SignIn({ draftId, onVerified }: { draftId?: string; onVerified?: (owner: string) => void }) {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
@@ -156,10 +156,10 @@ export function SignIn({ draftId, onVerified }: { draftId?: string; onVerified?:
     action = onVerified ? "Verify and save" : "Sign in";
   } else if (sent) {
     instruction = "Open the link we sent to " + email + " in this same browser and profile.";
-    if (draftId) instruction += " Guestpaper will save your wedding when you sign in.";
+    if (draftId) instruction += " Afterglow will save your wedding when you sign in.";
   }
   return <form className="sign-in" onSubmit={submit}>
-    <h2 id="sign-title">{sent ? "Check your email" : onVerified ? "Save your wedding" : "Sign in to Guestpaper"}</h2>
+    <h2 id="sign-title">{sent ? "Check your email" : onVerified ? "Save your wedding" : "Sign in to Afterglow"}</h2>
     <p>{instruction}</p>
     {sent ? codesEnabled && <label>Email code<input autoFocus required inputMode="numeric" autoComplete="one-time-code"
       pattern="[0-9]{6,10}" maxLength={10} value={token} onChange={e => setToken(e.target.value.trim())} /></label> :

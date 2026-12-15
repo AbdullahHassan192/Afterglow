@@ -9,12 +9,12 @@ type Properties = Record<string, string | number | boolean>;
 export function analyticsSettings() {
   const token = process.env.POSTHOG_PROJECT_TOKEN?.trim();
   const host = process.env.POSTHOG_HOST?.trim();
-  const configured = process.env.GUESTPAPER_ANALYTICS_ENVIRONMENT ?? process.env.VERCEL_ENV;
+  const configured = process.env.AFTERGLOW_ANALYTICS_ENVIRONMENT ?? process.env.VERCEL_ENV;
   const environment: Environment = configured === "preview" || configured === "production" ? configured : "development";
   if (!analyticsConfigured || !token || !/^phc_[\w-]+$/.test(token) || !host) return null;
   if (!["https://us.i.posthog.com", "https://eu.i.posthog.com"].includes(host) &&
       !(process.env.NODE_ENV === "development" && /^http:\/\/127\.0\.0\.1:\d+$/.test(host))) return null;
-  const configuredTraffic = process.env.GUESTPAPER_ANALYTICS_TRAFFIC;
+  const configuredTraffic = process.env.AFTERGLOW_ANALYTICS_TRAFFIC;
   const traffic = configuredTraffic === "internal" || configuredTraffic === "automated" ? configuredTraffic : "public";
   const release = process.env.VERCEL_GIT_COMMIT_SHA;
   return { token, host, environment, traffic, release: release && /^[a-f0-9]{7,40}$/i.test(release) ? release : undefined };
@@ -25,9 +25,9 @@ export type AnalyticsSettings = NonNullable<ReturnType<typeof analyticsSettings>
 export function requestAnalytics(request: Request) {
   if (request.headers.get("sec-fetch-site") === "cross-site") return null;
   const settings = analyticsSettings();
-  const browserId = request.headers.get("X-Guestpaper-Analytics-Id");
-  const visitId = request.headers.get("X-Guestpaper-Analytics-Visit");
-  const attemptId = request.headers.get("X-Guestpaper-Analytics-Attempt");
+  const browserId = request.headers.get("X-Afterglow-Analytics-Id");
+  const visitId = request.headers.get("X-Afterglow-Analytics-Visit");
+  const attemptId = request.headers.get("X-Afterglow-Analytics-Attempt");
   if (!settings || !isUUID(browserId) || !isUUID(visitId)) return null;
   return { settings, browserId: browserId.toLowerCase(), visitId: visitId.toLowerCase(), attemptId: isUUID(attemptId) ? attemptId.toLowerCase() : null };
 }
@@ -53,8 +53,8 @@ export async function sendAnalytics(settings: AnalyticsSettings, event: Analytic
     headers: {
       Authorization: "Bearer " + settings.token,
       "Content-Type": "application/json",
-      "User-Agent": "Guestpaper/1",
-      "PostHog-Sdk-Info": "guestpaper/1.0.0",
+      "User-Agent": "Afterglow/1",
+      "PostHog-Sdk-Info": "afterglow/1.0.0",
       "PostHog-Request-Id": event.uuid,
       "PostHog-Attempt": String(attempt),
       "PostHog-Request-Timestamp": now,

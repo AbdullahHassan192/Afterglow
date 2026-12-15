@@ -11,8 +11,8 @@ import { siteUrl } from "./site-url";
 
 export const metadata = {
   metadataBase: new URL(siteUrl),
-  openGraph: { siteName: "Guestpaper", type: "website" },
-  title: "Guestpaper | Live wedding gallery and newspaper",
+  openGraph: { siteName: "Afterglow", type: "website" },
+  title: "Afterglow | Your wedding, as everyone saw it",
   description: "Guests share photos from their phones. You show them on the projector during the reception, then print them in your own wedding newspaper.",
 };
 

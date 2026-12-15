@@ -57,7 +57,7 @@ export default function GuestEditor({
   token: string;
   entrySource?: GuestEntrySource;
 }) {
-  const key = "guestpaper:guest:" + token;
+  const key = "afterglow:guest:" + token;
   const [draft, setDraft] = useState<Draft>();
   const [busy, setBusy] = useState<"photo" | "send">();
   const [error, setError] = useState("");

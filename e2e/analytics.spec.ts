@@ -32,7 +32,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   const path = url.pathname;
   if (path === "/i/v1/analytics/events") {
     const { batch } = JSON.parse(await body(request)) as { batch: Capture[] };
-    if (request.headers.authorization !== "Bearer phc_test_guestpaper" || request.headers["posthog-request-id"] !== batch[0].uuid) return json(response, {}, 400);
+    if (request.headers.authorization !== "Bearer phc_test_afterglow" || request.headers["posthog-request-id"] !== batch[0].uuid) return json(response, {}, 400);
     received.push(...batch);
     return json(response, { results: Object.fromEntries(batch.map(event => [event.uuid, { result: "ok" }])) });
   }
@@ -58,11 +58,11 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     };
     return json(response, "saved");
   }
-  if (path === "/rest/v1/guestpaper_analytics_outbox" && request.method === "DELETE") {
+  if (path === "/rest/v1/afterglow_analytics_outbox" && request.method === "DELETE") {
     pending = undefined;
     return response.writeHead(204).end();
   }
-  if (path === "/rest/v1/rpc/claim_guestpaper_analytics") {
+  if (path === "/rest/v1/rpc/claim_afterglow_analytics") {
     claims++;
     return json(response, pending && claims === 1 ? [pending] : []);
   }

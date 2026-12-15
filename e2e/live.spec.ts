@@ -43,7 +43,7 @@ test.fixme("a phone submission reaches the reader and projector only after appro
     await expect(review).toBeVisible({ timeout: 10000 });
     const readerToken = new URL(guest.url()).pathname.split("/").at(-1);
     const path = "/api/paper/" + readerToken;
-    const { editorToken } = await page.evaluate(() => JSON.parse(sessionStorage.getItem("guestpaper:demo:lahore")!));
+    const { editorToken } = await page.evaluate(() => JSON.parse(sessionStorage.getItem("afterglow:demo:lahore")!));
     const editor = await request.get("/api/demo", { headers: { Authorization: "Bearer " + editorToken } });
     const first = (await editor.json()).stories[0];
     const photo = path + "/photo/" + first.id;

@@ -16,7 +16,7 @@ async function asUser(user: string) {
 }
 
 beforeAll(async () => {
-  // Supply the Supabase-owned roles and tables. Run Guestpaper's real SQL unchanged.
+  // Supply the Supabase-owned roles and tables. Run Afterglow's real SQL unchanged.
   await pg.exec(`
     create role authenticated;
     create role anon;
@@ -375,7 +375,7 @@ test("measured story retries and repeated fulfillment queue one event per commit
   const request = crypto.randomUUID();
   await pg.query("insert into weddings(id,partner_one,partner_two,wedding_date) values ($1,'Private first name','Private second name','2027-07-11')", [wedding]);
   const { rows: [{ room }] } = await pg.query<{ room: { id: string; join_token: string } }>("select manage_rehearsal($1,'create') as room", [wedding]);
-  await expect(pg.query("select claim_guestpaper_analytics('preview')")).rejects.toThrow(/permission denied/);
+  await expect(pg.query("select claim_afterglow_analytics('preview')")).rejects.toThrow(/permission denied/);
   await pg.exec("set role service_role");
   const measured = () => pg.query("select record_guest_story_measured($1,$2,$3,'Private headline','Private caption','Private byline',50,null,'preview',$4,$5,$6) as result",
     [room.join_token, request, `${room.id}/${crypto.randomUUID()}.jpg`, browser, visit, attempt]);
@@ -387,9 +387,9 @@ test("measured story retries and repeated fulfillment queue one event per commit
   await pg.query(update, [wedding, checkoutBrowser, visit]);
   for (let i = 0; i < 2; i++) await pg.query("select activate_wedding_edition($1,$2,'cs_test_measured')", [wedding, alice]);
 
-  expect((await pg.query("select * from claim_guestpaper_analytics('production')")).rows).toEqual([]);
+  expect((await pg.query("select * from claim_afterglow_analytics('production')")).rows).toEqual([]);
   const claim = () => pg.query<{ uuid: string; event: string; distinct_id: string; timestamp: string; properties: object; attempts: number }>(
-    "select * from claim_guestpaper_analytics('preview') order by event",
+    "select * from claim_afterglow_analytics('preview') order by event",
   );
   const { rows: events } = await claim();
   expect(events.map(event => event.event)).toEqual(["checkout_started", "guest_story_submitted", "wedding_edition_unlocked"]);
@@ -401,7 +401,7 @@ test("measured story retries and repeated fulfillment queue one event per commit
   expect(JSON.stringify(events)).not.toMatch(/private|cs_test|\.jpg/i);
   expect((await claim()).rows).toEqual([]);
   await pg.exec("reset role");
-  await pg.query("update guestpaper_analytics_outbox set next_attempt_at=now() where uuid=$1", [story.uuid]);
+  await pg.query("update afterglow_analytics_outbox set next_attempt_at=now() where uuid=$1", [story.uuid]);
   await pg.exec("set role service_role");
   expect((await claim()).rows).toEqual([{ ...story, attempts: 2 }]);
 });

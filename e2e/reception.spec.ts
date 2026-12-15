@@ -22,7 +22,7 @@ test("a real host can invite a reviewer, withdraw access and reset a rehearsal",
   const admin = createClient(url, process.env.SUPABASE_SECRET_KEY!, { auth });
   const owner = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth });
   const credentials = {
-    email: "guestpaper-" + crypto.randomUUID() + "@example.com",
+    email: "afterglow-" + crypto.randomUUID() + "@example.com",
     password: crypto.randomUUID() + "a8!",
   };
   const result = await admin.auth.admin.createUser({ ...credentials, email_confirm: true });

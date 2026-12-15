@@ -9,7 +9,7 @@ export async function POST(request: Request) {
       headers: { "Cache-Control": "private, no-store" },
     });
   } catch (error) {
-    if (!(error instanceof GuestError)) console.error("Guestpaper checkout request failed.", error instanceof Error ? error.name : undefined);
+    if (!(error instanceof GuestError)) console.error("Afterglow checkout request failed.", error instanceof Error ? error.name : undefined);
     return guestFailure(error);
   }
 }

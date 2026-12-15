@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SitePage } from "../site-chrome";
 
-export const metadata = { title: "Help | Guestpaper", description: "Get help with table cards, rehearsals, the projector and printing your wedding newspaper." };
+export const metadata = { title: "Help | Afterglow", description: "Get help with table cards, rehearsals, the projector and printing your wedding newspaper." };
 
 export default function HelpPage() {
   return (

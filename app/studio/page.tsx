@@ -35,7 +35,7 @@ function ResumeRehearsal() {
 
 function LocalDraft({ owner }: { owner?: string }) {
   const [draft, setDraft] = useState<Draft>();
-  const key = owner ? "guestpaper:" + owner + ":new" : "guestpaper:new";
+  const key = owner ? "afterglow:" + owner + ":new" : "afterglow:new";
   useEffect(() => {
     get<Draft>(key)
       .then(setDraft)
@@ -170,7 +170,7 @@ function Papers({ email, owner }: { email?: string; owner: string }) {
                       return;
                     try {
                       const result = await retireData(w.id, "delete");
-                      await del("guestpaper:" + owner + ":" + w.id).catch(() => {});
+                      await del("afterglow:" + owner + ":" + w.id).catch(() => {});
                       setPapers((list) => list?.filter((row) => row.id !== w.id));
                       if (result.pending) setError("Wedding removed. Photo cleanup is pending.");
                     } catch (e) {
@@ -185,7 +185,7 @@ function Papers({ email, owner }: { email?: string; owner: string }) {
           </article>
         );
       })}
-      {papers?.length === 0 && <p>Start a free rehearsal to try Guestpaper. Weddings you keep by going live appear here.</p>}
+      {papers?.length === 0 && <p>Start a free rehearsal to try Afterglow. Weddings you keep by going live appear here.</p>}
     </section>
   );
 }

@@ -6,7 +6,7 @@ import { stripeSettings } from "./server";
 import Purchase from "./purchase";
 import "./order.css";
 
-export const metadata = { title: "Go live | Guestpaper", robots: { index: false }, referrer: "no-referrer" };
+export const metadata = { title: "Go live | Afterglow", robots: { index: false }, referrer: "no-referrer" };
 
 export default async function Checkout({ searchParams }: { searchParams: Promise<{ wedding?: string; result?: string }> }) {
   const { wedding, result } = await searchParams;
