@@ -4,6 +4,7 @@ export type Wedding = {
   id: string;
   partner_one: string;
   partner_two: string;
+  // "" until the couple picks a date. The database stores that as null.
   wedding_date: string;
   publication: string | null;
   venue: string;
@@ -43,7 +44,7 @@ export function title(w: Names & Pick<Wedding, "publication">) {
   return w.publication?.trim() || suggestedTitle(w);
 }
 
-export function dateLine(date: string) {
+export function dateLine(date: string | null) {
   return date ? new Intl.DateTimeFormat("en-GB", {
     day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
   }).format(new Date(date + "T00:00:00Z")) : "Wedding date";
@@ -52,7 +53,7 @@ export function dateLine(date: string) {
 export function fields(w: Draft, path: string | null) {
   return {
     partner_one: w.partner_one.trim(), partner_two: w.partner_two.trim(),
-    wedding_date: w.wedding_date, venue: w.venue.trim(), publication: w.publication?.trim() || null,
+    wedding_date: w.wedding_date || null, venue: w.venue.trim(), publication: w.publication?.trim() || null,
     opening_story: w.opening_story.trim(), editor_note: w.editor_note.trim(),
     cover_path: path, crop: w.crop,
   };

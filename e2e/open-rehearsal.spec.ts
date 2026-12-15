@@ -13,8 +13,8 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     await page.getByLabel("First partner").fill("Ava");
     await page.getByLabel("Second partner").fill("Kai");
     await page.getByRole("button", { name: /^Wedding date/ }).click();
-    await page.getByLabel("Month").selectOption("May");
-    await page.getByLabel("Year").selectOption("2027");
+    await page.getByLabel("Month", { exact: true }).selectOption("May");
+    await page.getByLabel("Year", { exact: true }).selectOption("2027");
     await page.getByRole("button", { name: "Tuesday, 25 May 2027" }).click();
     await page.getByLabel("Newspaper title").fill("The Lakeside Times");
     const created = page.waitForResponse(
@@ -26,17 +26,20 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     await page.getByRole("button", { name: "I’ll explore" }).click();
     const nav = page.getByRole("navigation", { name: "Studio" });
     const open = (view: string) => nav.getByRole("button", { name: view, exact: true }).click();
-    // Before → Details: the cover photo is added inside the studio, not on the start screen.
+    // Details: the cover photo is added inside the studio, not on the start screen.
+    await open("Details");
     await page.getByLabel("Add a cover photo").setInputFiles("public/weddings/tuscany.webp");
     await expect(page.getByAltText("Your cover photo")).toBeVisible();
     await page.getByLabel("Opening story").fill("We met by the lake in June.");
     await page.getByRole("button", { name: "Save details" }).click();
     await expect(page.getByText("Details saved.")).toBeVisible();
     await open("Table card");
-    await expect(page.getByAltText("Rehearsal guest QR code")).toBeVisible();
-    await page.getByRole("button", { name: "Customize table card" }).click();
+    await expect(page.locator(".card-stage").getByAltText("Guest QR code")).toBeVisible();
+    await page.getByRole("button", { name: "Customize card" }).click();
     const card = page.getByRole("dialog", { name: "Table card" });
-    await card.getByLabel("Newspaper name").fill("The Lakeside Table Edition");
+    // The card's name and date come from Details.
+    await expect(card.locator(".card-masthead")).toContainText("The Lakeside Times");
+    await expect(card.locator(".card-masthead")).toContainText("25 May 2027");
     await card.getByLabel("Table name or number").fill("Table 4");
     await card.getByLabel("Add a card photo").setInputFiles("public/weddings/tuscany.webp");
     await expect(card.locator(".card-photo")).toBeVisible();
@@ -47,7 +50,7 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     expect(printed.toString("latin1").match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
     await page.emulateMedia({ media: "screen" });
     await card.getByRole("button", { name: "Close" }).click();
-    const guestUrl = await page.getByLabel("Guest link").inputValue();
+    const guestUrl = (await page.getByRole("link", { name: "Open guest page" }).getAttribute("href"))!;
     await open("Guest page");
     await page.getByLabel("Guest welcome").fill("Leave a note for us by the lake.");
     await choose(page.getByRole("combobox", { name: "Theme", exact: true }), "garden");
@@ -58,13 +61,13 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     await open("Game");
     // Replace the two sample questions with the couple's own.
     await expect(page.getByLabel("Question 1")).toHaveValue("cry during the vows?");
-    await page.getByRole("button", { name: "Remove", exact: true }).first().click();
-    await page.getByRole("button", { name: "Remove", exact: true }).first().click();
+    await page.getByRole("button", { name: "Remove question" }).first().click();
+    await page.getByRole("button", { name: "Remove question" }).first().click();
     await page.getByRole("button", { name: "Add question" }).click();
     await page.getByLabel("Question 1").fill("Start dancing before dinner?");
     await page.getByRole("button", { name: "Kai · 0 votes" }).click();
     await page.getByRole("button", { name: "Save game" }).click();
-    await expect(page.getByText("Guests can play on the invitation page.")).toBeVisible();
+    await expect(page.getByText("Game saved. Guests can play on the guest page.")).toBeVisible();
 
     await guest.goto(guestUrl);
     await expect(guest.getByRole("heading", { name: "The Lakeside Times" })).toBeVisible();
@@ -90,7 +93,7 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     await guest.getByRole("button", { name: "Send note" }).click();
     await expect(guest.getByText("Thanks for leaving us a note.")).toBeVisible();
 
-    await nav.getByRole("button", { name: "During the reception" }).click();
+    await open("Reception");
     const screenUrl = await page.getByRole("link", { name: "Open projector" }).getAttribute("href");
     await page.getByText("More projector options").click();
     await page.getByLabel("Use custom layout").check();
@@ -102,20 +105,23 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     await expect(projector.locator(".venue-custom .qr-left")).toBeVisible();
     await expect(projector.getByRole("heading", { name: "The first dance by the lake" })).toHaveCount(0);
     await page.getByRole("button", { name: "View story The first dance by the lake" }).click();
-    await page.getByRole("button", { name: "Show on screen" }).click();
+    await page.getByRole("button", { name: "Approve", exact: true }).click();
     await expect(projector.getByRole("heading", { name: "The first dance by the lake" })).toBeVisible({
       timeout: 20000,
     });
-    await page.getByRole("button", { name: "Approve for print" }).click();
-
-    await page.keyboard.press("Escape");
-    await nav.getByRole("button", { name: "After the wedding" }).click();
-    await open("Album");
-    await expect(
-      page.locator(".album").getByRole("img", { name: "The first dance by the lake" }).first(),
-    ).toBeVisible();
-    await page.getByRole("button", { name: /Games 1/ }).click();
-    await expect(page.getByText("Ava got 0 votes. Kai got 1. You chose Kai.")).toBeVisible();
+    // The review moves on to the next pending item. Close it and approve the guest's note from the list.
+    const review = page.locator("dialog.pending-story-dialog[open]");
+    await expect(review).toBeVisible();
+    await review.getByRole("button", { name: "Close" }).click();
+    await expect(review).toHaveCount(0);
+    await page.getByRole("button", { name: "View message from guest" }).first().click();
+    await page.getByRole("button", { name: "Approve", exact: true }).click();
+    await expect(page.getByText("Note approved for your newspaper.")).toBeVisible();
+    if (await review.count()) await review.getByRole("button", { name: "Close" }).click();
+    await expect(review).toHaveCount(0);
+    // Every photo and note sits under All, the album that used to be its own view.
+    await page.getByRole("button", { name: /^All/ }).click();
+    await expect(page.getByRole("button", { name: "View story The first dance by the lake" })).toBeVisible();
 
     const archive = page.waitForResponse((response) => response.url().endsWith("/api/photos"));
     await page.getByRole("button", { name: "Download photos (.zip)" }).click();
@@ -124,18 +130,22 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
       "Guest photos/Photo-001.jpg",
     ]);
 
-    await open("Share");
-    const reader = await page.getByRole("link", { name: "Read online" }).getAttribute("href");
+    await open("Game");
+    await expect(page.getByRole("button", { name: "Kai · 1 votes" })).toBeVisible();
+
+    await open("Newspaper");
+    const reader = await page.getByRole("link", { name: "Open online newspaper" }).getAttribute("href");
     await guest.goto(new URL(reader!, page.url()).href);
     await expect(guest.getByRole("heading", { name: "The first dance by the lake" })).toBeVisible();
     await expect(guest.getByText("Keep dancing together.")).toHaveCount(0);
-    // After → Newspaper opens the editor in the page.
-    await open("Newspaper");
+    // Newspaper opens the editor in the page.
     const editor = page.getByRole("region", { name: "Newspaper editor" });
     await expect(editor.locator(".desk-preview .original-cover")).toContainText("The Lakeside Times");
     await editor.getByRole("button", { name: "Page 2", exact: true }).click();
     await expect(editor.locator(".desk-preview")).toContainText("The first dance by the lake");
-    await expect(editor.locator(".desk-preview .press-results table")).toContainText(
+    // The game results close the last page.
+    await editor.getByRole("group", { name: "Pages" }).getByRole("button").nth(-2).click();
+    await expect(editor.locator(".desk-preview .press-results")).toContainText(
       "Start dancing before dinner?",
     );
     await editor.getByRole("button", { name: "+ Page", exact: true }).click();

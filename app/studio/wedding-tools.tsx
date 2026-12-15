@@ -66,13 +66,13 @@ export function WeddingTools({
             </label>
             <div className="wedding-tool-buttons">
               <button
-                className="link"
+                className="btn secondary small"
                 onClick={() => save({ p_step: -1, p_scene: "stories" }, "Stepped back. Rotation paused.")}
               >
                 Previous
               </button>
               <button
-                className="link"
+                className="btn secondary small"
                 onClick={() => save({ p_step: 1, p_scene: "stories" }, "Stepped forward. Rotation paused.")}
               >
                 Next
@@ -117,7 +117,7 @@ export function WeddingTools({
               Use 3–40 lowercase letters, numbers or hyphens. Leave blank to remove the custom link. Replacing the
               guest link also resets its custom address.
             </p>
-            <button className="link" disabled={saving}>
+            <button className="btn secondary small" disabled={saving}>
               Save custom link
             </button>
           </form>

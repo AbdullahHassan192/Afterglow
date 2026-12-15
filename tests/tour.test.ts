@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { completed, firstRealPhoto, nextStep, questionSignature, steps, type TourState } from "../app/studio/tour/steps";
+import { completed, coreSteps, firstRealPhoto, nextStep, questionSignature, steps, type TourState } from "../app/studio/tour/steps";
 import { parseBrowserEvent } from "../app/analytics/events";
 
 const sampleGame = [
@@ -24,7 +24,7 @@ function fresh(): TourState {
 
 test("a new rehearsal starts with nothing ticked off", () => {
   expect([...completed(fresh())]).toEqual([]);
-  expect(nextStep(completed(fresh()))?.id).toBe("details");
+  expect(nextStep(completed(fresh()))?.id).toBe("card");
 });
 
 test("steps tick off from saved data, not from the sample content", () => {
@@ -67,12 +67,23 @@ test("steps that need two actions wait for both", () => {
   expect(completed(state)).toEqual(new Set(["projector", "newspaper", "card"]));
 });
 
-test("next step skips finished ones and wraps around", () => {
-  const done = new Set(["details", "card", "welcome"] as const);
-  expect(nextStep(done)?.id).toBe("card-print");
-  expect(nextStep(done, "card-print")?.id).toBe("game");
-  expect(nextStep(done, "newspaper")?.id).toBe("card-print");
+test("next step follows the core steps, skipping finished ones and wrapping around", () => {
+  const done = new Set(["card", "approve", "details"] as const);
+  expect(nextStep(done)?.id).toBe("guest");
+  expect(nextStep(done, "guest")?.id).toBe("projector");
+  expect(nextStep(done, "newspaper")?.id).toBe("guest");
+  // Optional steps are a detour: after one, the tour goes back to the first unfinished core step.
+  expect(nextStep(done, "welcome")?.id).toBe("guest");
+  expect(nextStep(new Set(coreSteps.map((step) => step.id)), "game")).toBeUndefined();
   expect(nextStep(new Set(steps.map((step) => step.id)))).toBeUndefined();
+});
+
+test("five core steps, and printing is optional", () => {
+  expect(coreSteps.map((step) => step.id)).toEqual(["card", "guest", "approve", "projector", "newspaper"]);
+  expect(steps.find((step) => step.id === "card-print")?.optional).toBe(true);
+  // Every tip offers an optional step.
+  for (const step of coreSteps)
+    if (step.tip) expect(steps.find((other) => other.id === step.tip!.step)?.optional).toBe(true);
 });
 
 test("onboarding analytics events accept the tour's steps only", () => {

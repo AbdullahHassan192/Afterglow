@@ -17,9 +17,9 @@ const questions = [
     q: "How does printing work?",
     a: (
       <>
-        After the wedding, open <strong>After the wedding → Newspaper</strong>. We lay out the pages from your approved
-        photos, notes and game results, and you can change anything. Choose <strong>Print or save PDF</strong>, pick A4,
-        turn off headers and footers and set margins to None. A rehearsal newspaper carries a rehearsal watermark;
+        After the wedding, open <strong>Newspaper</strong> in your studio. We lay out the pages from your approved
+        photos, notes and game results, and you can change anything. Choose <strong>Print or save PDF</strong>: the pages
+        are already set to A4 with no margins. A rehearsal newspaper carries a rehearsal watermark;
         going live removes it.
       </>
     ),
@@ -50,7 +50,7 @@ const questions = [
       <>
         Your rehearsal stays open for 24 hours. When you’re ready, choose <strong>Go live: {editionPrice}</strong> at the
         top of your rehearsal and sign in to keep the wedding. After checkout, print your new table card from{" "}
-        <strong>Before the wedding → Table card</strong>. <Link className="link" href="/help">More in Help</Link>
+        <strong>Table card</strong>. <Link className="link" href="/help">More in Help</Link>
       </>
     ),
   },

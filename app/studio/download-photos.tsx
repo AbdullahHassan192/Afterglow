@@ -32,8 +32,8 @@ export function DownloadPhotos({ weddingId, editorToken }: { weddingId: string; 
     }
   }
   return (
-    <div>
-      <button className="link" disabled={busy} onClick={download}>
+    <div className="copy-link">
+      <button className="btn secondary small" disabled={busy} onClick={download}>
         {busy ? "Preparing photo archive…" : "Download photos (.zip)"}
       </button>
       <small role="status">{status}</small>

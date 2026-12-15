@@ -13,6 +13,7 @@ export function InviteCard({
   mode,
   names,
   newspaper,
+  dateline,
   alias,
   weddingId,
   analytics,
@@ -20,6 +21,8 @@ export function InviteCard({
   token: string;
   names?: string;
   newspaper?: string;
+  // The date and venue from Details, printed under the names.
+  dateline?: string;
   alias?: string;
   weddingId?: string;
   analytics?: AnalyticsContext;
@@ -57,72 +60,66 @@ export function InviteCard({
     return () => clearTimeout(timer);
   }, [status]);
 
-  return (
-    <div className="invite-card">
-      <div className="invite-code" data-tour="guest-qr">
-        {qr && <img alt={mode + " guest QR code"} src={qr} width={158} height={158} />}
-        <strong>{mode}</strong>
-      </div>
-      <div className="invite-link">
-        <label>
-          Guest link <input type="url" value={url} readOnly onFocus={(event) => event.target.select()} />
-        </label>
-        <div className="invite-actions">
-          <button
-            type="button"
-            className="link"
-            disabled={!url}
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(url);
-                if (analytics) track("invite_action_completed", { ...analytics, action: "copy_guest_link" });
-                setStatus("Guest link copied.");
-              } catch {
-                setStatus("Select and copy the guest link above.");
-              }
+  const actions = (
+    <div className="invite-link">
+      <div className="actions">
+        <button
+          type="button"
+          className="btn secondary small"
+          disabled={!url}
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(url);
+              if (analytics) track("invite_action_completed", { ...analytics, action: "copy_guest_link" });
+              setStatus("Guest link copied.");
+            } catch {
+              window.prompt("Select and copy the guest link", url);
+            }
+          }}
+        >
+          {status === "Guest link copied." ? "Copied" : "Copy guest link"}
+        </button>
+        <span role="status" className="sr-only">
+          {status}
+        </span>
+        {qr && (
+          <a
+            download={"guestpaper-" + mode.toLowerCase() + "-qr.png"}
+            className="btn secondary small"
+            href={qr}
+            onClick={() => {
+              tourSignal("card-printed");
+              if (analytics) track("invite_action_completed", { ...analytics, action: "download_qr" });
             }}
           >
-            {status === "Guest link copied." ? "Copied" : "Copy guest link"}
-          </button>
-          <span role="status" className={status === "Guest link copied." ? "sr-only" : "copy-status"}>
-            {status}
-          </span>
-          {url && (
-            <a className="link" href={url} target="_blank" rel="noreferrer">
-              Open guest page
-            </a>
-          )}
-        </div>
-        {qr && (
-          <div className="invite-actions">
-            <a
-              download={"guestpaper-" + mode.toLowerCase() + "-qr.png"}
-              className="link"
-              href={qr}
-              onClick={() => {
-                tourSignal("card-printed");
-                if (analytics) track("invite_action_completed", { ...analytics, action: "download_qr" });
-              }}
-            >
-              Download QR image
-            </a>
-          </div>
-        )}
-        {qrError && <p role="alert">{qrError}</p>}
-        {names && qr && (
-          <TableCard
-            names={names}
-            newspaper={newspaper}
-            weddingId={weddingId ?? token}
-            qr={qr}
-            url={url}
-            rehearsal={mode === "Rehearsal"}
-            onOpen={() => {
-              if (analytics) track("invite_action_completed", { ...analytics, action: "open_table_card" });
-            }}
-          />
+            Download QR image
+          </a>
         )}
       </div>
+      {url && (
+        <a className="link" href={url} target="_blank" rel="noreferrer" data-tour="guest-link">
+          Open guest page
+        </a>
+      )}
+      {qrError && <p role="alert">{qrError}</p>}
     </div>
+  );
+
+  if (!qr || !names) return <div className="invite-card">{actions}</div>;
+  return (
+    <TableCard
+      names={names}
+      newspaper={newspaper}
+      dateline={dateline}
+      weddingId={weddingId ?? token}
+      qr={qr}
+      url={url}
+      rehearsal={mode === "Rehearsal"}
+      onOpen={() => {
+        if (analytics) track("invite_action_completed", { ...analytics, action: "open_table_card" });
+      }}
+    >
+      {actions}
+    </TableCard>
   );
 }

@@ -16,6 +16,7 @@ import { newId, readerPath, sampleEdition, storyTextLimits, type GuestPage } fro
 import {GuestGame} from "./game";
 import { GuestMessage } from "./message";
 import { Select } from "../ui/select";
+import { Range } from "../ui/controls";
 
 type Draft = {
   requestId: string;
@@ -380,7 +381,7 @@ export default function GuestEditor({
       </header>
       <section className="guest-heading">
         <h1>{wedding.publication}</h1><strong>{wedding.names}</strong>
-        {appearance.showDate&&<p>{wedding.date}</p>}
+        {appearance.showDate&&wedding.date&&<p>{wedding.date}</p>}
       </section>
       {appearance.showCover&&wedding.hasCover&&<img className="guest-banner" alt="" src={"/api/paper/"+reader+"/photo/opening"}/>}
       {closed && !draft?.sent && (
@@ -437,7 +438,7 @@ export default function GuestEditor({
                       <fieldset disabled={locked}>
                         <div className="crop">
                           <label htmlFor="guest-crop">Move photo</label>
-                          <input id="guest-crop" type="range" min={0} max={100} value={draft.crop}
+                          <Range id="guest-crop" min={0} max={100} value={draft.crop}
                             onChange={(e) => change({ crop: +e.target.value })} />
                           <button type="button" className="link" onClick={() => change({ crop: 50 })}>Reset</button>
                         </div>

@@ -35,7 +35,7 @@ export function HostGame({
         if (error) throw error;
       }
       await refresh();
-      say(written.length ? "Guests can play on the invitation page." : "Game removed.");
+      say(written.length ? "Game saved. Guests can play on the guest page." : "Game removed.");
     } catch {
       say("Could not save the game. Try again.");
     } finally {
@@ -69,15 +69,16 @@ export function HostGame({
                 {name} · {tally[j]} votes
               </button>
             ))}
-            <button className="link" onClick={() => edit(questions.filter((_, k) => i !== k))}>
-              Remove
+            <button className="btn danger small" type="button" onClick={() => edit(questions.filter((_, k) => i !== k))}>
+              Remove question
             </button>
           </fieldset>
         );
       })}
       <p>Changing a question starts a fresh vote.</p>
       <button
-        className="link"
+        className="btn secondary small"
+        type="button"
         disabled={busy || questions.length >= 6}
         onClick={() =>
           edit([...questions, blank()])

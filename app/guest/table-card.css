@@ -158,7 +158,7 @@
 .table-card-fields legend {
   padding-right: 8px;
 }
-.table-card-fields :is(input:not([type="checkbox"]), textarea, select) {
+.table-card-fields :is(input:not([type="checkbox"], [type="color"]), textarea, select) {
   display: block;
   width: 100%;
   min-width: 0;
@@ -188,10 +188,66 @@
 .card-field-row label {
   flex: 1 1 74px;
 }
-.table-card-fields .card-check {
-  display: inline-flex;
-  gap: 6px;
-  margin: 8px 10px 0 0;
+.card-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin-top: 8px;
+}
+.table-card-fields .check {
+  font-weight: 450;
+}
+.card-colors {
+  display: grid;
+  gap: 14px;
+  margin-top: 8px;
+}
+.card-from-details {
+  font-size: 14px;
+  color: #5a5147;
+  padding: 10px 12px;
+  background: #f3efe6;
+  border-left: 3px solid var(--red);
+}
+/* The Table card view: the card itself, with what to do with it beside it. */
+.card-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  gap: clamp(20px, 3.5cqw, 44px);
+  align-items: start;
+  margin: 18px 0 22px;
+}
+.card-stage-art {
+  padding: clamp(14px, 2.4cqw, 28px);
+  background: #e9e4da;
+  border-radius: 4px;
+}
+.card-stage-art .card-artboard {
+  position: static;
+  width: 100%;
+}
+.card-stage-actions {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.card-stage-actions .sync {
+  margin: 0;
+  font-size: 14px;
+}
+.card-stage-actions .btn {
+  font-size: 15px;
+}
+.card-print-sheet {
+  display: none;
+}
+@media (max-width: 640px) {
+  .card-stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .card-stage-art {
+    max-width: 320px;
+  }
 }
 .card-actions .btn,
 .table-card-trigger {
@@ -217,6 +273,21 @@
   @page tableCard {
     size: A4;
     margin: 0;
+  }
+  /* Print from the Table card view prints just the card. */
+  body:has(> .card-print-sheet) > *:not(.card-print-sheet) {
+    display: none !important;
+  }
+  .card-print-sheet {
+    page: tableCard;
+    display: block;
+    padding-top: 10mm;
+    background: white;
+  }
+  .card-print-sheet .card-artboard {
+    position: static;
+    width: var(--card-width);
+    margin: 0 auto;
   }
   body:has(.table-card-dialog[open]) > *:not(.table-card-dialog),
   .table-card-dialog .card-toolbar,
@@ -256,4 +327,12 @@
     box-shadow: none;
     break-inside: avoid;
   }
+}
+.table-card-fields .card-upload {
+  display: inline-flex;
+  margin-top: 6px;
+}
+.table-card-fields .card-upload .btn {
+  font-size: 15px;
+  padding: 0.6em 1em;
 }

@@ -130,23 +130,48 @@
 .wedding-plan { background: var(--reception); color: #fff7ea; border-color: var(--reception); }
 .wedding-plan .plan-price { color: var(--reception-accent); }
 .wedding-plan li { border-color: #fff3; }
+.pricing-plan { display: flex; flex-direction: column; }
+.pricing-plan ul { flex: 1; }
+.pricing-plan .btn { align-self: stretch; }
+.wedding-plan .btn { background: var(--reception-accent); color: var(--reception); }
+.wedding-plan .btn:hover { background: #fff7ea; color: var(--reception); }
+.plan-note { margin-top: 12px; font-size: 14px; color: #fff7eacc; }
 .pricing-note { max-width: 64ch; padding-block: 24px 42px; color: #504e48; }
 .pricing-note a { display: inline-flex; align-items: center; min-height: 44px; }
 
+/* The phone menu: the header's links in a drop-down, so the header stays one row. */
+.site-menu { display: none; position: relative; }
+.site-menu summary {
+  list-style: none; display: inline-flex; align-items: center; gap: 7px; min-height: 44px; cursor: pointer; font-weight: 600;
+}
+.site-menu summary::-webkit-details-marker { display: none; }
+.site-menu summary::before {
+  content: ""; width: 16px; height: 10px; border-block: 2px solid currentColor;
+  background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
+}
+.site-menu nav {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 200px;
+  display: grid; padding: 8px 0; background: var(--paper); border: 1px solid #1e1c1833;
+  border-top: 3px double var(--ink); box-shadow: 0 14px 30px #3b301724;
+}
+.site-menu nav a { display: flex; align-items: center; min-height: 44px; padding: 0 18px; white-space: nowrap; }
+.site-footer-brand { display: grid; gap: 6px; }
+.site-footer-brand p { font-size: 14px; color: #504e48; max-width: 34ch; }
+.site-footer { flex-wrap: wrap; padding-block: 22px; }
+.site-footer nav { flex-wrap: wrap; gap: 0 22px; }
 @media (max-width: 700px) {
-  .site-header { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 5px; padding-top: 6px; }
-  .site-account { justify-self: end; font-size: 13px; gap: 8px; }
-  .site-nav { grid-row: 2; grid-column: 1 / -1; justify-content: space-between; max-width: 360px; width: 100%; font-size: 14px; }
-  .site-header .btn { padding-inline: 9px; }
-  .site-footer { min-height: 72px; }
+  .site-header { min-height: 62px; gap: 8px; }
+  .site-nav, .site-account:has(.site-menu) > a:not(.btn) { display: none; }
+  .site-account { gap: 12px; font-size: 14px; }
+  .site-menu { display: block; }
+  .site-header .btn { padding-inline: 11px; }
+  .site-footer nav { gap: 0 16px; font-size: 14px; }
 }
 @media (max-width: 380px) {
-  .site-header { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .site-header > .brand { grid-area: 1 / 1 / 2 / 3; justify-self: start; }
-  .site-account { display: contents; }
-  .site-account .btn { grid-area: 1 / 3 / 2 / 5; justify-self: end; }
-  .site-nav { grid-area: 2 / 1 / 3 / 4; gap: 8px; padding-inline-end: 10px; font-size: 13px; }
-  .site-account > a:first-child { grid-area: 2 / 4 / 3 / 5; justify-self: end; font-size: 12px; font-weight: 550; }
+  /* The smallest phones show only the menu icon; its name stays for screen readers. */
+  .site-menu-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .site-menu summary { padding-inline: 6px; }
+  .site-account { gap: 6px; }
 }
 .studio-bar { min-height: 60px; }
 

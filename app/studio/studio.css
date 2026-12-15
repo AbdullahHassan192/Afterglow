@@ -1,5 +1,6 @@
+/* The same width as the site's pages, so the header doesn't jump between the homepage and the studio. */
 .host {
-  max-width: 1360px;
+  max-width: 1380px;
   padding-bottom: 50px;
 }
 
@@ -40,13 +41,27 @@
   font-weight: 600;
   min-width: 0;
 }
+.settings .settings-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  font-weight: 400;
+}
+.settings :is(input[type="checkbox"], input[type="radio"]) {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--red);
+}
 .settings small {
   font-size: 14px;
   font-weight: 400;
   color: #565b59;
   margin-left: 5px;
 }
-.settings input:not([type="file"], [type="range"]),
+.settings input:not([type="file"], [type="range"], [type="checkbox"], [type="radio"], [type="color"]),
 .settings textarea,
 .sign-in input {
   display: block;
@@ -247,30 +262,50 @@
   margin-block: 12px;
 }
 .collection {
-  display: flex;
-  align-items: center;
-  gap: 0 16px;
-  flex-wrap: wrap;
-  padding: 12px 0;
-  border-bottom: 1px solid #1e1c1838;
-  margin-bottom: 22px;
+  padding: 16px 0;
+  border-block: 1px solid #1e1c1838;
+  margin: 22px 0;
 }
-.collection p {
-  margin: 0;
-  font-weight: 600;
+.reception-download {
+  margin-bottom: 18px;
 }
-.collection span {
+.reception-download .sync {
+  margin: 8px 0 0;
   font-size: 14px;
-  color: #565b59;
 }
-.manage-links summary {
-  cursor: pointer;
-  padding-block: 12px;
+.copy-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.copy-link small {
+  font-size: 13px;
+  color: #2e6b45;
   font-weight: 600;
+}
+/* Table card: the card, and beside it the live projector in a rehearsal and the guest messages. */
+.card-projector {
+  margin-bottom: 26px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid #1e1c1830;
+}
+.card-projector p {
+  font-size: 15px;
+}
+.card-projector .venue-monitor {
+  margin-bottom: 12px;
+}
+.manage-links {
+  margin-top: 14px;
+  border-top: 1px solid #1e1c1830;
+}
+.manage-links > :not(summary) {
+  margin-bottom: 10px;
 }
 .manage-links button,
-.local-draft a {
-  margin-right: 18px;
+.local-draft a,
+.local-draft button {
+  margin: 0 8px 8px 0;
 }
 .venue-monitor {
   position: relative;
@@ -548,42 +583,11 @@
 }
 .studio-nav {
   margin-top: 22px;
-  border-bottom: 1px solid #1e1c1840;
-}
-.studio-sections,
-.studio-views {
-  display: flex;
-  flex-wrap: wrap;
   gap: 0 30px;
 }
-.studio-sections button {
+.studio-nav > button {
   min-height: 52px;
-  border-bottom: 3px solid transparent;
-  font: 550 clamp(17px, 1.5cqw, 20px) / 1.1 var(--serif);
-  letter-spacing: -0.01em;
-}
-.studio-sections [aria-current] {
-  color: var(--red);
-  border-bottom-color: currentColor;
-}
-.studio-views {
-  gap: 6px;
-  padding: 12px 0 14px;
-  border-top: 1px solid #1e1c1820;
-}
-.studio-views button {
-  min-height: 38px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  font-size: 15px;
-  font-weight: 560;
-}
-.studio-views [aria-current] {
-  background: var(--ink);
-  color: var(--paper);
-}
-.studio-views button:not([aria-current]):hover {
-  background: #e9e3d6;
+  font-size: 16px;
 }
 
 /* During the reception: the review queue beside the projector. */
@@ -644,15 +648,31 @@
   font-weight: 600;
 }
 
-/* After the wedding */
+/* Newspaper: what to do, and the link to read it online. */
 .view-intro {
-  margin-bottom: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 18px 5cqw;
+  align-items: start;
+  margin-bottom: 22px;
 }
-.view-wide {
-  max-width: 1100px;
+.newspaper-share {
+  padding: 16px 18px;
+  background: var(--paper);
+  border-top: 4px double;
 }
-.reception .newspaper-inline + .manage-links {
-  margin-top: 18px;
+.reception .newspaper-share h3 {
+  margin-top: 0;
+  font-size: 24px;
+}
+.newspaper-share p {
+  margin: 6px 0 10px;
+  font-size: 15px;
+}
+@media (max-width: 800px) {
+  .view-intro {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Before → Details */
@@ -699,26 +719,18 @@
   .studio-head {
     margin-top: 25px;
   }
-  /* One line each on phones; the rows scroll sideways instead of wrapping. */
-  .studio-sections,
-  .studio-views {
+  /* One line on phones; the row scrolls sideways instead of wrapping. */
+  .studio-nav {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
-    margin-inline: -16px;
-    padding-inline: 16px;
+    gap: 0 20px;
   }
-  .studio-sections {
-    gap: 0 18px;
-  }
-  .studio-sections button,
-  .studio-views button {
+  .studio-nav > button {
     flex: none;
     white-space: nowrap;
-  }
-  .studio-sections button {
     min-height: 46px;
-    font-size: 16px;
+    font-size: 15px;
   }
 }
 

@@ -1,6 +1,5 @@
 "use client";
 
-import { DateTextInput } from "../date-field";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { get, set } from "idb-keyval";
 import { createPortal } from "react-dom";
@@ -9,6 +8,7 @@ import { preparePhoto } from "../studio/wedding";
 import "./table-card.css";
 import { Select } from "../ui/select";
 import { tourSignal } from "../studio/tour/steps";
+import { ColorField, paperColors } from "../ui/controls";
 
 const templates = {
   press: { label: "Broadsheet", ink: "#25211c", paper: "#fffdf6", font: "var(--mast)" },
@@ -27,13 +27,13 @@ const initial = {
   style: "press" as keyof typeof templates,
   message: "Share a photo",
   description: "Scan to share a photo or leave us a note.",
-  newspaper: "",
-  dateline: "",
   table: "",
   size: "a6" as keyof typeof sizes,
   landscape: false,
   brand: false,
   names: true,
+  // The wedding date and venue, from Details.
+  dateline: true,
   url: false,
   ink: "",
   paper: "",
@@ -43,37 +43,122 @@ const initial = {
 };
 
 type Card = typeof initial & { photo?: Blob };
+
+// Cards saved before the name, date and venue moved to Details kept their own copies as text.
+function restoreCard(saved: Partial<Record<keyof Card, unknown>> | null | undefined): Card {
+  const card = { ...initial, ...(saved as Partial<Card>) };
+  if (typeof card.dateline !== "boolean") card.dateline = true;
+  delete (card as Partial<Record<string, unknown>>).newspaper;
+  return card;
+}
+
+// The table card as guests will see it, shared by the studio's Table card view, the editor and print.
+function CardArtwork({
+  card,
+  image,
+  qr,
+  url,
+  names,
+  newspaper,
+  dateline,
+  rehearsal,
+  style,
+  qrTour,
+}: {
+  card: Card;
+  image: string;
+  qr: string;
+  url: string;
+  names: string;
+  newspaper?: string;
+  dateline?: string;
+  rehearsal: boolean;
+  style: CSSProperties;
+  // Marks the QR code for the tour's "scan this" step.
+  qrTour?: boolean;
+}) {
+  const heading = newspaper || names;
+  return (
+    <div className="card-artboard" style={style}>
+      <article
+        className={
+          "table-card-print " +
+          (card.border ? "card-border " : "") +
+          (card.landscape ? "card-landscape " : "") +
+          "photo-" +
+          card.position
+        }
+      >
+        <header>
+          {card.brand && <PrintedBrand />}
+          {card.table && <small>{card.table}</small>}
+          {rehearsal && <small>Rehearsal</small>}
+        </header>
+        <div className="card-masthead">
+          <strong>{heading}</strong>
+          {card.names && heading !== names && <span>{names}</span>}
+          {card.dateline && dateline && <em>{dateline}</em>}
+        </div>
+        {image && (
+          <img
+            className="card-photo"
+            src={image}
+            alt=""
+            style={{ objectFit: card.fit === "contain" ? "contain" : "cover" }}
+          />
+        )}
+        <div className="card-scan">
+          <img src={qr} alt="Guest QR code" data-tour={qrTour ? "guest-qr" : undefined} />
+          <div>
+            <h3>{card.message}</h3>
+            <p>{card.description}</p>
+          </div>
+        </div>
+        {card.url && <small className="card-address">{url.split("?")[0]}</small>}
+      </article>
+    </div>
+  );
+}
+
 export function TableCard({
   names,
   newspaper,
+  dateline,
   weddingId,
   qr,
   url,
   rehearsal,
   onOpen,
+  children,
 }: {
   names: string;
   newspaper?: string;
+  // "12 June 2027 · Lake Como", from the wedding's details. Empty until they're set.
+  dateline?: string;
   weddingId: string;
   qr: string;
   url: string;
   rehearsal: boolean;
   onOpen: () => void;
+  // Guest link actions, shown beside the card.
+  children?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [card, edit] = useState<Card>(initial);
   const [image, setImage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const key = "guestpaper:card:" + weddingId;
+  useEffect(() => setMounted(true), []);
   useEffect(() => {
     let active = true;
     void (async () => {
       try {
         const saved = await get<Card>(key);
         const older = !saved && localStorage.getItem("guestpaper:stationery:" + weddingId);
-        if (active) edit({ ...initial, ...(saved || (older ? JSON.parse(older) : {})) });
+        if (active) edit(restoreCard(saved || (older ? JSON.parse(older) : {})));
       } catch {
         if (active) setError("Could not open your saved card.");
       }
@@ -99,6 +184,10 @@ export function TableCard({
     edit((current) => ({ ...current, [field]: value }));
     setError("");
   }
+  function print() {
+    tourSignal("card-printed");
+    window.print();
+  }
   const theme = templates[card.style] ?? templates.press;
   const [width, height] = sizes[card.size] ?? sizes.a6;
   const dimensions = card.landscape ? [height, width] : [width, height];
@@ -110,19 +199,45 @@ export function TableCard({
     "--card-paper": card.paper || theme.paper,
     "--card-font": theme.font,
   } as CSSProperties;
+  const artwork = { card, image, qr, url, names, newspaper, dateline, rehearsal, style: variables };
   return (
     <>
-      <button
-        className="btn table-card-trigger"
-        type="button"
-        data-tour="table-card"
-        onClick={() => {
-          onOpen();
-          setOpen(true);
-        }}
-      >
-        Customize table card
-      </button>
+      <div className="card-stage">
+        <div className="card-stage-art">
+          <CardArtwork {...artwork} qrTour />
+        </div>
+        <div className="card-stage-actions">
+          <div className="actions">
+            <button
+              className="btn"
+              type="button"
+              data-tour="table-card"
+              onClick={() => {
+                onOpen();
+                setOpen(true);
+              }}
+            >
+              Customize card
+            </button>
+            <button className="btn secondary" type="button" onClick={print}>
+              Print or save PDF
+            </button>
+          </div>
+          <p className="sync">
+            {dimensions[0]} × {dimensions[1]} mm, {theme.label.toLowerCase()} design. Print one for each table.
+          </p>
+          {children}
+        </div>
+      </div>
+      {/* What Print sends to the printer when the editor isn't open. Hidden on screen. */}
+      {mounted &&
+        !open &&
+        createPortal(
+          <div className="card-print-sheet" aria-hidden="true">
+            <CardArtwork {...artwork} />
+          </div>,
+          document.body,
+        )}
       {open &&
         createPortal(
           <dialog
@@ -138,50 +253,13 @@ export function TableCard({
                   {dimensions[0]} × {dimensions[1]} mm
                 </p>
               </div>
-              <button className="link" onClick={() => dialog.current?.close()}>
+              <button className="btn secondary small" onClick={() => dialog.current?.close()}>
                 Close
               </button>
             </header>
             <div className="card-editor">
               <div className="card-preview">
-                <div className="card-artboard" style={variables}>
-                  <article
-                    className={
-                      "table-card-print " +
-                      (card.border ? "card-border " : "") +
-                      (card.landscape ? "card-landscape " : "") +
-                      "photo-" +
-                      card.position
-                    }
-                  >
-                    <header>
-                      {card.brand && <PrintedBrand />}
-                      {card.table && <small>{card.table}</small>}
-                      {rehearsal && <small>Rehearsal</small>}
-                    </header>
-                    <div className="card-masthead">
-                      <strong>{card.newspaper.trim() || newspaper || names}</strong>
-                      {card.names && (card.newspaper || newspaper) && <span>{names}</span>}
-                      {card.dateline.trim() && <em>{card.dateline}</em>}
-                    </div>
-                    {image && (
-                      <img
-                        className="card-photo"
-                        src={image}
-                        alt=""
-                        style={{ objectFit: card.fit === "contain" ? "contain" : "cover" }}
-                      />
-                    )}
-                    <div className="card-scan">
-                      <img src={qr} alt="Guest QR code" />
-                      <div>
-                        <h3>{card.message}</h3>
-                        <p>{card.description}</p>
-                      </div>
-                    </div>
-                    {card.url && <small className="card-address">{url.split("?")[0]}</small>}
-                  </article>
-                </div>
+                <CardArtwork {...artwork} />
               </div>
               <form
                 className="table-card-fields"
@@ -212,27 +290,11 @@ export function TableCard({
                     ))}
                   </div>
                 </fieldset>
+                <p className="card-from-details">
+                  Your names, newspaper title, date and venue come from Details, so they match everywhere.
+                </p>
                 <label>
-                  Newspaper name
-                  <input
-                    maxLength={60}
-                    value={card.newspaper}
-                    placeholder={newspaper || names}
-                    onChange={(e) => change("newspaper", e.target.value)}
-                  />
-                </label>
-                <label>
-                  Date and place <small>(Optional)</small>
-                  <DateTextInput
-                    label="Date and place"
-                    maxLength={48}
-                    value={card.dateline}
-                    placeholder="12 June 2027 · Lake Como"
-                    onChange={(value) => change("dateline", value)}
-                  />
-                </label>
-                <label>
-                  Table name or number
+                  Table name or number <small>(Optional)</small>
                   <input
                     maxLength={24}
                     value={card.table}
@@ -255,25 +317,31 @@ export function TableCard({
                 </label>
                 <fieldset>
                   <legend>Photo</legend>
-                  <input
-                    aria-label="Add a card photo"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    disabled={busy}
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = "";
-                      if (!file) return;
-                      setBusy(true);
-                      try {
-                        change("photo", await preparePhoto(file));
-                      } catch {
-                        setError("Choose a JPEG, PNG or WebP up to 15 MB.");
-                      } finally {
-                        setBusy(false);
-                      }
-                    }}
-                  />
+                  <label className="upload card-upload">
+                    <span className="btn secondary small" aria-hidden="true">
+                      {busy ? "Preparing…" : card.photo ? "Change photo" : "Add a photo"}
+                    </span>
+                    <input
+                      aria-label={card.photo ? "Change the card photo" : "Add a card photo"}
+                      type="file"
+                      className="sr-only"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={busy}
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!file) return;
+                        setBusy(true);
+                        try {
+                          change("photo", await preparePhoto(file));
+                        } catch {
+                          setError("Choose a JPEG, PNG or WebP up to 15 MB.");
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    />
+                  </label>
                   {card.photo && (
                     <div className="card-field-row">
                       <label>
@@ -290,11 +358,23 @@ export function TableCard({
                           <option value="contain">Show full photo</option>
                         </Select>
                       </label>
-                      <button type="button" className="link" onClick={() => change("photo", undefined)}>
+                      <button type="button" className="btn danger small" onClick={() => change("photo", undefined)}>
                         Remove
                       </button>
                     </div>
                   )}
+                </fieldset>
+                <fieldset>
+                  <legend>Colours</legend>
+                  <div className="card-colors">
+                    <ColorField label="Ink" value={card.ink || theme.ink} onChange={(value) => change("ink", value)} />
+                    <ColorField
+                      label="Paper"
+                      value={card.paper || theme.paper}
+                      presets={paperColors}
+                      onChange={(value) => change("paper", value)}
+                    />
+                  </div>
                 </fieldset>
                 <fieldset>
                   <legend>Print settings</legend>
@@ -317,49 +397,33 @@ export function TableCard({
                         <option value="landscape">Landscape</option>
                       </Select>
                     </label>
-                    <label>
-                      Ink
-                      <input
-                        type="color"
-                        value={card.ink || theme.ink}
-                        onChange={(e) => change("ink", e.target.value)}
-                      />
-                    </label>
-                    <label>
-                      Paper
-                      <input
-                        type="color"
-                        value={card.paper || theme.paper}
-                        onChange={(e) => change("paper", e.target.value)}
-                      />
-                    </label>
                   </div>
-                  {(
-                    [
-                      ["names", "Couple's names"],
-                      ["border", "Border"],
-                      ["brand", "Guestpaper logo"],
-                      ["url", "Guest URL"],
-                    ] as const
-                  ).map(([field, label]) => (
-                    <label className="card-check" key={field}>
-                      <input
-                        type="checkbox"
-                        checked={card[field]}
-                        onChange={(e) => change(field, e.target.checked)}
-                      />{" "}
-                      {label}
-                    </label>
-                  ))}
+                  <div className="card-checks">
+                    {(
+                      [
+                        ["names", "Couple's names"],
+                        ["dateline", "Date and venue"],
+                        ["border", "Border"],
+                        ["brand", "Guestpaper logo"],
+                        ["url", "Guest URL"],
+                      ] as const
+                    ).map(([field, label]) => (
+                      <label className="check" key={field}>
+                        <input
+                          type="checkbox"
+                          checked={card[field]}
+                          onChange={(e) => change(field, e.target.checked)}
+                        />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
                 </fieldset>
                 <div className="card-actions">
                   <button type="submit" className="btn secondary" disabled={busy}>
                     Save card
                   </button>
-                  <button type="button" className="btn" disabled={busy} onClick={() => {
-                    tourSignal("card-printed");
-                    window.print();
-                  }}>
+                  <button type="button" className="btn" disabled={busy} onClick={print}>
                     Print or save PDF
                   </button>
                 </div>

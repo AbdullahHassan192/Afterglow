@@ -45,16 +45,16 @@ test("a real host can invite a reviewer, withdraw access and reset a rehearsal",
     });
     await page.goto("/studio/" + id + "#card");
     await page.getByText("Make a rehearsal table card").click();
-    await expect(page.getByAltText("Rehearsal guest QR code")).toBeVisible({ timeout: 15000 });
-    await page.getByText("Customize table card").click();
+    await expect(page.locator(".card-stage").getByAltText("Guest QR code")).toBeVisible({ timeout: 15000 });
+    await page.getByRole("button", { name: "Customize card" }).click();
     await page.getByLabel("Invitation heading").fill("A story from our table");
     await page.getByRole("button",{name:"Save card"}).click();
     await expect(page.getByText("Card saved.")).toBeVisible();
     await page.reload();
-    await page.getByText("Customize table card").click();
+    await page.getByRole("button", { name: "Customize card" }).click();
     await expect(page.getByLabel("Invitation heading")).toHaveValue("A story from our table");
     await page.getByRole("dialog",{name:"Table card"}).getByRole("button",{name:"Close"}).click();
-    const join = new URL(await page.getByLabel("Guest link", { exact: true }).inputValue()).pathname;
+    const join = new URL((await page.getByRole("link", { name: "Open guest page" }).getAttribute("href"))!).pathname;
     const endpoint = "/api" + join;
     const posted = await request.post(endpoint, {
       multipart: {
@@ -94,7 +94,7 @@ test("a real host can invite a reviewer, withdraw access and reset a rehearsal",
     const shortLink = await request.get("/w/" + slug, { maxRedirects: 0 });
     expect(shortLink.headers().location).toBe(join);
     await expect.poll(async () => (await (await request.get(endpoint)).json()).language).toBe("it");
-    await page.getByRole("button", { name: "During the reception" }).click();
+    await page.getByRole("navigation", { name: "Studio" }).getByRole("button", { name: "Reception" }).click();
     await page.getByText("Ask a friend to review").click();
     await page.getByText("Create private review link").click();
     await expect(page.getByText("Revoke access")).toBeVisible({ timeout: 15000 });
@@ -116,10 +116,10 @@ test("a real host can invite a reviewer, withdraw access and reset a rehearsal",
     const helper = await browser.newPage({ viewport: { width: 360, height: 740 } });
     await helper.goto(baseURL + "/review#" + room.helper_token);
     await helper.getByRole("button", { name: /View story/ }).click();
-    await helper.getByText("Show on screen").click();
-    await expect(helper.getByText("Photo is on screen.")).toBeVisible({ timeout: 15000 });
-    page.once("dialog", (d) => d.accept());
-    await page.getByText("Revoke access").click();
+    await helper.getByRole("button", { name: "Approve", exact: true }).click();
+    await expect(helper.getByText("Approved. It's on the projector now.")).toBeVisible({ timeout: 15000 });
+    await page.getByRole("button", { name: "Revoke access" }).click();
+    await page.getByRole("dialog", { name: "Stop sharing the review queue?" }).getByRole("button", { name: "Revoke access" }).click();
     await expect(helper.getByText(/link is no longer active/)).toBeVisible({ timeout: 15000 });
     await helper.close();
     // The projector sits beside the review queue.
@@ -129,13 +129,13 @@ test("a real host can invite a reviewer, withdraw access and reset a rehearsal",
     await choose(page.getByRole("combobox", { name: "On screen now", exact: true }), "intermission");
     await expect(page.frameLocator("iframe").getByText("We’ll be right back")).toBeVisible({ timeout: 18000 });
     await page.getByRole("group", { name: "Move the slideshow" }).getByRole("button", { name: "Next" }).click();
-    await expect(page.getByText("Moved on. Rotation paused.")).toBeVisible();
+    await expect(page.getByText("Moved on. The slideshow is paused.")).toBeVisible();
     await page.goto("/studio");
     await expect(page.getByText("Open wedding")).toBeVisible({ timeout: 10000 });
     await page.getByText("Table card", { exact: true }).click();
     await page.getByText("Replace links or reset rehearsal").click();
-    page.once("dialog", (d) => d.accept());
     await page.getByRole("button", { name: "Reset rehearsal" }).click();
+    await page.getByRole("dialog", { name: "Reset the rehearsal?" }).getByRole("button", { name: "Reset rehearsal" }).click();
     await expect(page.getByText("Your new rehearsal is ready.")).toBeVisible({ timeout: 15000 });
     expect((await request.get(endpoint)).status()).toBe(404);
     expect((await request.get("/w/" + slug)).status()).toBe(404);

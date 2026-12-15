@@ -63,7 +63,7 @@
 .tool-line {
   align-items: end;
 }
-.press-tools :is(input:not([type="checkbox"]), select, textarea) {
+.press-tools :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) {
   display: block;
   width: 100%;
   height: 42px;
@@ -119,9 +119,10 @@
   outline: 2px solid var(--red);
   outline-offset: 1px;
 }
+/* The page stays in view while the tools beside it scroll. */
 .desk-preview{
   position: sticky;
-  top: 78px;
+  top: 12px;
   display: grid;
   justify-items: center;
   gap: 10px;
@@ -134,7 +135,7 @@
   justify-content: space-between;
   align-items: center;
 }
-.desk-preview button:not(.sheet button) {
+.desk-preview button:not(.sheet button, .btn) {
   background: var(--paper);
 }
 
@@ -183,15 +184,21 @@
 .sheet.watermarked::after {
   content: "Rehearsal";
   position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
+  /* A box the size of the word, centred and turned. A full-page box would stick out past the
+     corners once rotated, and print() would read that as text that doesn't fit. */
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  white-space: nowrap;
   rotate: -32deg;
-  font: 600 17cqw/1 "Instrument Sans Variable", Arial, sans-serif;
-  letter-spacing: 0.08em;
+  /* Small enough that the whole word fits across the page, and above the stories so none hide it. */
+  z-index: 3;
+  font: 650 12cqw/1 "Instrument Sans Variable", Arial, sans-serif;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #85101a;
-  opacity: 0.09;
+  /* Readable on paper and on dark photos alike: a translucent red word with a faint light halo. */
+  color: #85101a2e;
+  text-shadow: 0 0 0.5cqw #ffffff55;
   pointer-events: none;
 }
 .layout-saved {
@@ -325,6 +332,10 @@
   top: 0;
   visibility: hidden;
   width: 210mm;
+  /* The sheets still lay out (print() measures them), but a zero-height clip keeps them
+     from stretching the page's scroll height on screen. The print rules below undo this. */
+  height: 0;
+  overflow: hidden;
 }
 .print-run .sheet-holder {
   width: 210mm;
@@ -425,16 +436,7 @@
   max-height: 100px;
   overflow: auto;
 }
-.tool-line.design-tools label:first-child {
-  flex: 1 1 50%;
-}
-.tool-line.design-tools label:nth-child(2) {
-  flex: 0 0 54px;
-}
-.tool-line.design-tools label:last-child {
-  flex: 0 0 auto;
-  padding: 10px 0;
-}
+
 .film.page-film {
   display: flex;
   gap: 8px;
@@ -455,21 +457,71 @@
 .story-grid .dense:has(img) img {
   min-height: 7cqw;
 }
-@media (max-width: 400px) {
-  
-  .tool-line.design-tools label:first-child {
-    flex-basis: 100%;
-  }
-}
+
 .fine-type summary {
-  cursor: pointer;
-  min-height: 38px;
-  padding-block: 8px;
-  font-weight: 560;
+  min-height: 40px;
+  font-weight: 600;
+}
+.fine-type summary small {
+  margin-inline-start: auto;
+  font-size: 13px;
+  font-weight: 500;
+  color: #6b655c;
 }
 .fine-type[open] {
-  border-block: 1px solid var(--line);
   padding-bottom: 12px;
+}
+.fine-type[open] > :not(summary) + :not(summary) {
+  margin-top: 12px;
+}
+/* Design settings for the whole newspaper, folded into one panel. */
+.design-panel {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 12px;
+  background: #fffefb;
+}
+.design-fields {
+  display: grid;
+  gap: 14px;
+}
+.from-details {
+  padding: 8px 10px;
+  background: #f3efe6;
+  border-left: 3px solid var(--red);
+}
+.from-details .link {
+  font-size: inherit;
+}
+.story-fields {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fffefb;
+}
+.story-fields .fine-type {
+  border-top: 1px solid var(--line);
+}
+.lead-photo small,
+.auto-layout p {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 400;
+  color: #6b655c;
+}
+.lead-photo,
+.auto-layout {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.auto-layout h3 {
+  border: 0;
+  padding: 0;
+  margin: 0 0 10px;
+  font-size: 20px;
 }
 
 .original-cover{gap:3cqw;text-align:center;background:#fffef6}
@@ -480,6 +532,20 @@
 .original-cover p{font:440 4.6cqw/1.17 var(--serif)}
 .original-cover footer{margin-top:auto}
 .original-cover header>strong{overflow-wrap:anywhere;font-size:9cqw}
+/* With teasers the photo gives up some height, so the front page fits a headline, a summary and "Inside". */
+.original-cover.with-inside{gap:1.8cqw}
+/* The photo takes whatever height is left, so the page never overflows (print() refuses pages that do). */
+.original-cover.with-inside>.cover-figure{flex:1 1 0;min-height:18cqw}
+.original-cover.with-inside>.cover-figure>img{height:100%}
+.original-cover.with-inside .cover-summary{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.original-cover.with-inside h2{font-size:7.4cqw}
+.original-cover.with-inside .cover-summary{font-size:3.5cqw;line-height:1.25;text-wrap:pretty}
+.cover-inside{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2.4cqw;border-top:1px solid;padding-top:2.2cqw;text-align:left}
+.cover-inside>div{display:grid;align-content:start;gap:.8cqw}
+.cover-inside>div+div{border-left:1px solid #1e1c1833;padding-left:2.4cqw}
+.cover-inside b{font:600 3cqw/1.12 var(--serif);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.cover-inside small{font:550 1.9cqw/1.2 "Instrument Sans Variable";color:var(--spot)}
+.cover-inside blockquote{grid-column:1/-1;margin:0;border-top:1px solid #1e1c1833;padding-top:2cqw;font:italic 440 3.1cqw/1.25 var(--serif);text-align:center;display:grid;gap:.8cqw;justify-items:center}
 .press-results{flex:none;padding:3cqw 0 1cqw;margin-top:auto;border-top:3px double;font-family:"Instrument Sans Variable"}
 .press-results>header{text-align:center;margin-bottom:2.5cqw}
 .press-results>header small{display:block;font:650 1.9cqw/1.2 "Instrument Sans Variable";letter-spacing:.14em;text-transform:uppercase;color:var(--spot)}
@@ -508,4 +574,4 @@
 .story-handle{cursor:grab;text-align:left}
 .story-grid button[draggable=true]{cursor:grab}
 .workshop .story-grid button[aria-pressed=true]{outline:2px solid var(--spot);outline-offset:-2px;background:transparent!important;color:inherit!important}
-.cover-lock{border-block:1px solid var(--line);padding:16px 0}
+.cover-lock{padding:4px 0;color:#5a5147}

@@ -9,6 +9,7 @@ import {
 } from "../guest/presentation";
 import { Gallery } from "../wall";
 import { Select } from "../ui/select";
+import { ColorField } from "../ui/controls";
 import "./projector-settings.css";
 
 function useSettings<T extends object>(
@@ -90,10 +91,7 @@ export function GuestSettings({
             <option value="evening">Evening</option>
           </Select>
         </label>
-        <label>
-          Accent color
-          <input type="color" value={draft.accent} onChange={(e) => change("accent", e.target.value)} />
-        </label>
+        <ColorField label="Accent colour" value={draft.accent} onChange={(value) => change("accent", value)} />
         <label>
           Photo section title
           <input
@@ -118,11 +116,11 @@ export function GuestSettings({
             type="checkbox"
             checked={draft.showCover}
             onChange={(e) => change("showCover", e.target.checked)}
-          />{" "}
+          />
           Show cover photo
         </label>
         <label className="settings-check">
-          <input type="checkbox" checked={draft.showDate} onChange={(e) => change("showDate", e.target.checked)} />{" "}
+          <input type="checkbox" checked={draft.showDate} onChange={(e) => change("showDate", e.target.checked)} />
           Show wedding date
         </label>
         <button className="btn" disabled={busy}>
@@ -155,7 +153,7 @@ export function GuestSettings({
         </div>
         </div>
         <a className="link" href={guestUrl} target="_blank" rel="noreferrer">
-          Open guest page
+          Open the real guest page
         </a>
       </aside>
     </section>
@@ -361,16 +359,18 @@ export function ProjectorSettings({
                 </button>
               ))}
             </div>
-            <div className="pj-row">
-              <label className="pj-color">
-                <input type="color" value={draft.background} onChange={(e) => change("background", e.target.value)} />
-                <span>Background<small>{draft.background}</small></span>
-              </label>
-              <label className="pj-color">
-                <input type="color" value={draft.ink} onChange={(e) => change("ink", e.target.value)} />
-                <span>Text color<small>{draft.ink}</small></span>
-              </label>
-            </div>
+            <ColorField
+              label="Background"
+              value={draft.background}
+              presets={projectorThemes.map((t) => t.background)}
+              onChange={(value) => change("background", value)}
+            />
+            <ColorField
+              label="Text colour"
+              value={draft.ink}
+              presets={[...new Set(projectorThemes.map((t) => t.ink))]}
+              onChange={(value) => change("ink", value)}
+            />
           </section>
 
           <section className="pj-group">

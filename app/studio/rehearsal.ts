@@ -25,8 +25,3 @@ export type RehearsalDeskData = {
   >;
 };
 
-// A rehearsal can start without a date. Until the couple sets one, use a date about three months away.
-export function defaultWeddingDate(now = new Date()) {
-  const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 3, now.getUTCDate()));
-  return date.toISOString().slice(0, 10);
-}
