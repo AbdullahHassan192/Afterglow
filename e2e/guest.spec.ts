@@ -43,7 +43,10 @@ test("the homepage explains Guestpaper and every main button starts the demo, at
   await page.getByText("Do our guests need an app?").click();
   await expect(page.getByText(/without signing in/)).toBeVisible();
   await expect(page.getByText(/Rehearse free\. Go live for \$39 per wedding/)).toBeVisible();
-  await expect(page.getByRole("table", { name: "Rehearsal compared with going live" })).toContainText("Up to 200");
+  const homePlans = page.getByRole("region", { name: /Rehearse free/ });
+  await expect(homePlans.getByText("Up to 200 photos and notes from your guests, in total")).toBeVisible();
+  await expect(homePlans.getByText(/A rehearsal lasts 24 hours/)).toBeVisible();
+  await expect(homePlans.getByRole("link", { name: "Start, then go live" })).toHaveAttribute("href", "/studio/new");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   const nav = page.getByRole("navigation", { name: "Explore Guestpaper" });
   const pricingLink = await nav.getByRole("link", { name: "Pricing" }).boundingBox();
@@ -59,7 +62,10 @@ test("the homepage explains Guestpaper and every main button starts the demo, at
   await nav.getByRole("link", { name: "Pricing" }).click();
   await expect(page).toHaveURL(/\/pricing$/);
   await expect(page.getByText("USD once per wedding")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Try the demo without an account" })).toBeVisible();
+  // The same plans as the homepage.
+  await expect(page.getByText(/A rehearsal lasts 24 hours/)).toBeVisible();
+  await expect(page.getByText("A download of every photo your guests send")).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Try the demo" })).toBeVisible();
   await expect(page.locator('main a[href^="/checkout"]')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   const footer = page.getByRole("navigation", { name: "Guestpaper information" });

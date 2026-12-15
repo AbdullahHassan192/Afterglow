@@ -130,6 +130,12 @@
 .wedding-plan { background: var(--reception); color: #fff7ea; border-color: var(--reception); }
 .wedding-plan .plan-price { color: var(--reception-accent); }
 .wedding-plan li { border-color: #fff3; }
+.pricing-plan { display: flex; flex-direction: column; }
+.pricing-plan ul { flex: 1; }
+.pricing-plan .btn { align-self: stretch; }
+.wedding-plan .btn { background: var(--reception-accent); color: var(--reception); }
+.wedding-plan .btn:hover { background: #fff7ea; color: var(--reception); }
+.plan-note { margin-top: 12px; font-size: 14px; color: #fff7eacc; }
 .pricing-note { max-width: 64ch; padding-block: 24px 42px; color: #504e48; }
 .pricing-note a { display: inline-flex; align-items: center; min-height: 44px; }
 

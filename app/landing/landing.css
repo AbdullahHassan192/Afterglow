@@ -1118,64 +1118,40 @@
   animation: enter 0.28s ease-out;
 }
 
-/* ---------- Rehearsal vs Go live ---------- */
+/* ---------- Rehearsal vs Go live (cards from app/pricing/plans.tsx) ---------- */
 .front .rate {
   display: block;
 }
-.compare {
-  width: 100%;
-  margin-top: 28px;
-  border-collapse: collapse;
-  table-layout: fixed;
-  font-size: 16px;
-  line-height: 1.45;
-}
-.compare th,
-.compare td {
-  padding: 14px 18px;
-  border-top: 1px solid var(--line);
-  text-align: left;
-  vertical-align: top;
-}
-.compare thead :is(th, td) {
-  border-top: 0;
-}
-.compare thead th {
-  padding-top: 22px;
-  font: 590 clamp(22px, 2.2cqw, 30px) / 1.1 var(--serif);
-  letter-spacing: -0.03em;
-}
-.compare thead th span {
+/* The landing's .rate > div + div and .front p rules are for the old layout; the cards keep their own type. */
+.front .rate .rate-plans {
   display: block;
-  margin-top: 6px;
-  font: 570 clamp(36px, 3.6cqw, 52px) / 1 var(--serif);
+  letter-spacing: normal;
+}
+.front .rate .pricing-plans {
+  margin-top: 28px;
+  max-width: none;
+}
+.front .rate .pricing-plan p {
+  max-width: none;
+  margin: 0;
+}
+.front .rate .plan-price {
+  font: 570 52px/1 var(--serif);
   letter-spacing: -0.045em;
+  margin-top: 10px;
+  color: var(--ink);
 }
-.compare tbody th {
-  width: 24%;
-  color: #45433d;
-  font-weight: 600;
-}
-.compare thead tr > :first-child,
-.compare tfoot tr > :first-child {
-  width: 24%;
-}
-.compare .live {
-  background: var(--reception);
-  border-color: #fff3;
-  color: #fff7ea;
-}
-.compare thead .live span {
+.front .rate .wedding-plan .plan-price {
   color: var(--reception-accent);
 }
-.compare tfoot td {
-  padding-block: 18px 24px;
+.front .rate .plan-note {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #fff7eacc;
 }
-.compare tfoot .live {
-  font-size: 15px;
-}
-.compare tfoot .live .link {
-  color: inherit;
+.front .rate .pricing-plan h3 {
+  font: 570 28px/1.1 var(--serif);
 }
 
 /* ---------- Micro-interactions ---------- */
@@ -1245,40 +1221,5 @@
   }
   .mini-rail {
     display: none;
-  }
-  .compare,
-  .compare thead,
-  .compare tbody,
-  .compare tfoot {
-    display: block;
-  }
-  .compare tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .compare tr > td:first-child {
-    display: none;
-  }
-  .compare tbody th {
-    grid-column: 1 / -1;
-    width: auto;
-    padding: 12px 0 6px;
-    font-size: 12px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-  .compare tbody td {
-    padding: 4px 12px 12px;
-    border-top: 0;
-    font-size: 15px;
-  }
-  .compare thead th {
-    padding: 16px 12px 12px;
-  }
-  .compare tfoot td {
-    padding: 14px 12px 18px;
-  }
-  .compare tfoot .btn {
-    width: 100%;
   }
 }

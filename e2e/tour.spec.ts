@@ -233,3 +233,15 @@ test("the studio follows the wedding day, and old links still open the right pla
   await expect(page.getByText(/expires (today|tomorrow) at/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Go live: $39" }).first()).toBeVisible();
 });
+
+test("Go live on the pricing page continues from this browser's rehearsal", async ({ page }) => {
+  await openRehearsal(page);
+  await page.getByRole("button", { name: "I’ll explore" }).click();
+  await page.goto("/pricing");
+  const goLive = page.getByRole("main").getByRole("link", { name: "Go live: $39" });
+  await expect(goLive).toHaveAttribute("href", "/studio/rehearsal?go-live");
+  await goLive.click();
+  // Not signed in, so the studio asks to save the wedding to an account before checkout.
+  await expect(page.getByRole("dialog", { name: "Save your wedding" })).toBeVisible();
+  await expect(page).toHaveURL(/\/studio\/rehearsal$/);
+});

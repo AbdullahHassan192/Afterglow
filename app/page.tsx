@@ -30,7 +30,7 @@ export default function Home() {
         <ProjectorDemo />
         <FlipExamples onOpen={(sample_id, placement) => track("sample_issue_opened", { ...visitor, sample_id, placement })} />
         <Faq />
-        <PricingCompare onDemo={cta("try_demo", "pricing")} onPrice={cta("price", "pricing")} />
+        <PricingCompare onDemo={cta("try_demo", "pricing")} onGoLive={cta("price", "pricing")} />
       </main>
       <SiteFooter />
     </div>

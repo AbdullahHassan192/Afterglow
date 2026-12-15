@@ -62,6 +62,16 @@ export default function RehearsalDesk() {
     if (host && emailLink && "draftId" in emailLink && emailLink.draftId === link?.weddingId) void claim();
   }, [host, emailLink, link, claim]);
 
+  // Go live on /pricing links here with ?go-live: once the rehearsal and sign-in state have loaded,
+  // continue straight to signing in or checkout, as the Go live button in the studio does.
+  const ready = !!data && host !== undefined;
+  useEffect(() => {
+    if (!ready || !new URLSearchParams(location.search).has("go-live")) return;
+    history.replaceState(null, "", location.pathname + location.hash);
+    if (host) void claim();
+    else upgrade.current?.showModal();
+  }, [ready, host, claim]);
+
   if (emailLink && "problem" in emailLink) return <EmailLinkProblem problem={emailLink.problem} />;
   if (link === undefined || (!data && !error && link && !expired))
     return <p className="notice">Opening your rehearsal…</p>;
