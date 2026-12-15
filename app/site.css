@@ -149,3 +149,15 @@
   .site-account > a:first-child { grid-area: 2 / 4 / 3 / 5; justify-self: end; font-size: 12px; font-weight: 550; }
 }
 .studio-bar { min-height: 60px; }
+
+/* An ink underline slides in under nav links; buttons lift a little. Both stay still under reduced motion. */
+.site-nav a:not([aria-current]), .site-footer nav a:not([aria-current]) {
+  background: linear-gradient(var(--ink), var(--ink)) no-repeat 0 calc(50% + .85em) / 0 2px;
+}
+.site-nav a:is(:hover, :focus-visible), .site-footer nav a:is(:hover, :focus-visible) { background-size: 100% 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .site-nav a, .site-footer nav a { transition: background-size .28s ease, color .18s; }
+  .site-shell .btn { transition: background-color .18s, color .18s, translate .2s, box-shadow .2s; }
+  .site-shell .btn:not(:disabled):hover { translate: 0 -2px; box-shadow: 0 6px 14px #3b301726; }
+  .site-shell .btn:not(:disabled):active { translate: 0 0; box-shadow: none; }
+}

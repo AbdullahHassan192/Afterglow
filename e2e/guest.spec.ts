@@ -9,14 +9,41 @@ test("the homepage explains Guestpaper and every main button starts the demo, at
   await expect(page.getByRole("figure", { name: /Emma and James/ })).toContainText("Emma & James tie the knot");
   await expect(page.locator(".spread").getByText("Meher")).toHaveCount(0);
   const main = page.getByRole("main");
-  await expect(main.getByRole("button")).toHaveCount(0);
   await expect(main.locator("dialog")).toHaveCount(0);
   for (const link of await main.getByRole("link", { name: "Try the demo" }).all()) {
     await expect(link).toHaveAttribute("href", "/studio/new");
   }
-  await expect(page.getByRole("heading", { name: "How it works" })).toBeVisible();
+  // Typed names show up in the newspaper and travel into the rehearsal.
+  const hero = page.getByRole("form", { name: /Whose wedding/ });
+  await hero.getByLabel("First partner").fill("Claire");
+  await hero.getByLabel("Second partner").fill("Daniel");
+  await expect(page.getByRole("figure", { name: /Claire and Daniel/ })).toContainText("The Claire & Daniel Times");
+  await expect(page.getByRole("figure", { name: /Claire and Daniel/ })).toContainText("Claire & Daniel tie the knot");
+  await expect(hero.getByRole("link", { name: "Start our rehearsal" })).toHaveAttribute("href", "/studio/new?one=Claire&two=Daniel");
+  await expect(page.getByRole("region", { name: "Notes from guests at a sample wedding" })).toContainText("Grandpa Joe wants a rematch");
+  await expect(page.getByRole("heading", { name: "One photo’s journey" })).toBeAttached();
+  // Every photo near an Emma & James table card belongs to Emma & James.
+  for (const src of await page.locator("#how img").evaluateAll((images) => images.map((image) => (image as HTMLImageElement).src)))
+    expect(decodeURIComponent(src)).toContain("/weddings/sample/");
+  const layouts = page.getByRole("group", { name: "Projector layout" });
+  await expect(layouts.getByRole("button")).toHaveCount(5);
+  await layouts.getByRole("button", { name: "Wedding album" }).click();
+  await expect(layouts.getByRole("button", { name: "Wedding album" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Play the slideshow" })).toBeVisible();
   await expect(page.locator(".dispatches a").first()).toHaveAttribute("href", "/examples/brooklyn");
+  await page.getByRole("button", { name: /Flip through Rae & James/ }).click();
+  const book = page.getByRole("region", { name: /Rae & James/ });
+  await expect(book).toContainText("Page 1 of 3");
+  await book.getByRole("button", { name: "Next page" }).click();
+  await expect(book).toContainText("Page 2 of 3");
+  await expect(book).toContainText("One last song turns into five");
+  await expect(book.getByRole("link", { name: "Read online" })).toHaveAttribute("href", "/examples/brooklyn");
+  await book.getByRole("button", { name: "Back to all three" }).click();
+  await expect(page.getByRole("button", { name: /Flip through Rae & James/ })).toBeFocused();
+  await page.getByText("Do our guests need an app?").click();
+  await expect(page.getByText(/without signing in/)).toBeVisible();
   await expect(page.getByText(/Rehearse free\. Go live for \$39 per wedding/)).toBeVisible();
+  await expect(page.getByRole("table", { name: "Rehearsal compared with going live" })).toContainText("Up to 200");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   const nav = page.getByRole("navigation", { name: "Explore Guestpaper" });
   const pricingLink = await nav.getByRole("link", { name: "Pricing" }).boundingBox();

@@ -34,6 +34,30 @@ test("the demo starts from a short form that explains what is missing", async ({
   expect(Object.fromEntries(sent!)).toMatchObject({ partner_one: "Alex", partner_two: "Sam", wedding_date: "", publication: "" });
 });
 
+test("names typed on the homepage start the rehearsal without retyping", async ({ page }) => {
+  let sent: FormData | undefined;
+  await page.route("**/api/rehearsal", async (route) => {
+    sent = await new Request("http://x", { method: "POST", headers: route.request().headers(),
+      body: new Uint8Array(route.request().postDataBuffer()!) }).formData();
+    return route.fulfill({ status: 201, json: { weddingId: sent.get("id"), expiresAt: new Date(Date.now() + 864e5).toISOString() } });
+  });
+  await page.route("**/studio/rehearsal", (route) => route.fulfill({ body: "<h1>Rehearsal opened</h1>", contentType: "text/html" }));
+  await page.goto("/");
+  await page.getByLabel("First partner").fill("Claire");
+  await page.getByLabel("Second partner").fill("Daniel");
+  await page.getByRole("link", { name: "Start our rehearsal" }).click();
+  await expect(page.getByRole("heading", { name: "Rehearsal opened" })).toBeVisible();
+  expect(Object.fromEntries(sent!)).toMatchObject({ partner_one: "Claire", partner_two: "Daniel" });
+});
+
+test("one name from the homepage is filled in and waits for the other", async ({ page }) => {
+  await page.goto("/studio/new?one=Claire");
+  await expect(page.getByLabel("First partner")).toHaveValue("Claire");
+  await expect(page.getByLabel("Second partner")).toHaveValue("");
+  await expect(page).toHaveURL(/\/studio\/new$/);
+  await expect(page.getByRole("button", { name: "Start my rehearsal" })).toBeEnabled();
+});
+
 test("sign in, preview the guest invitation, edit, reopen and sign out", async ({ page, context, browser }) => {
   const user = { id: crypto.randomUUID(), email: "host@example.com" };
   const rehearsalToken = crypto.randomUUID();

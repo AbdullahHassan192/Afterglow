@@ -25,6 +25,8 @@ export default function NewRehearsal() {
   const [busy, setBusy] = useState(false);
   const [existing, setExisting] = useState<RehearsalLink>();
   const starting = useRef(false);
+  const form = useRef<HTMLFormElement>(null);
+  const [autoStart, setAutoStart] = useState(false);
   const ids = { one: useId(), two: useId(), date: useId(), names: useId() };
 
   useEffect(() => {
@@ -34,6 +36,20 @@ export default function NewRehearsal() {
       })
       .catch(() => {});
   }, []);
+
+  // The homepage sends ?one=&two= so nobody types their names twice. With both, the rehearsal starts straight away.
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const [first, second] = [params.get("one"), params.get("two")].map((name) => name?.trim().slice(0, 36) ?? "");
+    if (!first && !second) return;
+    setOne(first);
+    setTwo(second);
+    history.replaceState(history.state, "", location.pathname);
+    if (first && second) setAutoStart(true);
+  }, []);
+  useEffect(() => {
+    if (autoStart) form.current?.requestSubmit();
+  }, [autoStart]);
 
   function check() {
     const next: typeof errors = {};
@@ -101,7 +117,7 @@ export default function NewRehearsal() {
           a new one below to replace it on this device.
         </p>
       )}
-      <form className="settings" onSubmit={start} noValidate>
+      <form ref={form} className="settings" onSubmit={start} noValidate>
         <fieldset disabled={busy}>
           <div className="pair" role="group" aria-labelledby={ids.names}>
             <span id={ids.names} className="sr-only">Your names</span>
