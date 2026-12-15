@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "../date-field";
 import Image from "next/image";
 import Link from "next/link";
 import { del, get, set } from "idb-keyval";
@@ -140,15 +141,21 @@ export default function NewRehearsal() {
               {error("partner_two", ids.two)}
             </label>
           </div>
-          <label htmlFor={ids.date}>
-            Wedding date <small>Optional</small>
-            <input id={ids.date} type="date" min="1900-01-01" max="2200-12-31" value={date}
-              aria-invalid={!!errors.wedding_date} aria-describedby={describedBy("wedding_date", ids.date) ?? ids.date + "-hint"}
-              onChange={(e) => { setDate(e.target.value); setErrors({ ...errors, wedding_date: undefined }); }} />
+          <div className="date-wrap">
+            <DateField
+              id={ids.date}
+              label={<>Wedding date <small>Optional</small></>}
+              placeholder="Not set yet"
+              optional
+              value={date}
+              invalid={!!errors.wedding_date}
+              describedBy={describedBy("wedding_date", ids.date) ?? ids.date + "-hint"}
+              onChange={(value) => { setDate(value); setErrors({ ...errors, wedding_date: undefined }); }}
+            />
             {error("wedding_date", ids.date) ?? (
               <small id={ids.date + "-hint"}>Not set yet? Leave it blank. You can set it when you go live.</small>
             )}
-          </label>
+          </div>
           <label>
             Newspaper title <small>Optional</small>
             <input maxLength={60} value={publication}

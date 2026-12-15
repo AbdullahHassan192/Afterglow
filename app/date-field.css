@@ -1,0 +1,186 @@
+/* A calendar in the site's own type and colours, in place of the browser's date picker. */
+.date-field {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+}
+.date-field-label {
+  font-weight: 600;
+  cursor: default;
+}
+.date-field-label small {
+  font-weight: 400;
+  color: var(--muted, #6b655c);
+  margin-left: 4px;
+}
+.date-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #1e1c1845;
+  border-radius: 0;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+}
+.date-trigger:hover {
+  border-color: var(--ink);
+}
+.date-trigger[aria-expanded="true"],
+.date-trigger:focus-visible {
+  border-color: var(--red);
+  outline: 2px solid color-mix(in srgb, var(--red) 25%, transparent);
+  outline-offset: 0;
+}
+.date-trigger[aria-invalid="true"] {
+  border-color: var(--red);
+}
+.date-trigger svg {
+  flex: none;
+  color: var(--red);
+}
+.date-placeholder {
+  color: #8a8478;
+}
+.date-pop {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  left: 0;
+  width: min(330px, calc(100vw - 32px));
+  padding: 16px;
+  background: #fffdf8;
+  border: 1px solid #1e1c1830;
+  border-top: 3px double var(--ink);
+  box-shadow: 0 14px 40px #2a201426;
+  animation: date-in 0.16s ease-out;
+  font-weight: 400;
+}
+@keyframes date-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.date-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.date-jump {
+  display: flex;
+  gap: 4px;
+}
+.date-jump select {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  font: 620 1.15rem/1.2 var(--serif);
+  color: var(--ink);
+  padding: 4px 6px;
+  cursor: pointer;
+  width: auto;
+  min-height: 0;
+}
+.date-jump select:hover,
+.date-jump select:focus-visible {
+  background: #1e1c180d;
+}
+.date-step {
+  width: 36px;
+  height: 36px;
+  border: 1px solid #1e1c1825;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 1.3rem;
+  line-height: 1;
+  color: var(--ink);
+  cursor: pointer;
+}
+.date-step:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.date-grid {
+  display: grid;
+  gap: 2px;
+}
+.date-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.date-week [role="columnheader"] {
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8a8478;
+  padding-bottom: 6px;
+}
+.date-week [role="gridcell"] {
+  display: grid;
+}
+.date-day {
+  aspect-ratio: 1;
+  min-height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  font: 500 0.95rem/1 "Instrument Sans Variable", system-ui, sans-serif;
+  cursor: pointer;
+  position: relative;
+}
+.date-day:hover {
+  background: #1e1c1812;
+}
+.date-day.outside {
+  color: #b3ad9f;
+}
+.date-day.today::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.date-day.chosen {
+  background: var(--red);
+  color: white;
+  font-weight: 700;
+}
+.date-day.chosen::after {
+  background: white;
+}
+.date-day:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.date-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #1e1c1818;
+  font-size: 0.9rem;
+}
+.date-wrap > .date-field {
+  margin: 0;
+}

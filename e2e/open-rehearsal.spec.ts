@@ -12,7 +12,10 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     await page.goto("/studio/new");
     await page.getByLabel("First partner").fill("Ava");
     await page.getByLabel("Second partner").fill("Kai");
-    await page.getByLabel("Wedding date").fill("2027-05-25");
+    await page.getByRole("button", { name: /^Wedding date/ }).click();
+    await page.getByLabel("Month").selectOption("May");
+    await page.getByLabel("Year").selectOption("2027");
+    await page.getByRole("button", { name: "Tuesday, 25 May 2027" }).click();
     await page.getByLabel("Newspaper title").fill("The Lakeside Times");
     const created = page.waitForResponse(
       (response) => response.url().endsWith("/api/rehearsal") && response.request().method() === "POST",

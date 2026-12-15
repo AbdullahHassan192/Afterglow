@@ -7,6 +7,7 @@ import { InviteCard } from "../guest/invite";
 import { StoryInbox } from "../guest/inbox";
 import { samplesVisible } from "../guest/shared";
 import { CoverSheet } from "../composer";
+import { DateField } from "../date-field";
 import { voteResults } from "../vote-results";
 import { Album } from "./album";
 import { DownloadPhotos } from "./download-photos";
@@ -490,11 +491,7 @@ function DetailsForm({
               onChange={(e) => edit({ partner_two: e.target.value })} />
           </label>
         </div>
-        <label>
-          Wedding date
-          <input required type="date" min="1900-01-01" max="2200-12-31" value={form.wedding_date}
-            onChange={(e) => edit({ wedding_date: e.target.value })} />
-        </label>
+        <DateField label="Wedding date" value={form.wedding_date} onChange={(wedding_date) => edit({ wedding_date })} />
         <label>
           <span>
             Newspaper title <small>Optional</small>
