@@ -177,9 +177,9 @@ test.describe("manual PostHog delivery", () => {
         return route.continue();
       });
       await guest.locator('input[type="file"]').last().setInputFiles("public/weddings/brooklyn.webp");
-
-      await guest.getByLabel("Headline").fill("Private headline marker");
+      await guest.getByRole("button", { name: "Use photo" }).click();
       await guest.getByLabel(/Caption/).fill("Private caption marker");
+      await guest.getByLabel(/Headline/).fill("Private headline marker");
       await guest.getByRole("button", { name: "Send photo" }).click();
       await guest.getByRole("button", { name: "Retry delivery" }).click();
       await expect(guest.getByRole("heading", { name: "Photo sent" })).toBeVisible();

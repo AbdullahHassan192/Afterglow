@@ -50,7 +50,7 @@ test("the homepage explains Afterglow and every main button starts a rehearsal, 
   const homePlans = page.getByRole("region", { name: /Rehearse free/ });
   await expect(homePlans.getByText("Up to 200 photos and notes from your guests, in total")).toBeVisible();
   await expect(homePlans.getByText(/A rehearsal lasts 24 hours/)).toBeVisible();
-  await expect(homePlans.getByRole("link", { name: "Start, then go live" })).toHaveAttribute("href", "/studio/new");
+  await expect(homePlans.getByRole("link", { name: "Start a rehearsal" }).last()).toHaveAttribute("href", "/studio/new");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   // On a phone the header is one row, with the links in a menu.
   const header = page.locator(".site-header");
@@ -75,7 +75,7 @@ test("the homepage explains Afterglow and every main button starts a rehearsal, 
   // The same plans as the homepage.
   await expect(page.getByText(/A rehearsal lasts 24 hours/)).toBeVisible();
   await expect(page.getByText("A download of every photo your guests send")).toBeVisible();
-  await expect(page.getByRole("main").getByRole("link", { name: "Start a free rehearsal" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Start a rehearsal" }).first()).toBeVisible();
   await expect(page.locator('main a[href^="/checkout"]')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   const footer = page.getByRole("navigation", { name: "Afterglow information" });
@@ -110,6 +110,7 @@ test("a lost receipt retries once, preserves a receipt and stops soliciting stor
   });
   await page.goto("/join/" + room.joinToken);
   await page.getByText("One last song turns into five").click();
+  await page.getByRole("button", { name: "Use photo" }).click();
   await page.getByText("Send photo").click();
   await expect(page.getByRole("textbox", { name: /Caption/ })).toBeDisabled();
   await page.getByRole("button", { name: "Retry delivery" }).click();

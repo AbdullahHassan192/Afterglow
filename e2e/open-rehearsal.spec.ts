@@ -20,10 +20,9 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     const created = page.waitForResponse(
       (response) => response.url().endsWith("/api/rehearsal") && response.request().method() === "POST",
     );
-    await page.getByRole("button", { name: "Start my rehearsal" }).click();
+    await page.getByRole("button", { name: "Start a rehearsal" }).click();
     expect((await created).status()).toBe(201);
     await expect(page).toHaveURL(/\/studio\/rehearsal$/);
-    await page.getByRole("button", { name: "I’ll explore" }).click();
     const nav = page.getByRole("navigation", { name: "Studio" });
     const open = (view: string) => nav.getByRole("button", { name: view, exact: true }).click();
     // Details: the cover photo is added inside the studio, not on the start screen.
@@ -65,7 +64,7 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     await page.getByRole("button", { name: "Remove question" }).first().click();
     await page.getByRole("button", { name: "Add question" }).click();
     await page.getByLabel("Question 1").fill("Start dancing before dinner?");
-    await page.getByRole("button", { name: "Kai · 0 votes" }).click();
+    await page.getByRole("group", { name: "Your answer to question 1" }).getByRole("button", { name: "Kai" }).click();
     await page.getByRole("button", { name: "Save game" }).click();
     await expect(page.getByText("Game saved. Guests can play on the guest page.")).toBeVisible();
 
@@ -75,20 +74,22 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     await expect(guest.locator(".guest-theme-garden .guest-banner")).toBeVisible();
     await guest.getByText("Read our story").click();
     await expect(guest.getByText("We met by the lake in June.")).toBeVisible();
-    await guest.getByText("Play a game").click();
+    await guest.getByRole("button", { name: "Play a game" }).click();
     await guest.getByRole("button", { name: "Ava", exact: true }).click();
     await expect(guest.getByText("Vote sent. You can change your answer.")).toBeVisible();
     await guest.getByRole("button", { name: "Kai", exact: true }).click();
     await expect(guest.getByRole("button", { name: "Kai", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await guest.locator("input[type=file]:not([capture])").setInputFiles("public/weddings/dance.webp");
-    await guest.getByRole("textbox", { name: /Headline/ }).fill("The first dance by the lake");
+    await guest.getByRole("button", { name: "Back" }).click();
+    await guest.locator("input[type=file]").setInputFiles("public/weddings/dance.webp");
+    await guest.getByRole("dialog", { name: "Frame your photo" }).getByRole("button", { name: "Use photo" }).click();
     await guest
       .getByRole("textbox", { name: /Caption/ })
       .fill("The guests gathered by the lake for Ava and Kai's first dance.");
+    await guest.getByRole("textbox", { name: /Headline/ }).fill("The first dance by the lake");
     await guest.getByRole("button", { name: "Send photo" }).click();
     await expect(guest.getByRole("heading", { name: "Photo sent" })).toBeVisible();
     await expect(guest.getByText("Thanks for being part of our day.")).toBeVisible();
-    await guest.getByText("Leave a note for the couple", { exact: true }).click();
+    await guest.getByRole("button", { name: "Leave a note" }).click();
     await guest.getByLabel("Your message").fill("Keep dancing together.");
     await guest.getByRole("button", { name: "Send note" }).click();
     await expect(guest.getByText("Thanks for leaving us a note.")).toBeVisible();
@@ -133,7 +134,7 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     ]);
 
     await open("Game");
-    await expect(page.getByRole("button", { name: "Kai · 1 votes" })).toBeVisible();
+    await expect(page.getByText("Kai: 1 vote", { exact: true })).toBeVisible();
 
     await open("Newspaper");
     const reader = await page.getByRole("link", { name: "Open online newspaper" }).getAttribute("href");

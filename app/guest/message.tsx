@@ -1,10 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { words, type Language } from "./languages";
 import { newId, storyTextLimits } from "./shared";
 
-export function GuestMessage({ token, open, language }: { token: string; open: boolean; language: Language }) {
+export function GuestMessage({ token, open, language, defaultName = "" }: { token: string; open: boolean; language: Language; defaultName?: string }) {
   const labels = words(language);
   const [example, setExample] = useState("");
   const examples = [
@@ -18,7 +18,7 @@ export function GuestMessage({ token, open, language }: { token: string; open: b
     "Cheers to the two of you and everything ahead.",
   ];
   const [message, setMessage] = useState("");
-  const [name, setName] = useState("");
+  const [name, setName] = useState(defaultName);
   const [status, setStatus] = useState<"editing" | "sending" | "retry" | "sent">("editing");
   const [error, setError] = useState("");
   const requestId = useRef<string>(null);
@@ -38,6 +38,7 @@ export function GuestMessage({ token, open, language }: { token: string; open: b
     try {
       const response = await fetch("/api/join/" + token, { method: "POST", body: form, signal: AbortSignal.timeout(30000) });
       if (response.ok) {
+        try { if (name.trim()) localStorage.setItem("afterglow:guest-name", name.trim()); } catch {}
         setStatus("sent");
       } else {
         const result = await response.json().catch(() => null);
@@ -52,12 +53,14 @@ export function GuestMessage({ token, open, language }: { token: string; open: b
     }
   }
 
-  if (!open && !requestId.current) return null;
+  // Picked after mounting so the server and browser render the same placeholder.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => setExample(examples[Math.floor(Math.random() * examples.length)]), []);
+
+  if (!open && !requestId.current) return <p role="status">The couple isn’t taking notes right now.</p>;
   return (
-    <details className="guest-message" onToggle={event=>{
-      if(event.currentTarget.open&&!message)setExample(examples[Math.floor(Math.random()*examples.length)]);
-    }}>
-      <summary>{language==="en"?"Leave a note for the couple":labels.leaveMessage}</summary>
+    <section className="guest-note" aria-labelledby="guest-note-title">
+      <h2 id="guest-note-title">{language==="en"?"Leave a note for the couple":labels.leaveMessage}</h2>
       {status === "sent" ? (
         <p role="status">{language==="en"?"Thanks for leaving us a note.":labels.messageSent}</p>
       ) : (
@@ -68,8 +71,8 @@ export function GuestMessage({ token, open, language }: { token: string; open: b
               disabled={status !== "editing"} onChange={(event) => setMessage(event.target.value)} />
           </label>
           <label>
-            {language==="en"?"By":labels.byline}
-            <input placeholder={language==="en"?"Leave empty for an anonymous note":labels.optional} maxLength={storyTextLimits.byline} value={name}
+            {labels.yourName} <small>({labels.optional})</small>
+            <input placeholder={language==="en"?"Leave empty for an anonymous note":undefined} autoComplete="name" maxLength={storyTextLimits.byline} value={name}
               disabled={status !== "editing"} onChange={(event) => setName(event.target.value)} />
           </label>
           {error && <p role="alert">{error}</p>}
@@ -78,6 +81,6 @@ export function GuestMessage({ token, open, language }: { token: string; open: b
           </button>
         </form>
       )}
-    </details>
+    </section>
   );
 }

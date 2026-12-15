@@ -2,7 +2,8 @@
 
 import {defaultGuest} from "./presentation";
 import {words,languageLabels,type Language} from "./languages";
-import {adjustPhoto,fitCombinedUpload} from "./photo-adjustment";
+import {fitCombinedUpload} from "./photo-adjustment";
+import {PhotoCropper,renderView,type PhotoView} from "./cropper";
 import Image from "next/image";
 import Link from "next/link";
 import { Brand } from "../brand";
@@ -16,17 +17,22 @@ import { newId, readerPath, sampleEdition, storyTextLimits, type GuestPage } fro
 import {GuestGame} from "./game";
 import { GuestMessage } from "./message";
 import { Select } from "../ui/select";
-import { Range } from "../ui/controls";
+
+type PhotoSource = "camera" | "library" | "sample";
 
 type Draft = {
   requestId: string;
   analyticsAttemptId?: string;
-  photoSource?: "camera" | "library" | "sample";
+  photoSource?: PhotoSource;
+  // The framed photo that is sent, cropped to the newspaper's frame.
   photo?: Blob;
+  // The whole photo the guest picked, kept so they can reframe it and the couple can download it.
   sourcePhoto?:Blob;
+  view?: PhotoView;
+  // Drafts saved before framing kept the whole photo and a crop position instead.
+  crop: number;
   quarterTurns?:number;
   zoom?:number;
-  crop: number;
   headline: string;
   caption: string;
   byline: string;
@@ -35,7 +41,18 @@ type Draft = {
   submittedHeadline?: string;
 };
 
+// A photo the guest is framing. It joins the draft once they choose Use photo.
+type Pending = { source: Blob; photoSource: PhotoSource; view?: PhotoView; story?: Story };
+
+type Screen = "start" | "note" | "game";
+
 const defaultHeadline = "A wedding through my eyes";
+const nameKey = "afterglow:guest-name";
+const languageKey = "afterglow:guest-language";
+
+function savedName() {
+  try { return localStorage.getItem(nameKey) ?? ""; } catch { return ""; }
+}
 
 function draftTitle(draft?: Draft) {
   const title = draft?.submittedHeadline || draft?.headline.trim();
@@ -45,7 +62,7 @@ function draftTitle(draft?: Draft) {
 }
 
 function newDraft(): Draft {
-  return { requestId: newId(), analyticsAttemptId: newId(), crop: 50, headline: "", caption: "", byline: "", sent: false };
+  return { requestId: newId(), analyticsAttemptId: newId(), crop: 50, headline: "", caption: "", byline: savedName(), sent: false };
 }
 
 export default function GuestEditor({
@@ -61,8 +78,10 @@ export default function GuestEditor({
   const [draft, setDraft] = useState<Draft>();
   const [busy, setBusy] = useState<"photo" | "send">();
   const [error, setError] = useState("");
-  const [image, setImage] = useState<HTMLImageElement>();
+  const [preview, setPreview] = useState("");
   const [storageNotice, setStorageNotice] = useState("");
+  const [pending, setPending] = useState<Pending>();
+  const [screen, setScreen] = useState<Screen>("start");
 
   const [language,setLanguage]=useState<Language>(wedding.language??"en");
   const labels=words(language);
@@ -103,8 +122,6 @@ export default function GuestEditor({
   const submitAttempts = useRef(0);
   const startTime = useRef<number>(0);
   const top = useRef<HTMLDivElement>(null);
-  const photoOptions = useRef<HTMLDetailsElement>(null);
-  const drag = useRef<{ axis: "clientX" | "clientY"; start: number; crop: number; distance: number }>(null);
   const historyKey = key + ":saved";
   const locked = !!busy || !!draft?.uncertain;
   const joinState = availability === "open" || availability === "paused" || availability === "full" || availability === "expired" ? availability : "unavailable";
@@ -116,7 +133,7 @@ export default function GuestEditor({
     entry_source: entrySource,
     attempt_id: draft?.analyticsAttemptId,
     ui_language: language,
-    onboarding_version: "guest_photo_v1",
+    onboarding_version: "guest_photo_v2",
   } satisfies AnalyticsContext;
   const elapsed = () => Math.max(0, Math.round(performance.now() - startTime.current));
   const attempt = draft?.analyticsAttemptId;
@@ -127,6 +144,15 @@ export default function GuestEditor({
   function focusTop() {
     requestAnimationFrame(() => top.current?.scrollIntoView({ block: "start" }));
   }
+
+  // A guest's own choice wins, then their phone's language, then the couple's.
+  useEffect(() => {
+    let chosen: string | null = null;
+    try { chosen = localStorage.getItem(languageKey); } catch {}
+    const phone = navigator.language?.slice(0, 2);
+    const next = [chosen, phone].find((value): value is Language => !!value && value in languageLabels);
+    if (next) setLanguage(next);
+  }, []);
 
   useEffect(() => {
     startTime.current = performance.now();
@@ -195,7 +221,7 @@ export default function GuestEditor({
   }, [token, draft?.sent, draft?.requestId]);
 
   useEffect(() => {
-    setImage(undefined);
+    setPreview("");
     if (!draft?.photo) return;
     const src = URL.createObjectURL(draft.photo);
     const img = new window.Image();
@@ -203,7 +229,7 @@ export default function GuestEditor({
     let active = true;
     img.decode()
       .then(() => {
-        if (active) setImage(img);
+        if (active) setPreview(src);
       })
       .catch(() => {
         if (active) setError("Couldn't open this photo. Try another one.");
@@ -225,39 +251,18 @@ export default function GuestEditor({
   function change(patch: Partial<Draft>) {
     if (draft) void store({ ...draft, ...patch });
   }
-  async function transformPhoto(turns:number,zoom:number){
-    if(!draft?.photo||locked)return;
-    const source=draft.sourcePhoto??draft.photo;
-    setBusy("photo");
-    setError("");
-    try{
-      const photo=turns===0&&zoom===1?source:await adjustPhoto(source,turns,zoom);
-      change({photo,sourcePhoto:source,quarterTurns:turns,zoom});
-    }catch{setError("Couldn’t adjust this photo. Try again.");}
-    finally{setBusy(undefined);}
-  }
-  async function choosePhoto(source: File | Story, photoSource: "camera" | "library" | "sample") {
+  async function choosePhoto(source: File | Story, photoSource: PhotoSource) {
     if (!draft) return;
     setError("");
     setBusy("photo");
     const chosenAt = performance.now();
     try {
       if (source instanceof File) {
-        const photo = await preparePhoto(source);
-        change({
-          photo,photoSource,sourcePhoto:undefined,quarterTurns:0,zoom:1,
-          crop: 50,
-        });
+        setPending({ source: await preparePhoto(source), photoSource });
       } else {
         const result = await fetch(imagePath(source.photo));
         if (!result.ok) throw new Error("Choose another photo.");
-        change({
-          photo: await result.blob(),photoSource,sourcePhoto:undefined,quarterTurns:0,zoom:1,
-          crop: source.y,
-          headline: "",
-          caption: source.headline,
-          byline: source.by,
-        });
+        setPending({ source: await result.blob(), photoSource, story: source });
       }
       track("guest_photo_ready", { ...eventContext, photo_source: photoSource, duration_ms: Math.round(performance.now() - chosenAt), is_replacement: !!draft.photo });
     } catch (e) {
@@ -267,14 +272,36 @@ export default function GuestEditor({
       setBusy(undefined);
     }
   }
+  async function frame(view: PhotoView) {
+    if (!draft || !pending) return;
+    const { source, photoSource, story } = pending;
+    setPending(undefined);
+    setBusy("photo");
+    setError("");
+    try {
+      const photo = await renderView(source, view);
+      const text = story ? { headline: "", caption: story.headline, byline: story.by } : {};
+      await store({ ...draft, ...text, photo, sourcePhoto: source, view, photoSource, crop: 50, quarterTurns: undefined, zoom: undefined });
+      focusTop();
+    } catch (e) {
+      setError((e as Error).message || "Couldn’t frame this photo. Try again.");
+    } finally {
+      setBusy(undefined);
+    }
+  }
+  function reframe() {
+    if (!draft?.photo || locked) return;
+    setPending({ source: draft.sourcePhoto ?? draft.photo, photoSource: draft.photoSource ?? "library", view: draft.view });
+  }
   async function send() {
-    if (!draft?.photo || !image || busy || draft.sent) return;
+    if (!draft?.photo || !preview || busy || draft.sent) return;
     setBusy("send");
     setError("");
     const attemptNumber = ++submitAttempts.current;
     const isRetry = !!draft.uncertain || attemptNumber > 1;
     setRetried(isRetry);
     track("guest_submit_clicked", { ...eventContext, is_retry: isRetry, attempt_number: attemptNumber, has_byline: !!draft.byline.trim() });
+    try { if (draft.byline.trim()) localStorage.setItem(nameKey, draft.byline.trim()); } catch {}
     // Preserve the exact submitted version across an ambiguous network failure.
     await store({ ...draft, uncertain: true, submittedHeadline: headline });
     const form = new FormData();
@@ -283,9 +310,9 @@ export default function GuestEditor({
     form.set("headline", headline);
     form.set("caption", draft.caption);
     form.set("byline", draft.byline);
-    form.set("crop", String(draft.crop));
+    form.set("crop", String(draft.view ? 50 : draft.crop));
     try {
-      if(draft.sourcePhoto && (draft.quarterTurns||draft.zoom!==1)){
+      if(draft.sourcePhoto && draft.sourcePhoto !== draft.photo){
         const source=await fitCombinedUpload(draft.sourcePhoto,draft.photo.size);
         form.set("sourcePhoto",source,"original-composition");
       }
@@ -329,7 +356,13 @@ export default function GuestEditor({
     setRestoredReceipt(false);
     setRetried(false);
     setError("");
+    setScreen("start");
     setDraft(next);
+    focusTop();
+  }
+  function open(next: Screen) {
+    setScreen(next);
+    setError("");
     focusTop();
   }
   const closed =
@@ -340,20 +373,20 @@ export default function GuestEditor({
         : availability === "expired"
           ? "This guest link has expired."
           : "";
-  const picker = (label: string, capture?: "environment") => (
-    <label className={"btn guest-picker" + (capture ? " camera-picker" : "")}>
+  // No capture attribute: phones then offer the camera and the photo library together.
+  const picker = (label: string, className: string) => (
+    <label className={className}>
       {label}
       <input
         className="sr-only"
         type="file"
         accept="image/jpeg,image/png,image/webp"
-        capture={capture}
         disabled={locked}
-        onClick={() => track("guest_photo_picker_opened", { ...eventContext, photo_source: capture ? "camera" : "library" })}
+        onClick={() => track("guest_photo_picker_opened", { ...eventContext, photo_source: "library" })}
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = "";
-          if (file) void choosePhoto(file, capture ? "camera" : "library");
+          if (file) void choosePhoto(file, "library");
         }}
       />
     </label>
@@ -363,158 +396,132 @@ export default function GuestEditor({
       {labels.read}
     </Link>
   );
+  const canNote = availability !== "expired" && (notesOpen ?? !closed);
+  const canPlay = !!game?.questions.length && availability !== "paused" && availability !== "expired";
+  const composing = !!draft?.photo && !draft.sent;
+  const page = draft?.sent ? "sent" : composing ? "details" : screen;
+  const back = (
+    <button type="button" className="link guest-back" onClick={() => open("start")}>
+      <span aria-hidden="true">‹ </span>{labels.back}
+    </button>
+  );
 
   return (
-    <div ref={top} lang={language} dir={language==="ur"?"rtl":"ltr"} className={"guest-shell guest-theme guest-theme-"+appearance.theme} style={{"--guest-accent":appearance.accent} as React.CSSProperties}>
+    <div ref={top} lang={language} dir={language==="ur"?"rtl":"ltr"} className={"guest-shell guest-theme guest-theme-"+appearance.theme+" guest-page-"+page} style={{"--guest-accent":appearance.accent} as React.CSSProperties}>
       <header className="guest-top">
         <Brand />
-        <div className="guest-top-end">
-          <span>{sample ? "Example" : wedding.live ? "Live" : "Rehearsal"}</span>
-          <label className="guest-language"><span className="sr-only">Guest language</span><Select value={language} onChange={e=>{
-            const next = e.target.value as Language;
-            track("guest_language_changed", { ...eventContext, previous_language: language, ui_language: next });
-            setLanguage(next);
-          }}>
-            {Object.entries(languageLabels).map(([key,name])=><option key={key} value={key}>{name}</option>)}
-          </Select></label>
-        </div>
+        <span className="guest-mode">{sample ? "Example" : wedding.live ? "Live" : "Rehearsal"}</span>
       </header>
-      <section className="guest-heading">
-        <h1>{wedding.publication}</h1><strong>{wedding.names}</strong>
-        {appearance.showDate&&wedding.date&&<p>{wedding.date}</p>}
-      </section>
-      {appearance.showCover&&wedding.hasCover&&<img className="guest-banner" alt="" src={"/api/paper/"+reader+"/photo/opening"}/>}
-      {closed && !draft?.sent && (
+      {page === "start" || page === "sent" ? (
+        <section className="guest-heading">
+          <h1>{wedding.publication}</h1><strong>{wedding.names}</strong>
+          {appearance.showDate&&wedding.date&&<p>{wedding.date}</p>}
+        </section>
+      ) : (
+        <p className="guest-names">{wedding.names}</p>
+      )}
+      {page === "start" && appearance.showCover&&wedding.hasCover&&<img className="guest-banner" alt="" src={"/api/paper/"+reader+"/photo/opening"}/>}
+      {closed && !draft?.sent && page === "start" && (
         <p className="closed-note" role="status">
           {availability==="full" && notesOpen ? "This rehearsal has reached its photo limit. You can still leave a note." : closed}
         </p>
       )}
       {!draft ? (
-        <p role="status">Opening your photos…</p>
+        <p role="status" className="guest-flow">Opening your photos…</p>
       ) : (
-        <div className={"guest-editor" + (draft.photo && (!draft.sent) ? " has-photo" : "")}>
-          {draft.photo && (!draft.sent) && (
-            <div className="guest-story-preview">
-              {(
-                image && (
-                  <>
-                    <img
-                      src={image.src}
-                      alt="Your selected wedding photo"
-                      draggable={false}
-                      style={{ objectPosition: draft.crop + "% " + draft.crop + "%" }}
-                      onPointerDown={(e) => {
-                        if (locked || !photoOptions.current?.open) return;
-                        const el = e.currentTarget;
-                        const scale = Math.max(el.width / image.width, el.height / image.height);
-                        const vertical = image.height * scale > el.height + 1;
-                        const axis = vertical ? "clientY" : "clientX";
-                        drag.current = {
-                          axis,
-                          start: e[axis],
-                          crop: draft.crop,
-                          distance: Math.max(
-                            1,
-                            vertical ? image.height * scale - el.height : image.width * scale - el.width,
-                          ),
-                        };
-                        el.setPointerCapture(e.pointerId);
-                      }}
-                      onLostPointerCapture={() => {
-                        drag.current = null;
-                      }}
-                      onPointerMove={(e) => {
-                        const d = drag.current;
-                        if (d && !locked)
-                          change({
-                            crop: Math.round(
-                              Math.min(100, Math.max(0, d.crop - ((e[d.axis] - d.start) * 100) / d.distance)),
-                            ),
-                          });
-                      }}
-                    />
-                    <details className="guest-photo-options" ref={photoOptions}>
-                      <summary>{labels.adjustPhoto}</summary>
-                      <fieldset disabled={locked}>
-                        <div className="crop">
-                          <label htmlFor="guest-crop">Move photo</label>
-                          <Range id="guest-crop" min={0} max={100} value={draft.crop}
-                            onChange={(e) => change({ crop: +e.target.value })} />
-                          <button type="button" className="link" onClick={() => change({ crop: 50 })}>Reset</button>
-                        </div>
-                        <div className="crop-extras">
-                          <button className="link" onClick={() => transformPhoto(((draft.quarterTurns ?? 0) + 1) % 4, draft.zoom ?? 1)}>
-                            Rotate 90°
-                          </button>
-                          <label>
-                            Zoom
-                            <Select value={draft.zoom ?? 1} onChange={(e) => transformPhoto(draft.quarterTurns ?? 0, +e.target.value)}>
-                              {[1, 1.25, 1.5, 1.75, 2].map((value) => <option key={value} value={value}>{value}×</option>)}
-                            </Select>
-                          </label>
-                          <button className="link" disabled={!draft.quarterTurns && (!draft.zoom || draft.zoom === 1)}
-                            onClick={() => transformPhoto(0, 1)}>Reset adjustments</button>
-                        </div>
-                      </fieldset>
-                    </details>
-                  </>
-                )
-              )}
-            </div>
+        <div className="guest-flow">
+          {page === "sent" && (
+            <>
+              <div className="guest-receipt" role="status">
+                <h2>{receipt[1]}</h2>
+                <p>{appearance.thanks || receipt[2]}</p>
+              </div>
+              <div className="guest-actions">
+                {!closed && <button className="btn" onClick={another}>{labels.another}</button>}
+                {canNote && <button type="button" className="btn secondary" onClick={() => { void another().then(() => open("note")); }}>{labels.leaveMessage}</button>}
+              </div>
+              {readLink}
+            </>
           )}
-          <div className="guest-controls">
-            {!draft.photo && !draft.sent && <blockquote>{welcome || labels.welcome.replace("{names}", wedding.names)}</blockquote>}
-            {!draft.photo && !draft.sent && opening && <details className="guest-message"><summary>Read our story</summary><p>{opening}</p></details>}
-            {draft.sent ? (
-              <>
-                <div className="guest-receipt" role="status">
-                  <h2>{receipt[1]}</h2>
-                  <p>{appearance.thanks || receipt[2]}</p>
+
+          {page === "start" && (
+            <>
+              <blockquote>{welcome || labels.welcome.replace("{names}", wedding.names)}</blockquote>
+              {(!closed || draft.uncertain) && (
+                <div className="guest-actions">
+                  {picker(labels.addPhoto, "btn guest-add-photo")}
                 </div>
-                {readLink}
-                <button hidden={!!closed} className="btn" onClick={another}>
-                  {labels.another}
-                </button>
-              </>
-            ) : closed && !draft.uncertain ? readLink : !draft.photo ? (
-              <>
-                <div className="guest-intro">
-                  <h2>{appearance.photoTitle||labels.make}</h2>
+              )}
+              {(canNote || canPlay) && (
+                <div className="guest-actions guest-more">
+                  {canNote && <button type="button" className="btn secondary" onClick={() => open("note")}>{labels.leaveMessage}</button>}
+                  {canPlay && <button type="button" className="btn secondary" onClick={() => open("game")}>{labels.playGame}</button>}
                 </div>
-                <div className="guest-pickers">
-                  {picker(labels.camera, "environment")}
-                  {picker(labels.choose)}
+              )}
+              {opening && <details className="guest-message"><summary>{labels.story}</summary><p>{opening}</p></details>}
+              {!!shared?.count && (
+                <a className="guest-shared" href={"/paper/" + reader}>
+                  <span className="guest-shared-photos" aria-hidden="true">
+                    {shared.photos.map((item) => <img key={item.id} src={item.photo} alt="" />)}
+                  </span>
+                  {labels.shared.replace("{count}", String(shared.count))}
+                </a>
+              )}
+              {sample && !closed && (
+                <div className="guest-samples">
+                  <p>Or try one of these photos</p>
+                  {sample.stories.map((story) => (
+                    <button key={story.photo} disabled={locked} onClick={() => {
+                      track("guest_photo_picker_opened", { ...eventContext, photo_source: "sample" });
+                      void choosePhoto(story, "sample");
+                    }}>
+                      <Image src={imagePath(story.photo)} alt="" height={53} width={65} unoptimized />
+                      {story.headline}
+                    </button>
+                  ))}
                 </div>
-                <small>JPEG, PNG or WebP up to 15 MB</small>
-                {!!shared?.count && (
-                  <a className="guest-shared" href={"/paper/" + reader}>
-                    <span className="guest-shared-photos" aria-hidden="true">
-                      {shared.photos.map((item) => <img key={item.id} src={item.photo} alt="" />)}
-                    </span>
-                    {labels.shared.replace("{count}", String(shared.count))}
-                  </a>
-                )}
-                {sample && (
-                  <div className="guest-samples">
-                    {sample.stories.map((story) => (
-                      <button key={story.photo} disabled={locked} onClick={() => {
-                        track("guest_photo_picker_opened", { ...eventContext, photo_source: "sample" });
-                        void choosePhoto(story, "sample");
-                      }}>
-                        <Image src={imagePath(story.photo)} alt="" height={53} width={65} unoptimized />
-                        {story.headline}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {readLink}
-              </>
-            ) : (
-              <>
-                <h2>{appearance.photoTitle||labels.make}</h2>
-                <fieldset disabled={locked} className="guest-fields">
+              )}
+              {readLink}
+            </>
+          )}
+
+          {page === "note" && (
+            <>
+              {back}
+              <GuestMessage token={token} open={canNote} language={language} defaultName={savedName()} />
+            </>
+          )}
+
+          {page === "game" && game && (
+            <>
+              {back}
+              <GuestGame token={token} game={game} />
+            </>
+          )}
+
+          {page === "details" && (
+            <>
+              <h2>{appearance.photoTitle||labels.make}</h2>
+              <figure className="guest-thumb">
+                {preview ? <img src={preview} alt="Your photo, as it will be printed" /> : <span className="guest-thumb-loading" />}
+                <button type="button" className="guest-thumb-edit" disabled={locked} onClick={reframe}>{labels.editPhoto}</button>
+              </figure>
+              {picker(labels.changePhoto, "link guest-change-photo")}
+              <fieldset disabled={locked} className="guest-fields">
+                <label>
+                  {labels.caption} <small>({labels.optional})</small>
+                  <textarea
+                    rows={2}
+                    maxLength={storyTextLimits.caption}
+                    placeholder={labels.captionHint}
+                    value={draft.caption}
+                    onChange={(e) => change({ caption: e.target.value })}
+                  />
+                </label>
+                {(!!draft.caption.trim() || !!draft.headline) && (
+                  <div className="guest-headline">
                     <label>
-                      {labels.headline} <small>{labels.optional}</small>
+                      {labels.headline} <small>({labels.optional})</small>
                       <input
                         value={draft.headline}
                         maxLength={storyTextLimits.headline}
@@ -522,61 +529,63 @@ export default function GuestEditor({
                         onChange={(e) => change({ headline: e.target.value })}
                       />
                     </label>
-
-                  <label>
-                    {labels.caption} <small>{labels.optional}</small>
-                    <textarea
-                      rows={2}
-                      maxLength={storyTextLimits.caption}
-                      placeholder={labels.captionHint}
-                      value={draft.caption}
-                      onChange={(e) => change({ caption: e.target.value })}
-                    />
-                  </label>
-                  <div className="guest-fields">
-                    <label>
-                      {labels.byline} <small>{labels.optional}</small>
-                      <input maxLength={storyTextLimits.byline} value={draft.byline}
-                        onChange={(e) => change({ byline: e.target.value })} />
-                    </label>
-                    {!!draft.caption.trim() && <div className="headline-suggestion">
+                    <div className="headline-suggestion">
                       <button type="button" className="link" disabled={writing || draft.caption.trim().length < 8} onClick={suggest}>
                         {writing ? "Writing…" : "Suggest a headline"}
                       </button>
-                      <small>Uses your caption. The photo stays on your device.</small>
                       {suggested && <button type="button" className="link" onClick={() => { change({ headline: suggested }); setSuggested(""); }}>
                         Use “{suggested}”
                       </button>}
-                    </div>}
+                    </div>
                   </div>
-                </fieldset>
-                {(!closed || draft.uncertain) && (
-                  <>
-                    {draft.uncertain&&<p className="guest-status">Retry to confirm delivery. This will send only one copy.</p>}
-                    <button className="btn" disabled={!image || !!busy} onClick={() => {
-                      if (!draft.uncertain) {
-                        track("guest_writing_completed", { ...eventContext, has_byline: !!draft.byline.trim(), headline_source: draft.headline.trim() || draft.caption.trim() ? "edited" : "default" }, { once: attempt ?? "writing" });
-                      }
-                      void send();
-                    }}>
-                      {busy === "send" ? "Sending…" : draft.uncertain ? "Retry delivery" : receipt[0]}
-                    </button>
-                  </>
                 )}
-                <div className="guest-pickers replace-photo">{picker("Change photo")}</div>
-              </>
-            )}
-            <GuestMessage token={token} open={availability!=="expired" && (notesOpen ?? !closed)} language={language} />
-            {game?.questions.length&&availability!=="paused"&&availability!=="expired"?<GuestGame token={token} game={game}/>:null}
-            {busy === "photo" && <p role="status">Opening photo…</p>}
-            {error && <p role="alert">{error}</p>}
-            {storageNotice && <p role="status">{storageNotice}</p>}
-          </div>
+                <label>
+                  {labels.yourName} <small>({labels.optional})</small>
+                  <input maxLength={storyTextLimits.byline} value={draft.byline} autoComplete="name"
+                    onChange={(e) => change({ byline: e.target.value })} />
+                </label>
+              </fieldset>
+              {(!closed || draft.uncertain) && (
+                <div className="guest-send">
+                  {draft.uncertain&&<p className="guest-status">Retry to confirm delivery. This will send only one copy.</p>}
+                  <button className="btn" disabled={!preview || !!busy} onClick={() => {
+                    if (!draft.uncertain) {
+                      track("guest_writing_completed", { ...eventContext, has_byline: !!draft.byline.trim(), headline_source: draft.headline.trim() || draft.caption.trim() ? "edited" : "default" }, { once: attempt ?? "writing" });
+                    }
+                    void send();
+                  }}>
+                    {busy === "send" ? "Sending…" : draft.uncertain ? "Retry delivery" : receipt[0]}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+
+          {busy === "photo" && <p role="status">Opening photo…</p>}
+          {error && <p role="alert">{error}</p>}
+          {storageNotice && <p role="status">{storageNotice}</p>}
         </div>
+      )}
+      {pending && (
+        <PhotoCropper
+          source={pending.source}
+          initial={pending.view}
+          labels={{ title: labels.cropTitle, hint: labels.cropHint, cancel: labels.cancel, use: labels.usePhoto, rotate: labels.rotate, zoom: labels.zoom, reset: labels.reset }}
+          onCancel={() => setPending(undefined)}
+          onDone={(view) => void frame(view)}
+        />
       )}
       <footer className="guest-page-links">
         <Link className="link" href="/privacy">Privacy</Link>
         <Link className="link" href="/help">Help</Link>
+        <label className="guest-language"><span className="sr-only">Language</span><Select value={language} onChange={e=>{
+          const next = e.target.value as Language;
+          track("guest_language_changed", { ...eventContext, previous_language: language, ui_language: next });
+          try { localStorage.setItem(languageKey, next); } catch {}
+          setLanguage(next);
+        }}>
+          {Object.entries(languageLabels).map(([key,name])=><option key={key} value={key}>{name}</option>)}
+        </Select></label>
       </footer>
     </div>
   );

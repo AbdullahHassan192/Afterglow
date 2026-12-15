@@ -1,27 +1,32 @@
 const english = {
+  invite: "Share a photo",
+  addPhoto: "Add a photo",
+  playGame: "Play a game",
+  back: "Back",
+  story: "Read our story",
+  cropTitle: "Frame your photo",
+  cropHint: "Drag to move. Pinch to zoom. Double-tap to reset.",
+  cancel: "Cancel",
+  usePhoto: "Use photo",
+  rotate: "Rotate",
+  zoom: "Zoom",
+  reset: "Reset",
+  editPhoto: "Edit",
+  changePhoto: "Choose a different photo",
+  yourName: "Your name",
   make: "Share a photo",
   welcome: "Share a photo or a note with {names}. The best ones go in their wedding newspaper.",
-  intro: "Take a photo or choose one to share with the couple.",
   shared: "Photos shared so far: {count}",
-  camera: "Take a photo",
-  choose: "Choose a photo",
   headline: "Headline",
   caption: "Caption",
   byline: "By",
-  optional: "Optional",
-
+  optional: "optional",
 
   read: "Read the newspaper",
-
-
-
-  invite: "Share a photo",
   full: "The couple has reached their submission limit.",
   paused: "The couple has paused submissions.",
   another: "Share another photo",
   captionHint: "Add a caption or a message for the couple",
-  adjustPhoto: "Adjust photo",
-
 
   leaveMessage: "Leave a note",
   messageText: "Your message",
@@ -35,29 +40,34 @@ export type Language = "en" | "es" | "it" | "ur";
 const translations: Record<Language, typeof english> = {
   en: english,
   es: {
+    invite: "Compartir una foto",
+    addPhoto: "Añadir una foto",
+    playGame: "Jugar",
+    back: "Volver",
+    story: "Lee nuestra historia",
+    cropTitle: "Encuadra tu foto",
+    cropHint: "Arrastra para mover. Pellizca para ampliar. Toca dos veces para restablecer.",
+    cancel: "Cancelar",
+    usePhoto: "Usar foto",
+    rotate: "Girar",
+    zoom: "Zoom",
+    reset: "Restablecer",
+    editPhoto: "Editar",
+    changePhoto: "Elegir otra foto",
+    yourName: "Tu nombre",
     make: "Comparte una foto",
     welcome: "Comparte una foto o una nota con {names}. Las mejores irán a su periódico de boda.",
-    intro: "Toma o elige una foto para compartir con la pareja.",
     shared: "Fotos compartidas hasta ahora: {count}",
-    camera: "Tomar una foto",
-    choose: "Elegir una foto",
     headline: "Titular",
     caption: "Pie de foto",
     byline: "Autoría",
-    optional: "Opcional",
-
+    optional: "opcional",
 
     read: "Leer el periódico",
-
-
-
-    invite: "Compartir una foto",
     full: "Este periódico está lleno.",
     paused: "La pareja ha pausado los envíos.",
     another: "Compartir otra foto",
     captionHint: "Añade un pie de foto o un mensaje para la pareja",
-    adjustPhoto: "Ajustar foto",
-
 
     leaveMessage: "Deja un mensaje para la pareja",
     messageText: "Tu mensaje",
@@ -68,29 +78,34 @@ const translations: Record<Language, typeof english> = {
     retryMessage: "Reintentar el envío",
   },
   it: {
+    invite: "Condividi una foto",
+    addPhoto: "Aggiungi una foto",
+    playGame: "Gioca",
+    back: "Indietro",
+    story: "Leggi la nostra storia",
+    cropTitle: "Inquadra la tua foto",
+    cropHint: "Trascina per spostare. Pizzica per ingrandire. Tocca due volte per ripristinare.",
+    cancel: "Annulla",
+    usePhoto: "Usa la foto",
+    rotate: "Ruota",
+    zoom: "Zoom",
+    reset: "Ripristina",
+    editPhoto: "Modifica",
+    changePhoto: "Scegli un’altra foto",
+    yourName: "Il tuo nome",
     make: "Condividi una foto",
     welcome: "Condividi una foto o un messaggio con {names}. I più belli finiranno nel loro giornale di nozze.",
-    intro: "Scatta o scegli una foto da condividere con la coppia.",
     shared: "Foto condivise finora: {count}",
-    camera: "Scatta una foto",
-    choose: "Scegli una foto",
     headline: "Titolo",
     caption: "Didascalia",
     byline: "Firma",
-    optional: "Facoltativo",
-
+    optional: "facoltativo",
 
     read: "Leggi il giornale",
-
-
-
-    invite: "Condividi una foto",
     full: "Questo giornale è al completo.",
     paused: "La coppia ha sospeso gli invii.",
     another: "Condividi un’altra foto",
     captionHint: "Aggiungi una didascalia o un messaggio per la coppia",
-    adjustPhoto: "Regola la foto",
-
 
     leaveMessage: "Lascia un messaggio per la coppia",
     messageText: "Il tuo messaggio",
@@ -101,29 +116,34 @@ const translations: Record<Language, typeof english> = {
     retryMessage: "Riprova l’invio",
   },
   ur: {
+    invite: "تصویر شیئر کریں",
+    addPhoto: "تصویر شامل کریں",
+    playGame: "کھیل کھیلیں",
+    back: "واپس",
+    story: "ہماری کہانی پڑھیں",
+    cropTitle: "اپنی تصویر سیٹ کریں",
+    cropHint: "ہلانے کے لیے گھسیٹیں۔ زوم کے لیے چٹکی لیں۔ دوبارہ ترتیب کے لیے دو بار ٹیپ کریں۔",
+    cancel: "منسوخ کریں",
+    usePhoto: "یہ تصویر استعمال کریں",
+    rotate: "گھمائیں",
+    zoom: "زوم",
+    reset: "ری سیٹ",
+    editPhoto: "ترمیم",
+    changePhoto: "دوسری تصویر منتخب کریں",
+    yourName: "آپ کا نام",
     make: "تصویر شیئر کریں",
     welcome: "{names} کے ساتھ کوئی تصویر یا پیغام شیئر کریں۔ بہترین ان کے شادی کے اخبار میں شامل ہوں گے۔",
-    intro: "جوڑے کے ساتھ شیئر کرنے کے لیے تصویر لیں یا منتخب کریں۔",
     shared: "اب تک شیئر کی گئی تصاویر: {count}",
-    camera: "تصویر لیں",
-    choose: "تصویر منتخب کریں",
     headline: "سرخی",
     caption: "تصویر کی تفصیل",
     byline: "لکھنے والے کا نام",
     optional: "اختیاری",
 
-
     read: "اخبار پڑھیں",
-
-
-
-    invite: "تصویر شیئر کریں",
     full: "یہ اخبار بھر چکا ہے۔",
     paused: "جوڑے نے کہانیاں وصول کرنا روک دی ہیں۔",
     another: "ایک اور تصویر شیئر کریں",
     captionHint: "تصویر کی تفصیل یا جوڑے کے لیے پیغام لکھیں",
-    adjustPhoto: "تصویر درست کریں",
-
 
     leaveMessage: "جوڑے کے لیے پیغام چھوڑیں",
     messageText: "آپ کا پیغام",

@@ -27,9 +27,8 @@ export function GuestGame({ game, token }: { game: NonNullable<GuestPage["game"]
     }
   }
   return (
-    <details className="guest-message">
-      <summary>Play a game</summary>
-      <h2>Who is more likely to...</h2>
+    <section className="guest-game" aria-labelledby="guest-game-title">
+      <h2 id="guest-game-title">Who is more likely to…</h2>
       {game.questions.map((q) => (
         <fieldset key={q.id} disabled={busy} className="ballot">
           <legend>{q.prompt}</legend>
@@ -45,6 +44,6 @@ export function GuestGame({ game, token }: { game: NonNullable<GuestPage["game"]
         </fieldset>
       ))}
       {error && <p role="alert">{error}</p>}
-    </details>
+    </section>
   );
 }

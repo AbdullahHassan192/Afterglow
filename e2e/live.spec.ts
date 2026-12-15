@@ -32,6 +32,7 @@ test.fixme("a phone submission reaches the reader and projector only after appro
     const guest = await phone.newPage();
     await guest.goto(join);
     await guest.getByRole("button", { name: "Grandma steals the dance floor" }).click();
+    await guest.getByRole("button", { name: "Use photo" }).click();
     await guest.getByRole("textbox", { name: /Caption/ }).fill("The best man joins the dance");
     await guest.getByRole("button", { name: "Send photo" }).click();
     await expect(guest.getByRole("heading", { name: "Photo sent" })).toBeVisible();
