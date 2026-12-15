@@ -52,10 +52,13 @@
   color: #8a8478;
 }
 .date-pop {
-  position: absolute;
-  z-index: 40;
-  top: calc(100% + 6px);
-  left: 0;
+  position: fixed;
+  z-index: 1000;
+  color: var(--ink);
+  font-family: "Instrument Sans Variable", system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.4;
+  text-align: left;
   width: min(330px, calc(100vw - 32px));
   padding: 16px;
   background: #fffdf8;
@@ -183,4 +186,37 @@
 }
 .date-wrap > .date-field {
   margin: 0;
+}
+
+/* Date and place: free text, with the calendar on a button inside the field. */
+.date-text {
+  position: relative;
+  display: block;
+}
+.date-text > input {
+  width: 100%;
+  padding-right: 42px;
+}
+.date-text-button {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--red);
+  cursor: pointer;
+}
+.date-text-button:hover,
+.date-text-button[aria-expanded="true"] {
+  background: #1e1c1812;
+}
+.date-text-button:active {
+  transform: none;
 }

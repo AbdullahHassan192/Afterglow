@@ -1,5 +1,6 @@
 "use client";
 
+import { DateTextInput } from "../date-field";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { get, set } from "idb-keyval";
 import { createPortal } from "react-dom";
@@ -222,11 +223,12 @@ export function TableCard({
                 </label>
                 <label>
                   Date and place <small>(Optional)</small>
-                  <input
+                  <DateTextInput
+                    label="Date and place"
                     maxLength={48}
                     value={card.dateline}
                     placeholder="12 June 2027 · Lake Como"
-                    onChange={(e) => change("dateline", e.target.value)}
+                    onChange={(value) => change("dateline", value)}
                   />
                 </label>
                 <label>

@@ -1,4 +1,5 @@
 "use client";
+import { DateTextInput } from "./date-field";
 import { useState, useEffect, useRef, type CSSProperties } from "react";
 import { get, del } from "idb-keyval";
 import type { VoteRow } from "./vote-results";
@@ -558,7 +559,7 @@ export function Composer({ entries, pub, addition, cover, votes, partners, layou
               </label>
               <label>
                 Date and place
-                <input value={issue.date} maxLength={48} onChange={(e) => change({ date: e.target.value })} />
+                <DateTextInput label="Date and place" value={issue.date} maxLength={48} onChange={(date) => change({ date })} />
               </label>
             </div>
             <div className="tool-line design-tools">
