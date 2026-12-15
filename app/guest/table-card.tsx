@@ -253,8 +253,8 @@ export function TableCard({
                   {dimensions[0]} × {dimensions[1]} mm
                 </p>
               </div>
-              <button className="btn secondary small" onClick={() => dialog.current?.close()}>
-                Close
+              <button type="button" className="close" aria-label="Close" onClick={() => dialog.current?.close()}>
+                ×
               </button>
             </header>
             <div className="card-editor">
@@ -365,7 +365,7 @@ export function TableCard({
                   )}
                 </fieldset>
                 <fieldset>
-                  <legend>Colours</legend>
+                  <legend>Colors</legend>
                   <div className="card-colors">
                     <ColorField label="Ink" value={card.ink || theme.ink} onChange={(value) => change("ink", value)} />
                     <ColorField
