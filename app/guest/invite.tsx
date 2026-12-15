@@ -17,7 +17,10 @@ export function InviteCard({
   alias,
   weddingId,
   analytics,
+  extra,
 }: {
+  // More tools shown beside the card, under its own actions.
+  extra?: React.ReactNode;
   token: string;
   names?: string;
   newspaper?: string;
@@ -120,6 +123,7 @@ export function InviteCard({
       }}
     >
       {actions}
+      {extra}
     </TableCard>
   );
 }

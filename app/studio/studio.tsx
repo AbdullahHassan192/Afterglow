@@ -213,42 +213,44 @@ export function Studio({
               newspaper={newspaper}
               dateline={dateline}
               analytics={{ ...analytics, surface: "invite" }}
+              extra={
+                <section className="card-share" aria-labelledby="card-share-title">
+                  <h3 id="card-share-title">Share without the card</h3>
+                  {room.open && !full ? (
+                    <>
+                      <p>Send the guest link to family who can&rsquo;t scan the card, or ask for one more photo the morning after.</p>
+                      <div className="actions">
+                        <CopyLink
+                          path={withGuestSource(links.join, "copied_link")}
+                          prefix={
+                            live
+                              ? "Share a photo or leave a message for " + names + ". "
+                              : "Help us rehearse for " + names + " by sharing a photo or a message. "
+                          }
+                          label="Copy message for guests"
+                          analytics={analytics}
+                          action="copy_invite"
+                        />
+                        <CopyLink
+                          path={withGuestSource(links.join, "reminder")}
+                          prefix="One more photo from yesterday? Add it to our wedding newspaper here. "
+                          label="Copy reminder"
+                          analytics={analytics}
+                          action="copy_reminder"
+                        />
+                      </div>
+                    </>
+                  ) : (
+                    <p>
+                      {room.open ? "Submissions are full." : "Submissions are paused."} Guests can still read the
+                      newspaper. Change this under Reception.
+                    </p>
+                  )}
+                  {linkTools?.invitation}
+                </section>
+              }
             />
             {linkTools?.card}
-            <section className="card-share" aria-labelledby="card-share-title">
-              <h3 id="card-share-title">Share without the card</h3>
-              {room.open && !full ? (
-                <>
-                  <p>Send the guest link to family who can&rsquo;t scan the card, or ask for one more photo the morning after.</p>
-                  <div className="actions">
-                    <CopyLink
-                      path={withGuestSource(links.join, "copied_link")}
-                      prefix={
-                        live
-                          ? "Share a photo or leave a message for " + names + ". "
-                          : "Help us rehearse for " + names + " by sharing a photo or a message. "
-                      }
-                      label="Copy message for guests"
-                      analytics={analytics}
-                      action="copy_invite"
-                    />
-                    <CopyLink
-                      path={withGuestSource(links.join, "reminder")}
-                      prefix="One more photo from yesterday? Add it to our wedding newspaper here. "
-                      label="Copy reminder"
-                      analytics={analytics}
-                      action="copy_reminder"
-                    />
-                  </div>
-                </>
-              ) : (
-                <p>
-                  {room.open ? "Submissions are full." : "Submissions are paused."} Guests can still read the
-                  newspaper. Change this under Reception.
-                </p>
-              )}
-              {linkTools?.invitation}
-            </section>
           </div>
         )}
 

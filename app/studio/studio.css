@@ -366,10 +366,14 @@
 .card-view {
   max-width: 1100px;
 }
+/* Sharing sits beside the card, under its buttons, so the whole tab fits without scrolling. */
 .card-share {
-  margin-top: 32px;
-  padding-top: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
   border-top: 1px solid #1e1c1830;
+}
+.card-share h3 {
+  margin: 0 0 4px;
 }
 .card-share p {
   font-size: 15px;
