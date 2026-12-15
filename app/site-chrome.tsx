@@ -10,7 +10,7 @@ const pages = [
   { href: "/pricing", label: "Pricing" },
 ] as const;
 
-type SitePath = Exclude<(typeof pages)[number]["href"], "/#how"> | "/privacy" | "/help";
+type SitePath = Exclude<(typeof pages)[number]["href"], "/#how"> | "/privacy" | "/help" | "/terms" | "/refunds" | "/contact";
 export type SiteAction = "try_demo" | "sign_in" | "price" | "examples";
 
 export function SiteHeader({
@@ -74,7 +74,10 @@ export function SiteFooter({ active }: { active?: SitePath }) {
     ...pages,
     { href: "/studio", label: "My weddings" },
     { href: "/help", label: "Help" },
+    { href: "/contact", label: "Contact" },
     { href: "/privacy", label: "Privacy" },
+    { href: "/terms", label: "Terms" },
+    { href: "/refunds", label: "Refunds" },
   ] as const;
   return (
     <footer className="site-footer">

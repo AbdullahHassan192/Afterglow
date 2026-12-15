@@ -42,6 +42,10 @@ export default function PrivacyPage() {
           <p>If usage analytics is available and you opt in, Guestpaper sends interaction events and identifiers to PostHog. A signed-in host’s usage can be linked to their account ID. Guestpaper keeps photos, captions, messages, and private links out of these events. You can turn off future collection in the same browser. <a className="link" href="https://posthog.com/privacy">PostHog privacy information</a></p>
           {analyticsConfigured && <p><a className="link" href="#usage-analytics">Manage usage analytics</a></p>}
         </section>
+        <section>
+          <h2>Your data after the wedding</h2>
+          <p>Hosts can download every stored photo under <strong>Reception</strong> and delete a wedding at any time. To close your account, or to ask what we hold about you, <Link className="link" href="/contact">contact us</Link>. Our <Link className="link" href="/terms">terms</Link> explain how photos and notes may be used.</p>
+        </section>
         <Link className="link" href="/help">Get help with your wedding</Link>
       </div>
     </SitePage>

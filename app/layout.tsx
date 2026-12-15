@@ -9,8 +9,11 @@ import "./press.css";
 import "./ui/controls.css";
 import AnalyticsPreferences from "./analytics/preferences";
 import { analyticsConfigured } from "./analytics/events";
+import { siteUrl } from "./site-url";
 
 export const metadata = {
+  metadataBase: new URL(siteUrl),
+  openGraph: { siteName: "Guestpaper", type: "website" },
   title: "Guestpaper | Live wedding gallery and newspaper",
   description: "Guests share photos from their phones. You show them on the projector during the reception, then print them in your own wedding newspaper.",
 };

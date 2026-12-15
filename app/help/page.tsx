@@ -30,11 +30,20 @@ export default function HelpPage() {
           <p>Under <strong>Game</strong>, add a question and choose your answer. Guests vote on their phones. You see the totals there, and the results go on the last page of your newspaper.</p>
           <p>Under <strong>Reception</strong>, choose a projector layout and slide duration. <strong>More projector options</strong> sets photos per slide and a custom layout. Turn on automatic approval only if you want new photos to appear without review.</p>
         </section>
+        <section id="after">
+          <h2>After the wedding</h2>
+          <p>Your wedding stays in your account until you delete it, so you can come back to the newspaper, the online edition and the photo archive. Under <strong>Reception</strong>, choose <strong>All</strong>, then <strong>Download photos</strong> to save every stored photo, including ones you declined. Download your photos and print your newspaper before you delete a wedding, because deleted photos can’t be restored.</p>
+          <p>Delete a wedding from <Link className="link" href="/studio">My weddings</Link>. To close your account, <Link className="link" href="/contact">contact us</Link>. <Link className="link" href="/privacy#remove">See how removal works</Link></p>
+        </section>
         <section>
           <h2>Going live and printing</h2>
           <p>Open <strong>Newspaper</strong>. We lay out the pages from your approved photos, notes and game results. Change anything you like: your changes save as you go. Choose <strong>Print or save PDF</strong>. The pages are set to A4 with no margins already. If your browser adds a date or web address to the pages, turn off Headers and footers in the print window. The same goes for table cards.</p>
           <p>Choose <strong>Go live: $39</strong> at the top of your rehearsal, then sign in to keep the wedding for checkout. After checkout, print the new table card from <strong>Table card</strong>. If checkout is still confirming, use <strong>Check again</strong> on the checkout page. <Link className="link" href="/pricing">See what going live includes</Link></p>
           <p>Under <strong>Reception</strong>, choose <strong>All</strong> to see every photo and note, and <strong>Download photos</strong> to save every stored photo. <Link className="link" href="/examples">See example newspapers</Link></p>
+        </section>
+        <section>
+          <h2>Still stuck?</h2>
+          <p><Link className="link" href="/contact">Contact us</Link> with the email you signed in with and what you were trying to do. For money back, see <Link className="link" href="/refunds">refunds</Link>.</p>
         </section>
       </div>
     </SitePage>

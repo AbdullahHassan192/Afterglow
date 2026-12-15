@@ -24,6 +24,7 @@ export default async function Checkout({ searchParams }: { searchParams: Promise
           <strong>One-time total</strong>
           <strong>US {editionPrice}</strong>
         </div>
+        <p>You can get a refund within 14 days if the wedding hasn’t happened. <Link href="/refunds">Refund policy</Link>, <Link href="/terms">terms</Link> and <Link href="/contact">contact</Link>.</p>
         {settings && !settings.live && <p>Test checkout. You won't be charged.</p>}
         {isUUID(wedding) ? <Purchase key={wedding} weddingId={wedding} result={result} paymentMode={settings?.live ? "live" : "test"} /> : <>
           <p>Start with a free rehearsal. When you’re ready, choose <strong>Go live: {editionPrice}</strong> at the top of your wedding studio.</p>
