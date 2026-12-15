@@ -614,6 +614,23 @@ test("a rehearsal editor can change the names, date, title and venue, and step t
   await expect(edit(null, 3)).rejects.toThrow(/Invalid step/);
 });
 
+test("a rehearsal can start and stay without a wedding date", async () => {
+  await pg.exec("set role service_role");
+  const id = crypto.randomUUID(), editor = crypto.randomUUID();
+  const details = { partner_one: "Olivia", partner_two: "Noah", wedding_date: null, venue: "", opening_story: "",
+    editor_note: "", crop: 50 };
+  await pg.query("select start_open_rehearsal($1,$2,$3,null)", [id, editor, JSON.stringify(details)]);
+  const date = async () => (await pg.query("select wedding_date from weddings where id=$1", [id])).rows;
+  expect(await date()).toEqual([{ wedding_date: null }]);
+  const edit = (wedding_date: string | null) => pg.query("select edit_open_rehearsal($1,$2,null)",
+    [editor, JSON.stringify({ partner_one: "Olivia", partner_two: "Noah", wedding_date, publication: "", venue: "" })]);
+  await edit("2027-09-04");
+  expect((await pg.query("select wedding_date::text as d from weddings where id=$1", [id])).rows).toEqual([{ d: "2027-09-04" }]);
+  await edit(null);
+  expect(await date()).toEqual([{ wedding_date: null }]);
+  await expect(edit("1800-01-01")).rejects.toThrow();
+});
+
 test("the newspaper layout saves with the rehearsal key, then only for the owner after going live", async () => {
   const wedding = crypto.randomUUID(), editor = crypto.randomUUID();
   const details = {partner_one:"Emma",partner_two:"James",wedding_date:"2027-06-14",publication:null,

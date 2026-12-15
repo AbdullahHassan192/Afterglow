@@ -45,7 +45,7 @@ export async function readWedding(id: string): Promise<Wedding> {
   const { data, error } = await db!.from("weddings").select(columns).eq("id", id).maybeSingle();
   if (error) throw new Error("We couldn't load this wedding. Check your connection and try again.");
   if (!data) throw new Error("This paper isn't available to this account.");
-  return data;
+  return { ...data, wedding_date: data.wedding_date ?? "" };
 }
 
 export async function readPhoto(path: string) {
@@ -78,5 +78,5 @@ export async function saveWedding(w: Draft, owner: string): Promise<Wedding> {
     throw new Error("We couldn't save this wedding. Check your connection and try again.");
   }
   if (w.cover_path && path !== w.cover_path) await bucket!.remove([w.cover_path]);
-  return data;
+  return { ...data, wedding_date: data.wedding_date ?? "" };
 }

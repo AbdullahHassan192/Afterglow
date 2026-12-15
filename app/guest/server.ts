@@ -70,7 +70,7 @@ export async function loadGuestPage(token: string): Promise<GuestPage | null> {
     .select("partner_one,partner_two,publication,wedding_date,opening_story,editor_note,cover_path").eq("id", room.wedding_id!).single();
   if (error) throw error;
   const shared = await sharedPhotos(db, room.reader_token);
-  return { shared, names: couple(data), publication: title(data), date: dateLine(data.wedding_date),
+  return { shared, names: couple(data), publication: title(data), date: data.wedding_date ? dateLine(data.wedding_date) : "",
     availability: status, notesOpen:notes===undefined?undefined:notes==="open", appearance:room.guest_style, opening:data.opening_story, autoApprove:room.auto_approve,game:{partners:[data.partner_one,data.partner_two],questions:(room.questions??[]).map(({id,prompt})=>({id,prompt}))},language:room.guest_language, live:room.capacity===200, hasCover:!!data.cover_path, note: data.editor_note, sample: null, readerToken: room.reader_token, analytics };
 }
 

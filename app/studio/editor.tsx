@@ -211,7 +211,7 @@ function SampleContentSwitch({ data, room, refresh }: { data: StudioData; room: 
   const [error, setError] = useState("");
   const weddingDate = data.wedding.wedding_date;
   const hasGuests = (data.inbox?.stories ?? []).some((story) => !story.sample);
-  const dayOf = weddingDate <= new Date().toISOString().slice(0, 10);
+  const dayOf = !!weddingDate && weddingDate <= new Date().toISOString().slice(0, 10);
   const locked = hasGuests || dayOf;
   const on = samplesVisible(room, weddingDate);
   async function change(show: boolean) {

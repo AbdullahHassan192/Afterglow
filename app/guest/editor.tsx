@@ -380,7 +380,7 @@ export default function GuestEditor({
       </header>
       <section className="guest-heading">
         <h1>{wedding.publication}</h1><strong>{wedding.names}</strong>
-        {appearance.showDate&&<p>{wedding.date}</p>}
+        {appearance.showDate&&wedding.date&&<p>{wedding.date}</p>}
       </section>
       {appearance.showCover&&wedding.hasCover&&<img className="guest-banner" alt="" src={"/api/paper/"+reader+"/photo/opening"}/>}
       {closed && !draft?.sent && (

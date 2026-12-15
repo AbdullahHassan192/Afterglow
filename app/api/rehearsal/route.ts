@@ -11,7 +11,7 @@ import {
   removeRetiredPhotos,
 } from "../../guest/server";
 import { isUUID, photoBytes } from "../../guest/shared";
-import { defaultWeddingDate, type RehearsalDeskData } from "../../studio/rehearsal";
+import type { RehearsalDeskData } from "../../studio/rehearsal";
 import type { Wedding } from "../../studio/wedding";
 
 const headers = { "Cache-Control": "private, no-store" };
@@ -25,17 +25,30 @@ function field(value: unknown, limit: number) {
   return value.trim();
 }
 
+// A wedding date is optional. Blank means "not set yet" and is stored as null, never guessed.
+function weddingDate(value: string) {
+  if (!value) return null;
+  const date = new Date(value + "T00:00:00Z");
+  const valid =
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    Number.isFinite(date.getTime()) &&
+    date.toISOString().slice(0, 10) === value &&
+    date.getUTCFullYear() >= 1900 &&
+    date.getUTCFullYear() <= 2200;
+  if (!valid) throw new GuestError("Enter both names and a valid wedding date.", 400);
+  return value;
+}
+
 // Names, date, title and venue from Before → Details.
 function weddingDetails(input: Record<string, unknown>) {
   const details = {
     partner_one: field(input.partner_one, 36),
     partner_two: field(input.partner_two, 36),
-    wedding_date: field(input.wedding_date, 10),
+    wedding_date: weddingDate(field(input.wedding_date ?? "", 10)),
     publication: field(input.publication ?? "", 60),
     venue: field(input.venue ?? "", 64),
   };
-  if (!details.partner_one || !details.partner_two || !/^\d{4}-\d{2}-\d{2}$/.test(details.wedding_date))
-    throw new GuestError("Enter both names and a valid wedding date.", 400);
+  if (!details.partner_one || !details.partner_two) throw new GuestError("Enter both names and a valid wedding date.", 400);
   return details;
 }
 
@@ -48,24 +61,16 @@ export async function POST(request: Request) {
     const details = {
       partner_one: field(form.get("partner_one"), 36),
       partner_two: field(form.get("partner_two"), 36),
-      wedding_date: field(form.get("wedding_date"), 10),
+      wedding_date: weddingDate(field(form.get("wedding_date"), 10)),
       publication: field(form.get("publication"), 60) || null,
       venue: field(form.get("venue"), 64),
       opening_story: field(form.get("opening_story"), 280),
       editor_note: field(form.get("editor_note"), 155),
       crop: Number(form.get("crop") ?? 50),
     };
-    // The date is optional when starting. Until the couple sets one, use a date about three months away.
-    if (!details.wedding_date) details.wedding_date = defaultWeddingDate();
-    const date = new Date(details.wedding_date + "T00:00:00Z");
     if (
       !details.partner_one ||
       !details.partner_two ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(details.wedding_date) ||
-      !Number.isFinite(date.getTime()) ||
-      date.toISOString().slice(0, 10) !== details.wedding_date ||
-      date.getUTCFullYear() < 1900 ||
-      date.getUTCFullYear() > 2200 ||
       !Number.isInteger(details.crop) ||
       details.crop < 0 ||
       details.crop > 100
@@ -124,7 +129,8 @@ export async function GET(request: Request) {
     const { id, join_token, reader_token, expires_at, open, guest_style, projector_style, screen_interval, screen_scene, questions, tallies,
       sample_tallies, show_samples, capacity } = room;
     const desk: RehearsalDeskData = {
-      wedding,
+      // The client treats "" as "no date yet".
+      wedding: { ...wedding, wedding_date: wedding.wedding_date ?? "" },
       // Without a saved layout the editor starts from an automatic one.
       layout: saved.error ? null : (saved.data?.layout ?? null),
       inbox,
