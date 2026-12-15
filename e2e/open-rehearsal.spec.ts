@@ -23,6 +23,7 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     await page.getByRole("button", { name: "Start a rehearsal" }).click();
     expect((await created).status()).toBe(201);
     await expect(page).toHaveURL(/\/studio\/rehearsal$/);
+    await page.getByRole("button", { name: "I’ll explore" }).click();
     const nav = page.getByRole("navigation", { name: "Studio" });
     const open = (view: string) => nav.getByRole("button", { name: view, exact: true }).click();
     // Details: the cover photo is added inside the studio, not on the start screen.
@@ -59,11 +60,11 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     await expect(page.getByText("Changes saved.")).toBeVisible();
     await open("Game");
     // Replace the two sample questions with the couple's own.
-    await expect(page.getByLabel("Question 1")).toHaveValue("cry during the vows?");
+    await expect(page.getByRole("textbox", { name: "Question 1" })).toHaveValue("cry during the vows?");
     await page.getByRole("button", { name: "Remove question" }).first().click();
     await page.getByRole("button", { name: "Remove question" }).first().click();
     await page.getByRole("button", { name: "Add question" }).click();
-    await page.getByLabel("Question 1").fill("Start dancing before dinner?");
+    await page.getByRole("textbox", { name: "Question 1" }).fill("Start dancing before dinner?");
     await page.getByRole("group", { name: "Your answer to question 1" }).getByRole("button", { name: "Kai" }).click();
     await page.getByRole("button", { name: "Save game" }).click();
     await expect(page.getByText("Game saved. Guests can play on the guest page.")).toBeVisible();

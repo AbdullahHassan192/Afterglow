@@ -168,7 +168,7 @@
 .sheet header > strong {
   display: block;
   text-align: center;
-  font: 400 10cqw/1.12 var(--mast);
+  font: 700 10cqw/1.12 var(--mast);
   padding-bottom: 2cqw;
 }
 .sheet header div,

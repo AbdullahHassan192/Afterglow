@@ -14,14 +14,15 @@ body {
   background: var(--paper);
 }
 body .brand {
-  font: 400 clamp(25px, 2.5vw, 36px) / 1 var(--mast);
+  font: 700 clamp(25px, 2.5vw, 36px) / 1 var(--mast);
   letter-spacing: -0.035em;
   color: var(--ink);
 }
 body .brand img {
   object-fit: contain;
   mix-blend-mode: multiply;
-  width: 1.04em;
+  width: 1.2em;
+  height: 1.2em;
 }
 .site-shell .site-header,
 .host > .site-header,
@@ -137,7 +138,7 @@ dialog[open] {
 }
 .issue-name {
   display: block;
-  font: 400 11.15cqw/1.1 var(--mast);
+  font: 700 11.15cqw/1.1 var(--mast);
   letter-spacing: -0.025em;
   padding: 3cqw 0 1.5cqw;
 }
@@ -272,7 +273,7 @@ dialog[open] {
   fill: var(--ink);
 }
 .mock-card-names {
-  font: 400 clamp(15px, 1.5cqw, 20px) / 1.1 var(--mast);
+  font: 700 clamp(15px, 1.5cqw, 20px) / 1.1 var(--mast);
 }
 .mock-card-call {
   font: 600 clamp(11px, 0.95cqw, 13px) / 1.2 var(--serif);
@@ -417,7 +418,7 @@ dialog[open] {
   text-align: center;
 }
 .mock-paper-mast {
-  font: 400 clamp(15px, 1.5cqw, 20px) / 1.1 var(--mast);
+  font: 700 clamp(15px, 1.5cqw, 20px) / 1.1 var(--mast);
 }
 .mock-paper-rule {
   border-block: 2px double var(--ink);
@@ -584,7 +585,7 @@ details[open] > .guest-fields,
   margin-bottom: 10px;
 }
 .guest-shell .guest-heading h1 {
-  font: 400 clamp(32px, 6vw, 68px) / 1.05 var(--mast);
+  font: 700 clamp(32px, 6vw, 68px) / 1.05 var(--mast);
   letter-spacing: -0.018em;
 }
 .guest-heading strong {
@@ -802,7 +803,7 @@ body:has(.guest-theme-evening.guest-shell),.guest-theme-evening{background:#2326
 .guest-banner{display:block;width:min(100%,520px);margin:12px auto;aspect-ratio:2.2;object-fit:cover}
 .guest-preview-panel .guest-theme{margin:auto;width:min(100%,350px);padding:16px;border:1px solid var(--line)}
 .guest-preview-panel .guest-heading{margin-top:0}
-.guest-preview-panel .guest-heading h3{font:500 34px/1 var(--mast);margin:0}
+.guest-preview-panel .guest-heading h3{font: 700 34px/1 var(--mast);margin:0}
 .guest-preview-panel .preview-copy{padding:14px;background:color-mix(in srgb,var(--guest-accent) 10%,#fffdf8);color:#1c1c18}
 .advanced-guest .settings{gap:10px}
 .presentation-form label{display:block}

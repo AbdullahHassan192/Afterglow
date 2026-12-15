@@ -1,7 +1,7 @@
 import "@fontsource-variable/newsreader";
 import "@fontsource-variable/newsreader/wght-italic.css";
 import "@fontsource-variable/instrument-sans";
-import "@fontsource/unifrakturmaguntia/latin-400.css";
+import "@fontsource/unifrakturcook/latin-700.css";
 import "@fontsource/noto-sans-arabic/arabic-400.css";
 import "./globals.css";
 import "./site.css";

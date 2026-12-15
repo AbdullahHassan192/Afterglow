@@ -92,7 +92,7 @@
   display: grid;
   align-content: center;
   min-height: 2.5em;
-  font: clamp(21px, 2.55cqw, 36px)/1.15 var(--mast);
+  font: 700 clamp(21px, 2.55cqw, 36px)/1.15 var(--mast);
   border-bottom: 1px solid var(--ink);
   padding-bottom: 7px;
   margin-bottom: 9px;

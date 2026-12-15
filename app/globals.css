@@ -7,7 +7,7 @@
   --reception: #302334;
   --reception-accent: #e9c88e;
   --serif: "Newsreader Variable", Georgia, "Noto Sans Arabic", serif;
-  --mast: UnifrakturMaguntia, var(--serif);
+  --mast: UnifrakturCook, var(--serif);
 }
 body { background: #f6f3eb; color: var(--ink); font-family: "Instrument Sans Variable", Arial, sans-serif; }
 body:has(dialog[open]) {overflow:hidden}

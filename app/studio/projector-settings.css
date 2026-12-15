@@ -200,7 +200,7 @@
   grid-template-rows: minmax(0, 1fr);
 }
 .pj-preview-mast {
-  font: 400 clamp(12px, 5cqw, 20px) / 1 var(--mast);
+  font: 700 clamp(12px, 5cqw, 20px) / 1 var(--mast);
   text-align: center;
   padding-bottom: 3%;
   border-bottom: 2px double currentColor;

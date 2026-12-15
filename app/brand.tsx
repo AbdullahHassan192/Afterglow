@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 function Wordmark() {
-  return <><img src="/mark.png" width={28} height={28} alt="" /><span>Afterglow</span></>;
+  return <><img src="/mark.svg" width={28} height={28} alt="" /><span>Afterglow</span></>;
 }
 
 export function Brand({ className = "" }: { className?: string }) {

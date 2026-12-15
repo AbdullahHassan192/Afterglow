@@ -544,7 +544,7 @@
   font-family: var(--serif);
 }
 .mini-masthead {
-  font: 400 clamp(26px, 3vw, 34px)/1.05 var(--mast);
+  font: 700 clamp(26px, 3vw, 34px)/1.05 var(--mast);
   overflow-wrap: anywhere;
 }
 .mini-dateline {
