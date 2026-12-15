@@ -40,13 +40,37 @@
   font-weight: 600;
   min-width: 0;
 }
+.settings .settings-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  font-weight: 400;
+}
+.settings :is(input[type="checkbox"], input[type="radio"]) {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--red);
+}
+.settings input[type="color"] {
+  display: block;
+  width: 70px;
+  height: 40px;
+  margin-top: 5px;
+  padding: 3px;
+  border: 1px solid #1e1c1850;
+  border-radius: 3px;
+  background: var(--paper);
+}
 .settings small {
   font-size: 14px;
   font-weight: 400;
   color: #565b59;
   margin-left: 5px;
 }
-.settings input:not([type="file"], [type="range"]),
+.settings input:not([type="file"], [type="range"], [type="checkbox"], [type="radio"], [type="color"]),
 .settings textarea,
 .sign-in input {
   display: block;

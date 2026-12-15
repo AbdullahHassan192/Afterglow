@@ -56,6 +56,20 @@ export function Tour({
   const [focus, setFocus] = useState<StepId | null>(null);
   const [pointing, setPointing] = useState(false);
   const welcome = useRef<HTMLDialogElement>(null);
+  // On a phone the pill floats over the page. It slides away while the page scrolls down,
+  // so it doesn't sit on top of what's being read, and comes back on the way up.
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    let last = scrollY;
+    const scrolled = () => {
+      const now = scrollY;
+      if (Math.abs(now - last) < 8) return;
+      setTucked(narrow() && now > last && now > 80);
+      last = now;
+    };
+    addEventListener("scroll", scrolled, { passive: true });
+    return () => removeEventListener("scroll", scrolled);
+  }, []);
   const analytics = useMemo<AnalyticsContext>(
     () => ({
       mode: "rehearsal",
@@ -175,7 +189,8 @@ export function Tour({
 
   function skip(step: StepId | "intro") {
     track("onboarding_skipped", { ...analytics, step });
-    if (step === "intro") save((current) => ({ ...current, welcomed: true }));
+    // Exploring on their own, the checklist folds down to the pill so the studio has the room.
+    if (step === "intro") save((current) => ({ ...current, welcomed: true, collapsed: true }));
     else point(null);
   }
 
@@ -215,7 +230,12 @@ export function Tour({
         </div>
       </dialog>
 
-      <aside className="tour" aria-label="Rehearsal checklist" data-pointing={pointing || undefined}>
+      <aside
+        className="tour"
+        aria-label="Rehearsal checklist"
+        data-pointing={pointing || undefined}
+        data-tucked={(tucked && progress.collapsed) || undefined}
+      >
         {progress.collapsed ? (
           <button
             className="tour-pill"
@@ -405,16 +425,20 @@ function Pointer({
     const right = document.querySelector(".tour-panel")?.getBoundingClientRect().left ?? innerWidth;
     const beside = box.left + box.width + pad + gap;
     const before = box.left - pad - gap - size.width;
+    const edge = Math.min(right, innerWidth);
     const level = Math.min(Math.max(margin, box.top), innerHeight - size.height - margin);
-    if (beside + size.width <= Math.min(right, innerWidth) - margin) style = { top: level, left: beside };
-    else if (before >= margin) style = { top: level, left: before };
+    const sideways = step.placement !== "stack";
+    if (sideways && beside + size.width <= edge - margin) style = { top: level, left: beside };
+    else if (sideways && before >= margin) style = { top: level, left: before };
     else {
       const below = box.top + box.height + pad + gap;
       const top =
         below + size.height < innerHeight - margin || box.top < size.height + gap + margin
           ? Math.min(below, innerHeight - size.height - margin)
           : box.top - pad - gap - size.height;
-      const left = Math.min(Math.max(margin, box.left), innerWidth - size.width - margin);
+      // Line up with the control's right edge when it is in a side column, so the caption stays over it.
+      const start = step.placement === "stack" ? box.left + box.width - size.width : box.left;
+      const left = Math.min(Math.max(margin, start), edge - size.width - margin);
       style = { top: Math.min(Math.max(margin, top), innerHeight - size.height - margin), left };
     }
   } else style = { bottom: margin * 2, left: "50%", transform: "translateX(-50%)" };

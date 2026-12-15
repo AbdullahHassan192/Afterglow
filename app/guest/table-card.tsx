@@ -227,7 +227,7 @@ export function TableCard({
                     label="Date and place"
                     maxLength={48}
                     value={card.dateline}
-                    placeholder="12 June 2027 · Lake Como"
+                    placeholder="Your date · venue"
                     onChange={(value) => change("dateline", value)}
                   />
                 </label>
@@ -255,25 +255,31 @@ export function TableCard({
                 </label>
                 <fieldset>
                   <legend>Photo</legend>
-                  <input
-                    aria-label="Add a card photo"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    disabled={busy}
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = "";
-                      if (!file) return;
-                      setBusy(true);
-                      try {
-                        change("photo", await preparePhoto(file));
-                      } catch {
-                        setError("Choose a JPEG, PNG or WebP up to 15 MB.");
-                      } finally {
-                        setBusy(false);
-                      }
-                    }}
-                  />
+                  <label className="upload card-upload">
+                    <span className="btn secondary" aria-hidden="true">
+                      {busy ? "Preparing…" : card.photo ? "Change photo" : "Add a photo"}
+                    </span>
+                    <input
+                      aria-label={card.photo ? "Change the card photo" : "Add a card photo"}
+                      type="file"
+                      className="sr-only"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={busy}
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!file) return;
+                        setBusy(true);
+                        try {
+                          change("photo", await preparePhoto(file));
+                        } catch {
+                          setError("Choose a JPEG, PNG or WebP up to 15 MB.");
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    />
+                  </label>
                   {card.photo && (
                     <div className="card-field-row">
                       <label>

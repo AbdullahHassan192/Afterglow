@@ -325,6 +325,10 @@
   top: 0;
   visibility: hidden;
   width: 210mm;
+  /* The sheets still lay out (print() measures them), but a zero-height clip keeps them
+     from stretching the page's scroll height on screen. The print rules below undo this. */
+  height: 0;
+  overflow: hidden;
 }
 .print-run .sheet-holder {
   width: 210mm;

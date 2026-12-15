@@ -26,6 +26,34 @@ body:has(.tour) {
 .tour-pill:hover {
   color: var(--reception-accent);
 }
+@media (max-width: 1099px) {
+  .tour {
+    right: 12px;
+    bottom: 12px;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+  }
+  .tour-pill {
+    min-height: 40px;
+    gap: 8px;
+    padding: 6px 14px 6px 7px;
+    font-size: 14px;
+  }
+  .tour-pill .tour-ring {
+    width: 24px;
+    height: 24px;
+    mask: radial-gradient(circle, transparent 7px, #000 8px);
+  }
+  .tour[data-tucked] {
+    transform: translateY(calc(100% + 24px));
+    opacity: 0;
+    pointer-events: none;
+  }
+  .tour:focus-within {
+    transform: none;
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
 .tour-ring {
   width: 28px;
   height: 28px;
@@ -292,6 +320,7 @@ body:has(.tour) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tour,
   .tour-spotlight,
   .tour-caption,
   .tour-panel progress::-webkit-progress-value {

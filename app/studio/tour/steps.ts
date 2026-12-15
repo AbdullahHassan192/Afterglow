@@ -53,6 +53,9 @@ export type TourStep = {
   // The element marked data-tour="…" that the pointer outlines.
   target: string;
   caption: string;
+  // "stack" puts the caption above or below the control instead of beside it. Use it when the
+  // control sits in a side column and the caption would otherwise cover the fields it mentions.
+  placement?: "stack";
   done: (state: TourState) => boolean;
 };
 
@@ -78,6 +81,7 @@ export const steps: TourStep[] = [
     body: "The first page of your newspaper.",
     section: "details",
     target: "cover",
+    placement: "stack",
     caption: "Add a photo of the two of you here. Then write how you met under Opening story and save.",
     done: ({ wedding }) => !!wedding.cover_path || !!wedding.opening_story?.trim(),
   },

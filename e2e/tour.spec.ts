@@ -198,11 +198,14 @@ test("the checklist walks a new couple through every studio section", async ({ p
   await expect(welcome).toBeHidden();
 });
 
-test("I'll explore skips the tour but keeps the checklist", async ({ page }) => {
+test("I'll explore skips the tour and folds the checklist into the pill", async ({ page }) => {
   await openRehearsal(page);
   await page.getByRole("button", { name: "I’ll explore" }).click();
   await expect(page.locator(".tour-caption")).toHaveCount(0);
-  await expect(page.getByRole("complementary", { name: "Rehearsal checklist" }).getByText("0 of 9 done")).toBeVisible();
+  const checklist = page.getByRole("complementary", { name: "Rehearsal checklist" });
+  await expect(checklist.locator(".tour-panel")).toHaveCount(0);
+  await checklist.getByRole("button", { name: /0 of 9/ }).click();
+  await expect(checklist.getByText("0 of 9 done")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: /Go live: \$39/ }).first()).toBeVisible();
 });
