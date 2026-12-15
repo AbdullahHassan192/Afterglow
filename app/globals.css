@@ -17,14 +17,15 @@ button:focus-visible, a:focus-visible, .upload:focus-within { outline: 3px solid
 button:hover, a:hover, .upload:hover { color: var(--red); }
 .shell { max-width: 1520px; margin: auto; padding: 0 4.7%; container-type: inline-size; }
 
-/* Three kinds of control everywhere: .btn (the main action, red), .btn.secondary (outlined) and .link (text). */
-.btn { display:inline-flex; justify-content:center; align-items:center; gap: 1em; color:white; background:var(--red); border:1px solid transparent; font-size:clamp(16px,1.56cqw,21px); padding:.95em 1.4em; border-radius:3px; font-weight:600; line-height:1.25; }
+/* Three kinds of control everywhere: .btn (the main action, red), .btn.secondary (outlined) and .link (text).
+   Every button is one size, in the studio, on the site and in dialogs. */
+.btn { display:inline-flex; justify-content:center; align-items:center; gap:.5em; min-height:44px; color:white; background:var(--red); border:1px solid transparent; font-size:15px; padding:.6em 1.15em; border-radius:3px; font-weight:600; line-height:1.2; text-align:center; }
 .btn span { font:1.25em/1 Arial; }
 
 .btn:hover { background:#610811; color:white; }
 .btn.secondary { background:none; border-color:currentColor; color:var(--ink); }
 .btn.secondary:hover { background:#f6eee5; color:var(--red); }
-h1 {font:540 8.02cqw/.94 var(--serif);letter-spacing:-.062em}
+h1 {font:540 8.02cqw/.94 var(--serif);letter-spacing:-.03em}
 .link {font-weight:550;text-decoration:underline;text-underline-offset:.3em}
 dialog {width:min(960px,95%);margin:auto;max-height:94dvh;background:var(--paper);color:var(--ink);overscroll-behavior:contain}
 

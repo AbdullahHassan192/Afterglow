@@ -84,7 +84,7 @@ dialog[open] {
 }
 .pitch h1 {
   font: 560 6.73cqw/0.93 var(--serif);
-  letter-spacing: -0.055em;
+  letter-spacing: -0.03em;
 }
 .front p {
   font-size: clamp(16px, 1.54cqw, 20px);
@@ -99,10 +99,6 @@ dialog[open] {
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-}
-.front .btn {
-  font-size: clamp(14px, 1.35cqw, 18px);
-  padding: 0.92em 1.2em;
 }
 .pitch small {
   display: block;
@@ -240,8 +236,6 @@ dialog[open] {
   margin: 20px 0 6px;
   color: var(--red);
   font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 .how-steps h3 {
   font: 580 clamp(23px, 2.2cqw, 30px) / 1.1 var(--serif);
@@ -488,9 +482,6 @@ dialog[open] {
   .try-row {
     gap: 8px;
   }
-  .front .btn {
-    padding-inline: 0.8em;
-  }
   .pitch small {
     font-size: 12px;
   }
@@ -499,8 +490,11 @@ dialog[open] {
   body .brand {
     font-size: 23px;
   }
+  /* The one exception to the single button size: on the smallest phones the header's button
+     shrinks so the header stays one row. */
   .site-header .btn {
-    font-size: 12px;
+    min-height: 40px;
+    font-size: 13px;
     padding-inline: 10px;
   }
 }
@@ -584,9 +578,6 @@ details[open] > .guest-fields,
   border-block: 1px solid var(--line);
   margin: 18px 0;
 }
-.review-content .review-actions .btn {
-  min-height: 48px;
-}
 .guest-shell .guest-heading {
   border-block: 4px double var(--ink);
   padding: 22px 0 14px;
@@ -656,8 +647,108 @@ details[open] > .guest-fields,
   background: var(--ink);
   color: white;
 }
-.game-setup > .btn {
-  margin: 8px;
+/* The host's game: the couple's answer is a choice (outlined, with a check), the guests' votes are
+   results (a bar and a count), so the chosen answer never reads as the winner. */
+.host-ballot {
+  display: grid;
+  gap: 10px;
+  padding: 16px 0;
+}
+.host-ballot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 600;
+}
+.host-ballot-head .link {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--red);
+}
+.host-ballot input {
+  margin: 0;
+}
+.host-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.host-answer > span,
+.host-results > span {
+  flex-basis: 100%;
+  font-size: 14px;
+  font-weight: 600;
+  color: #565b59;
+}
+.ballot.host-ballot .host-answer button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  border: 1px solid #1e1c1866;
+  border-radius: 3px;
+  background: #fffefb;
+  color: var(--ink);
+}
+.ballot.host-ballot .host-answer button[aria-pressed="true"] {
+  border: 2px solid var(--red);
+  padding-inline: 13px;
+  background: #fffefb;
+  color: var(--ink);
+}
+.host-answer-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid #1e1c1880;
+  border-radius: 50%;
+}
+[aria-pressed="true"] > .host-answer-mark {
+  border-color: var(--red);
+  background: var(--red);
+}
+[aria-pressed="true"] > .host-answer-mark::after {
+  content: "";
+  width: 8px;
+  height: 5px;
+  margin-top: -2px;
+  border: solid white;
+  border-width: 0 0 2px 2px;
+  rotate: -45deg;
+}
+.host-results ul {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+.host-results li {
+  display: grid;
+  grid-template-columns: minmax(0, 14ch) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+.host-results-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: #1e1c1817;
+  overflow: hidden;
+}
+.host-results-bar i {
+  display: block;
+  height: 100%;
+  background: #6b655c;
+}
+.reception .host-results p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: #565b59;
+}
+.game-setup > .actions {
+  margin-top: 8px;
 }
 @media (max-width: 600px) {
   .host .workspace-head nav {

@@ -1,4 +1,4 @@
-/* A calendar in the site's own type and colours, in place of the browser's date picker. */
+/* A calendar in the site's own type and colors, in place of the browser's date picker. */
 .date-field {
   position: relative;
   display: grid;

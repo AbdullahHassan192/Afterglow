@@ -28,7 +28,7 @@ export function PricingPlans({
           ))}
         </ul>
         <Link className="btn secondary" href="/studio/new" onClick={onDemo}>
-          Start a free rehearsal
+          Start a rehearsal
         </Link>
       </section>
       <section className="pricing-plan wedding-plan">
@@ -48,7 +48,7 @@ export function PricingPlans({
           </Link>
         ) : (
           <Link className="btn" href="/studio/new" onClick={onGoLive}>
-            Start, then go live
+            Start a rehearsal
           </Link>
         )}
         <p className="plan-note">

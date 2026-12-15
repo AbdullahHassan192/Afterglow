@@ -11,10 +11,12 @@ import { useInbox } from "../guest/use-inbox";
 export default function Review() {
   const [key, setKey] = useState("");
   const [expired, setExpired] = useState(false);
+  // Opened without a review link at all, or with one that is cut off.
+  const [missing, setMissing] = useState(false);
   useEffect(() => {
     const token = location.hash.slice(1);
     if (isUUID(token)) setKey(token);
-    else setExpired(true);
+    else setMissing(true);
   }, []);
   const load = useCallback(async (): Promise<Inbox> => {
     const response = await fetch("/api/demo", { headers: { Authorization: "Bearer " + key }, cache: "no-store" });
@@ -22,7 +24,7 @@ export default function Review() {
     if (!response.ok) throw new Error();
     return response.json();
   }, [key]);
-  const { data, error, refresh, mutate } = useInbox(key && !expired ? load : null);
+  const { data, error, refresh, mutate } = useInbox(key && !expired && !missing ? load : null);
   const analytics = { mode: "unknown", ...data?.analytics, actor_role: "moderator", surface: "inbox" } as const;
   useAnalyticsView("moderator_review_opened", analytics, data ? (data.analytics?.room_id ?? "review") : false);
   async function moderate(edit: Moderation) {
@@ -43,7 +45,12 @@ export default function Review() {
     <main className="helper-review">
       <header className="review-identity"><Brand /></header>
       <h1>Review guest photos and messages</h1>
-      {expired ? (
+      {missing ? (
+        <p>
+          This page needs the private review link the couple sent you. Open that link again, or check that it was
+          copied in full. It ends with a long code after the # sign.
+        </p>
+      ) : expired ? (
         <p>This link is no longer active. Ask the couple for a new review link.</p>
       ) : (
         <>

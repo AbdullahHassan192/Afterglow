@@ -1,21 +1,26 @@
 import Link from "next/link";
-import { Brand } from "./brand";
-import "./publication/publication.css";
+import { SiteFooter, SiteHeader } from "./site-chrome";
 
+// The same header and footer as every other page, so a wrong address still feels like Afterglow.
 export default function MissingPage() {
   return (
-    <main className="publication-notice">
-      <Brand />
-      <h1>We couldn’t find that page</h1>
-      <p>Check the address. If you’re a wedding guest, ask the couple for their latest link.</p>
-      <div className="flex items-center gap-6 mt-6 flex-wrap">
-        <Link className="btn" href="/">
-          Afterglow home
-        </Link>
-        <Link className="link" href="/studio">
-          My weddings
-        </Link>
-      </div>
-    </main>
+    <div className="shell site-shell">
+      <SiteHeader />
+      <main>
+        <header className="site-intro">
+          <h1>We couldn’t find that page</h1>
+          <p>Check the address. If you’re a wedding guest, ask the couple for their latest link.</p>
+        </header>
+        <div className="site-actions missing-actions">
+          <Link className="btn" href="/">
+            Afterglow home
+          </Link>
+          <Link className="link" href="/studio">
+            My weddings
+          </Link>
+        </div>
+      </main>
+      <SiteFooter />
+    </div>
   );
 }

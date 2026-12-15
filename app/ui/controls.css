@@ -1,4 +1,4 @@
-/* One set of controls for the whole app: checkbox, radio, toggle, slider, colour swatches,
+/* One set of controls for the whole app: checkbox, radio, toggle, slider, color swatches,
    expandable sections, buttons and tabs. Rules use :where() so a screen that needs its own
    variant (the projector's switch and chips, for example) can still override them. */
 
@@ -198,7 +198,7 @@
   cursor: default;
 }
 
-/* Colour: preset swatches and one custom swatch that opens the colour picker. */
+/* Color: preset swatches and one custom swatch that opens the color picker. */
 .color-field {
   display: grid;
   gap: 6px;
@@ -219,11 +219,12 @@
   gap: 8px;
   align-items: center;
 }
+/* 44px, so each swatch is easy to tap. */
 .color-swatches > button,
 .color-custom {
   position: relative;
-  width: 30px;
-  height: 30px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 1px solid #1e1c1840;
   box-shadow: inset 0 0 0 2px #fff6;
@@ -296,18 +297,7 @@
    .btn.secondary  any other action (outlined)
    .btn.danger     an action that removes something (outlined red)
    .link           navigation: opens a page or another view
-   .btn.small makes either button compact for rows of actions. */
-.btn.small {
-  gap: 0.5em;
-  min-height: 38px;
-  padding: 0.5em 0.95em;
-  font-size: 14px;
-  line-height: 1.2;
-}
-.host .btn.small {
-  font-size: 14px;
-  min-height: 38px;
-}
+   Every button is the same size (set on .btn in globals.css). .btn.small is kept only as an alias. */
 .btn.danger {
   background: none;
   border-color: currentColor;
@@ -402,8 +392,4 @@
 .confirm-dialog .actions {
   justify-content: flex-end;
   margin-top: 22px;
-}
-.confirm-dialog .btn {
-  font-size: 15px;
-  padding: 0.7em 1.15em;
 }

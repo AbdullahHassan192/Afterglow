@@ -22,7 +22,7 @@ export default function HelpPage() {
         </section>
         <section>
           <h2>Rehearsing with a phone and a screen</h2>
-          <p>Choose <strong>Start a rehearsal</strong>, type your names and choose <strong>Start my rehearsal</strong>. A rehearsal is a free 24-hour practice run. It opens on your <strong>Table card</strong>: scan its QR code, send a photo, then approve it under <strong>Reception</strong>. Choose <strong>Open projector</strong> to see the photo on screen. The checklist walks you through each step.</p>
+          <p>Choose <strong>Start a rehearsal</strong>, type your names and choose <strong>Start a rehearsal</strong> again. A rehearsal is a free 24-hour practice run. It opens on your <strong>Table card</strong>: scan its QR code, send a photo, then approve it under <strong>Reception</strong>. Choose <strong>Open projector</strong> to see the photo on screen. The checklist walks you through each step.</p>
           <p>Open the guest page before printing your table cards. Guests can join by scanning the QR code or opening the link.</p>
         </section>
         <section>

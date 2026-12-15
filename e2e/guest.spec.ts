@@ -19,7 +19,7 @@ test("the homepage explains Afterglow and every main button starts a rehearsal, 
   await hero.getByLabel("Second partner").fill("Daniel");
   await expect(page.getByRole("figure", { name: /Claire and Daniel/ })).toContainText("The Claire & Daniel Times");
   await expect(page.getByRole("figure", { name: /Claire and Daniel/ })).toContainText("Claire & Daniel tie the knot");
-  await expect(hero.getByRole("link", { name: "Start our rehearsal" })).toHaveAttribute("href", "/studio/new?one=Claire&two=Daniel");
+  await expect(hero.getByRole("link", { name: "Start a rehearsal" })).toHaveAttribute("href", "/studio/new?one=Claire&two=Daniel");
   await expect(page.getByRole("region", { name: "Notes from guests at a sample wedding" })).toContainText("Grandpa Joe wants a rematch");
   await expect(page.getByRole("heading", { name: "One photo’s journey" })).toBeAttached();
   // Every photo near an Emma & James table card belongs to Emma & James.

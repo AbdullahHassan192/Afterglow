@@ -29,14 +29,9 @@
   color: white;
 }
 
-.workshop .btn {
-  font-size: 15px;
-  cursor: pointer;
-  padding: 12px 16px;
-}
 .compose {
   display: grid;
-  grid-template-columns: minmax(355px, 38%) minmax(0, 1fr);
+  grid-template-columns: minmax(340px, 34%) minmax(0, 1fr);
   align-items: start;
   background: #e8e5dc;
   min-height: calc(94dvh - 145px);
@@ -74,8 +69,13 @@
   font-size: 16px;
   font-weight: 430;
 }
+/* The story grows with what's typed, so a long note is never cut off. */
 .press-tools textarea {
   height: auto;
+  min-height: calc(4lh + 18px);
+  max-height: 60dvh;
+  field-sizing: content;
+  line-height: 1.4;
   resize: none;
 }
 .press-tools h3 {
@@ -122,7 +122,7 @@
 /* The page stays in view while the tools beside it scroll. */
 .desk-preview{
   position: sticky;
-  top: 12px;
+  top: 8px;
   display: grid;
   justify-items: center;
   gap: 10px;
@@ -143,6 +143,16 @@
   container-type: inline-size;
   width: min(100%, calc((90dvh - 175px) * 0.707));
   box-shadow: 0 4px 24px #392c191f;
+}
+/* The editor's proof is as large as the screen's height allows while still fitting in view, so it
+   can stay put beside the tools. The print tip moves under it to give the page that room. */
+.desk-preview .sheet-holder {
+  width: min(100%, calc((100dvh - 120px) * 0.707));
+}
+.desk-preview > .print-tip {
+  order: 1;
+  margin: 0;
+  text-align: center;
 }
 .sheet {
   background: #fffef9;
@@ -184,7 +194,7 @@
 .sheet.watermarked::after {
   content: "Rehearsal";
   position: absolute;
-  /* A box the size of the word, centred and turned. A full-page box would stick out past the
+  /* A box the size of the word, centered and turned. A full-page box would stick out past the
      corners once rotated, and print() would read that as text that doesn't fit. */
   top: 50%;
   left: 50%;
@@ -573,5 +583,12 @@
 .sheet:has(.press-results) .story-grid:not(:has(button)){flex:0;margin:0}
 .story-handle{cursor:grab;text-align:left}
 .story-grid button[draggable=true]{cursor:grab}
-.workshop .story-grid button[aria-pressed=true]{outline:2px solid var(--spot);outline-offset:-2px;background:transparent!important;color:inherit!important}
+/* The selected story's outline sits just outside it, in the gap between stories, so it never touches
+   the text or hides the byline. The grid gets matching room at its edges without changing the layout. */
+.desk-preview .story-grid{padding:1.2cqw;margin:.8cqw -1.2cqw}
+.workshop .story-grid button[aria-pressed=true]{outline:2px solid var(--spot);outline-offset:.8cqw;background:transparent!important;color:inherit!important}
+/* The last page: notes then the game results. Results take the room the notes leave, so there's no
+   empty band between them. */
+.sheet:has(.note-flow) .press-results{margin-top:0;flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-evenly}
+.sheet:has(.note-flow) .press-results ol{flex:0 1 auto}
 .cover-lock{padding:4px 0;color:#5a5147}

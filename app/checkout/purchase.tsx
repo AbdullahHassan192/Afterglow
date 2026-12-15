@@ -107,12 +107,12 @@ export default function Purchase({ weddingId, result, paymentMode }: { weddingId
   const confirming = returned || state === "pending";
   return <>
     {confirming && <p role="status">{checking ? "Confirming payment…" : "Payment confirmation is still pending."}</p>}
-    {!confirming && result === "cancelled" && state === "ready" && <p role="status">Checkout cancelled. Your saved wedding and rehearsal are still available.</p>}
+    {!confirming && result === "cancelled" && state === "ready" && <p role="status">Checkout canceled. Your saved wedding and rehearsal are still available.</p>}
     {!confirming && checking && <p role="status">Checking your wedding…</p>}
     {error && <p role="alert">{error}</p>}
     {state === "ready" && !checking && (
       <button className="btn" type="button" disabled={starting} onClick={start}>
-        {starting ? "Opening Stripe…" : "Continue to Stripe · " + editionPrice}
+        {starting ? "Opening Stripe…" : "Pay " + editionPrice + " with Stripe"}
       </button>
     )}
     {(error || confirming) && !checking && <button className="btn secondary" type="button" disabled={starting} onClick={() => setAttempt(attempt + 1)}>

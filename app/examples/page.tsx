@@ -9,7 +9,7 @@ export default function SampleEditions() {
     <SitePage active="/examples">
       <header className="site-intro">
         <h1>Examples</h1>
-        <p>Three wedding newspapers made from guests’ photos and notes. Flip through one here, or read it online. <Link className="link" href={demoHref}>Start a free rehearsal</Link> to make one with your own names.</p>
+        <p>Three wedding newspapers made from guests’ photos and notes. Flip through one here, or read it online. <Link className="link" href={demoHref}>Start a rehearsal</Link> to make one with your own names.</p>
       </header>
       <ExamplesFlip />
     </SitePage>

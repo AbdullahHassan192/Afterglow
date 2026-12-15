@@ -36,10 +36,6 @@
   min-height: 44px;
   white-space: nowrap;
 }
-.site-header .btn {
-  padding: 8px 13px;
-  font-size: inherit;
-}
 .site-header [aria-current="page"], .site-footer [aria-current="page"] {
   color: var(--reception);
   text-decoration: underline;
@@ -77,7 +73,7 @@
 .site-prose li + li { margin-top: .55em; }
 .site-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
 .site-actions > a.link { min-height: 44px; display: inline-flex; align-items: center; }
-.site-actions .btn { font-size: 15px; }
+.missing-actions { padding-bottom: clamp(40px, 8cqw, 96px); }
 
 .sample-editions {
   display: grid;
@@ -108,7 +104,7 @@
 .edition-description h2 { font: 570 28px/1.1 var(--serif); }
 .edition-description p { color: #504e48; }
 .sample-editions .site-actions { gap: 4px 13px; }
-.sample-editions .site-actions .btn { width: 100%; font-size: 15px; }
+
 
 .pricing-plans {
   display: grid;
@@ -133,8 +129,6 @@
 .pricing-plan { display: flex; flex-direction: column; }
 .pricing-plan ul { flex: 1; }
 .pricing-plan .btn { align-self: stretch; }
-.wedding-plan .btn { background: var(--reception-accent); color: var(--reception); }
-.wedding-plan .btn:hover { background: #fff7ea; color: var(--reception); }
 .plan-note { margin-top: 12px; font-size: 14px; color: #fff7eacc; }
 .pricing-note { max-width: 64ch; padding-block: 24px 42px; color: #504e48; }
 .pricing-note a { display: inline-flex; align-items: center; min-height: 44px; }
