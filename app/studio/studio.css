@@ -598,6 +598,7 @@
 }
 .sample-switch {
   margin-top: 20px;
+  margin-bottom: 28px;
   padding: 14px 16px;
   background: #f3efe6;
   border-radius: 4px;
@@ -662,7 +663,7 @@
   font-size: 16px;
 }
 
-/* During the reception: the projector first (what the room sees beside its controls), then the review queue. */
+/* During the reception: the review queue first, then the projector (what the room sees beside its controls). */
 .reception-grid.during {
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   gap: 4cqw;
@@ -677,7 +678,7 @@
   grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr);
   gap: clamp(20px, 3.5cqw, 48px);
   align-items: start;
-  margin-bottom: clamp(28px, 4cqw, 48px);
+  margin-top: clamp(32px, 5cqw, 56px);
   padding: clamp(18px, 3cqw, 32px);
   background: var(--paper);
   border-top: 4px double;
@@ -972,4 +973,26 @@
     position: sticky;
     top: 16px;
   }
+}
+
+/* Guest page preview without a cover photo: show where it will go. */
+.cover-placeholder {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  border: 1.5px dashed #1e1c1840;
+  border-radius: 3px;
+  background: #1e1c1808;
+  color: #5d574c;
+  font-size: 13px;
+  text-align: center;
+}
+.cover-placeholder .link {
+  font-size: 13px;
+}
+.settings-check .settings-hint {
+  margin-left: 4px;
+  color: #8d877c;
+  font-size: 13px;
 }

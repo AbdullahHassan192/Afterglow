@@ -260,6 +260,7 @@ export function Studio({
             date={dateLine(wedding.wedding_date)}
             guestUrl={links.join}
             cover={cover}
+            addCover={() => go("details")}
             welcome={{ value: wedding.editor_note, save: actions.welcome }}
             save={(settings) => actions.presentation("guest", settings)}
           />
@@ -282,26 +283,6 @@ export function Studio({
 
         {room && inbox && links && view === "reception" && (
           <>
-            <ProjectorPanel
-              inbox={inbox}
-              preview={live && showingSamples ? links.screen + "?samples" : links.screen}
-              screen={links.screen}
-              reader={links.reader}
-              title={newspaper}
-              room={room}
-              update={actions.screen}
-              saveStyle={(settings) => actions.presentation("projector", settings)}
-              setInterval={actions.interval}
-              setScene={actions.scene}
-              step={actions.step}
-              copyLink={<CopyLink path={links.screen} label="Copy projector link" analytics={analytics} action="copy_screen" />}
-              more={
-                <p>
-                  Choose Guest QR code to show a large table card on the projector. When submissions stop, the code
-                  opens the newspaper.
-                </p>
-              }
-            />
             <div className="reception-grid during">
               <div>
                 <StoryInbox
@@ -326,6 +307,26 @@ export function Studio({
                 {linkTools?.review}
               </aside>
             </div>
+            <ProjectorPanel
+              inbox={inbox}
+              preview={live && showingSamples ? links.screen + "?samples" : links.screen}
+              screen={links.screen}
+              reader={links.reader}
+              title={newspaper}
+              room={room}
+              update={actions.screen}
+              saveStyle={(settings) => actions.presentation("projector", settings)}
+              setInterval={actions.interval}
+              setScene={actions.scene}
+              step={actions.step}
+              copyLink={<CopyLink path={links.screen} label="Copy projector link" analytics={analytics} action="copy_screen" />}
+              more={
+                <p>
+                  Choose Guest QR code to show a large table card on the projector. When submissions stop, the code
+                  opens the newspaper.
+                </p>
+              }
+            />
           </>
         )}
 

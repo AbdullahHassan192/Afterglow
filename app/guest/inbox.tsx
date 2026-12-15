@@ -482,7 +482,7 @@ export function ScreenControls({
           }
         />
         <h3 className="layout-heading">{more !== undefined ? "Layout" : "Projector"}</h3>
-        {inbox.screen.projector_style?.custom && <p>The custom layout is active. Turn it off below to use a preset.</p>}
+        {inbox.screen.projector_style?.custom && <p>Your custom layout is on. Turn it off under More projector options → Custom projector layout to use a preset.</p>}
         {!inbox.screen.projector_style?.custom&&Object.entries(screenLayouts).map(([value, label]) => (
           <label key={value} className={"layout-picker pick-"+value}>
             <input

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   defaultGuest,
   defaultProjector,
@@ -47,8 +47,11 @@ export function GuestSettings({
   names,
   date,
   cover,
+  addCover,
   welcome,
 }: {
+  // Opens Details, where the cover photo is added.
+  addCover?: () => void;
   value?: Partial<GuestAppearance>;
   save: (value: GuestAppearance) => Promise<void>;
   guestUrl: string;
@@ -118,6 +121,7 @@ export function GuestSettings({
             onChange={(e) => change("showCover", e.target.checked)}
           />
           Show cover photo
+          {!cover && <small className="settings-hint">No cover photo yet</small>}
         </label>
         <label className="settings-check">
           <input type="checkbox" checked={draft.showDate} onChange={(e) => change("showDate", e.target.checked)} />
@@ -139,7 +143,19 @@ export function GuestSettings({
             <strong>{names}</strong>
             {draft.showDate && <p>{date}</p>}
           </div>
-          {draft.showCover && cover && <img src={cover} alt="Wedding cover" className="guest-banner" />}
+          {draft.showCover &&
+            (cover ? (
+              <img src={cover} alt="Wedding cover" className="guest-banner" />
+            ) : (
+              <div className="guest-banner cover-placeholder">
+                <span>Your cover photo goes here</span>
+                {addCover && (
+                  <button type="button" className="link" onClick={addCover}>
+                    Add one in Details
+                  </button>
+                )}
+              </div>
+            ))}
           {welcome && (
             <p className="preview-welcome">
               {note.trim() ||
@@ -275,26 +291,76 @@ function Segments<T extends string>({
   );
 }
 
-export function ProjectorSettings({
-  value,
-  save,
-  title,
-  stories = [],
-}: {
+type ProjectorSettingsProps = {
   value?: Partial<ProjectorAppearance>;
   save: (value: ProjectorAppearance) => Promise<void>;
   title?: string;
   stories?: PreviewStory[];
-}) {
-  const { draft, change, submit, busy, status } = useSettings(defaultProjector, value, save);
+};
+
+// A row that says whether the custom layout is on, and opens its editor in a dialog, so designing a layout
+// doesn't push the rest of the projector controls down the page.
+export function ProjectorSettings(props: ProjectorSettingsProps) {
+  const [open, setOpen] = useState(false);
+  const [notice, setNotice] = useState("");
+  const custom = !!props.value?.custom;
+  return (
+    <div className="pj-launch">
+      <div>
+        <h3>Custom projector layout</h3>
+        <p>{custom ? "On. Your layout replaces the presets." : "Design your own screen instead of using a preset."}</p>
+        {notice && <p role="status">{notice}</p>}
+      </div>
+      <button type="button" className="btn secondary small" onClick={() => { setNotice(""); setOpen(true); }}>
+        {custom ? "Edit custom layout" : "Design a layout"}
+      </button>
+      {open && (
+        <ProjectorEditor
+          {...props}
+          close={(saved) => {
+            setOpen(false);
+            if (saved) setNotice("Projector layout saved.");
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function ProjectorEditor({ value, save, title, stories = [], close }: ProjectorSettingsProps & { close: (saved: boolean) => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const saved = useRef(false);
+  const { draft, change, submit, busy, status } = useSettings(defaultProjector, value, async (settings) => {
+    await save(settings);
+    saved.current = true;
+    dialog.current?.close();
+  });
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
   const theme = projectorThemes.find((t) => t.background === draft.background && t.ink === draft.ink);
   return (
+    <dialog
+      ref={dialog}
+      className="pj-dialog"
+      aria-label="Custom projector layout"
+      onClose={(event) => {
+        event.stopPropagation();
+        close(saved.current);
+      }}
+      onCancel={(event) => {
+        if (busy) event.preventDefault();
+      }}
+    >
     <form className={"projector-settings" + (draft.custom ? " is-custom" : "")} onSubmit={submit}>
       <header className="pj-head">
         <div>
           <h3>Custom projector layout</h3>
-          <p>{draft.custom ? "Your layout replaces the presets above." : "Design your own screen instead of using a preset."}</p>
+          <p>{draft.custom ? "Your layout replaces the presets." : "Turn this on to design your own screen instead of using a preset."}</p>
         </div>
+        <button type="button" className="close" aria-label="Close" disabled={busy} onClick={() => dialog.current?.close()}>
+          ×
+        </button>
         <label className="pj-switch">
           <input type="checkbox" checked={draft.custom} onChange={(e) => change("custom", e.target.checked)} />
           <span className="sr-only">Use custom layout</span>
@@ -415,11 +481,15 @@ export function ProjectorSettings({
         </div>
       </div>
       <div className="pj-save">
+        <p role="status">{status}</p>
+        <button type="button" className="btn secondary" disabled={busy} onClick={() => dialog.current?.close()}>
+          Cancel
+        </button>
         <button className="btn" disabled={busy}>
           {busy ? "Saving…" : "Save projector layout"}
         </button>
-        <p role="status">{status}</p>
       </div>
     </form>
+    </dialog>
   );
 }
