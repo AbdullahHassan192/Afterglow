@@ -6,7 +6,7 @@ import { withGuestSource } from "../analytics/events";
 import { InviteCard } from "../guest/invite";
 import { StoryInbox } from "../guest/inbox";
 import { samplesVisible } from "../guest/shared";
-import { CoverSheet } from "../composer";
+import { CoverSheet, type Entry } from "../composer";
 import { DateField } from "../date-field";
 import { voteResults } from "../vote-results";
 import { Album } from "./album";
@@ -155,6 +155,7 @@ export function Studio({
             cover={cover}
             sampleCover={sampleCover}
             proof={!live}
+            inside={approved}
             actions={actions}
             report={setNotice}
           />
@@ -303,7 +304,7 @@ export function Studio({
               pub={{ title: newspaper, date: dateLine(wedding.wedding_date), room: room.id, proof: !live, editorToken }}
               cover={{
                 id: "opening",
-                headline: names,
+                headline: names + " tie the knot",
                 caption: wedding.opening_story,
                 byline: "",
                 crop: wedding.crop,
@@ -385,6 +386,7 @@ function DetailsView({
   cover,
   sampleCover,
   proof,
+  inside,
   actions,
   report,
 }: {
@@ -392,6 +394,7 @@ function DetailsView({
   cover?: string;
   sampleCover: boolean;
   proof: boolean;
+  inside: Entry[];
   actions: StudioActions;
   report: (notice: string) => void;
 }) {
@@ -410,9 +413,10 @@ function DetailsView({
             date={dateLine(shown.wedding_date)}
             proof={proof}
             alt={cover ? "Your cover photo" : ""}
+            inside={inside}
             cover={{
               id: "opening",
-              headline: couple(shown) || "Your names",
+              headline: (couple(shown) || "Your names") + " tie the knot",
               caption: shown.opening_story,
               byline: "",
               crop,

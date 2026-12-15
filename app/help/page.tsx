@@ -32,7 +32,7 @@ export default function HelpPage() {
         </section>
         <section>
           <h2>Going live and printing</h2>
-          <p>Open <strong>After the wedding → Newspaper</strong>. We lay out the pages from your approved photos, notes and game results. Change anything you like: your changes save as you go. Choose <strong>Print or save PDF</strong>, pick A4, turn off headers and footers and set margins to None.</p>
+          <p>Open <strong>After the wedding → Newspaper</strong>. We lay out the pages from your approved photos, notes and game results. Change anything you like: your changes save as you go. Choose <strong>Print or save PDF</strong>. The pages are set to A4 with no margins already. If your browser adds a date or web address to the pages, turn off Headers and footers in the print window. The same goes for table cards.</p>
           <p>Choose <strong>Go live: $39</strong> at the top of your rehearsal, then sign in to keep the wedding for checkout. After checkout, print the new table card from <strong>Before the wedding → Table card</strong>. If checkout is still confirming, use <strong>Check again</strong> on the checkout page. <Link className="link" href="/pricing">See what going live includes</Link></p>
           <p>Open <strong>After the wedding → Album</strong> to download every stored photo. <Link className="link" href="/examples">See example newspapers</Link></p>
         </section>

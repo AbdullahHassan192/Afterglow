@@ -183,15 +183,21 @@
 .sheet.watermarked::after {
   content: "Rehearsal";
   position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
+  /* A box the size of the word, centred and turned. A full-page box would stick out past the
+     corners once rotated, and print() would read that as text that doesn't fit. */
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  white-space: nowrap;
   rotate: -32deg;
-  font: 600 17cqw/1 "Instrument Sans Variable", Arial, sans-serif;
-  letter-spacing: 0.08em;
+  /* Small enough that the whole word fits across the page, and above the stories so none hide it. */
+  z-index: 3;
+  font: 650 12cqw/1 "Instrument Sans Variable", Arial, sans-serif;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #85101a;
-  opacity: 0.09;
+  /* Readable on paper and on dark photos alike: a translucent red word with a faint light halo. */
+  color: #85101a2e;
+  text-shadow: 0 0 0.5cqw #ffffff55;
   pointer-events: none;
 }
 .layout-saved {
@@ -484,6 +490,20 @@
 .original-cover p{font:440 4.6cqw/1.17 var(--serif)}
 .original-cover footer{margin-top:auto}
 .original-cover header>strong{overflow-wrap:anywhere;font-size:9cqw}
+/* With teasers the photo gives up some height, so the front page fits a headline, a summary and "Inside". */
+.original-cover.with-inside{gap:1.8cqw}
+/* The photo takes whatever height is left, so the page never overflows (print() refuses pages that do). */
+.original-cover.with-inside>.cover-figure{flex:1 1 0;min-height:18cqw}
+.original-cover.with-inside>.cover-figure>img{height:100%}
+.original-cover.with-inside .cover-summary{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.original-cover.with-inside h2{font-size:7.4cqw}
+.original-cover.with-inside .cover-summary{font-size:3.5cqw;line-height:1.25;text-wrap:pretty}
+.cover-inside{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2.4cqw;border-top:1px solid;padding-top:2.2cqw;text-align:left}
+.cover-inside>div{display:grid;align-content:start;gap:.8cqw}
+.cover-inside>div+div{border-left:1px solid #1e1c1833;padding-left:2.4cqw}
+.cover-inside b{font:600 3cqw/1.12 var(--serif);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.cover-inside small{font:550 1.9cqw/1.2 "Instrument Sans Variable";color:var(--spot)}
+.cover-inside blockquote{grid-column:1/-1;margin:0;border-top:1px solid #1e1c1833;padding-top:2cqw;font:italic 440 3.1cqw/1.25 var(--serif);text-align:center;display:grid;gap:.8cqw;justify-items:center}
 .press-results{flex:none;padding:3cqw 0 1cqw;margin-top:auto;border-top:3px double;font-family:"Instrument Sans Variable"}
 .press-results>header{text-align:center;margin-bottom:2.5cqw}
 .press-results>header small{display:block;font:650 1.9cqw/1.2 "Instrument Sans Variable";letter-spacing:.14em;text-transform:uppercase;color:var(--spot)}

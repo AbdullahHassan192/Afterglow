@@ -88,7 +88,7 @@ export function InviteCard({
             {status}
           </span>
           {url && (
-            <a className="link" href={url} target="_blank" rel="noreferrer">
+            <a className="link" href={url} target="_blank" rel="noreferrer" data-tour="guest-link">
               Open guest page
             </a>
           )}

@@ -301,6 +301,21 @@ body:has(.tour) {
   margin: 8px 0 14px;
   line-height: 1.45;
 }
+/* "Make it yours" offered where it fits, under the step's caption. */
+.tour-caption .tour-tip {
+  margin-top: -6px;
+  padding-top: 10px;
+  border-top: 1px solid #ffffff2e;
+  font-size: 14px;
+  color: #fff7eacc;
+}
+.tour-caption .tour-tip .link {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  color: var(--reception-accent);
+  text-align: left;
+}
 .tour-caption .btn {
   font-size: 15px;
   min-height: 40px;

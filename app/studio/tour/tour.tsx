@@ -6,7 +6,9 @@ import { track } from "../../analytics/browser";
 import type { AnalyticsContext } from "../../analytics/events";
 import {
   completed,
+  coreSteps,
   nextStep,
+  optionalSteps,
   onTourSignal,
   questionSignature,
   steps,
@@ -15,7 +17,6 @@ import {
   type TourSignal,
   type TourState,
 } from "./steps";
-import { sectionOf, studioSections } from "../sections";
 import "./tour.css";
 
 type Progress = {
@@ -75,7 +76,7 @@ export function Tour({
       mode: "rehearsal",
       actor_role: "host",
       surface: "studio",
-      onboarding_version: "host_rehearsal_v1",
+      onboarding_version: "host_rehearsal_v2",
       room_id: roomId,
       wedding_id: weddingId,
     }),
@@ -184,8 +185,9 @@ export function Tour({
   }, [progress]);
 
   if (!progress) return null;
-  const count = done.size;
-  const finished = count === steps.length;
+  const count = coreSteps.filter((step) => done.has(step.id)).length;
+  const total = coreSteps.length;
+  const finished = count === total;
 
   function skip(step: StepId | "intro") {
     track("onboarding_skipped", { ...analytics, step });
@@ -204,8 +206,9 @@ export function Tour({
       >
         <h2 id="tour-welcome-title">This is {names}&rsquo;s rehearsal</h2>
         <p>
-          We&rsquo;ve added sample photos, notes and votes so you can see how a real night looks. Nine short steps take
-          you from your table card to a printed newspaper.
+          We&rsquo;ve added sample photos, notes and votes so you can see how a real night looks. Then follow one photo
+          of your own: pick a card, send a photo from your phone, approve it, watch it on the projector and find it in
+          your newspaper.
         </p>
         <div className="tour-actions">
           <button
@@ -243,16 +246,16 @@ export function Tour({
             onClick={() => save((current) => ({ ...current, collapsed: false }))}
           >
             <Ring count={count} />
-            {count} of {steps.length}
+            {count} of {total}
             <span className="sr-only"> steps done. Open the checklist</span>
           </button>
         ) : (
           <div className="tour-panel">
             <header>
               <div>
-                <h2>Try every part</h2>
+                <h2>Try it with your phone</h2>
                 <p>
-                  {count} of {steps.length} done
+                  {count} of {total} done
                 </p>
               </div>
               <button
@@ -262,42 +265,42 @@ export function Tour({
               >
                 Hide
               </button>
-              <progress max={steps.length} value={count} aria-hidden="true" />
+              <progress max={total} value={count} aria-hidden="true" />
             </header>
-            {studioSections.map((section) => {
-              const group = steps.filter((step) => sectionOf(step.section).id === section.id);
-              if (!group.length) return null;
-              return (
-                <section key={section.id} className="tour-phase" aria-label={section.label}>
-                  <h3>{section.label}</h3>
-                  <ol>
-                    {group.map((step) => {
-                      const i = steps.indexOf(step);
-                      const ticked = done.has(step.id);
-                      return (
-                        <li key={step.id} className={(ticked ? "done " : "") + (focus === step.id ? "current" : "")}>
-                          <span className="tour-tick" aria-hidden="true">
-                            {ticked ? "✓" : i + 1}
-                          </span>
-                          <div>
-                            <strong>
-                              {step.title}
-                              {ticked && <span className="sr-only"> (done)</span>}
-                            </strong>
-                            {!ticked && <small>{step.body}</small>}
-                          </div>
-                          {!ticked && (
-                            <button className="link" aria-label={"Show me: " + step.title} onClick={() => point(step.id)}>
-                              Show me
-                            </button>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </section>
-              );
-            })}
+            {(
+              [
+                ["Try it", coreSteps],
+                ["Make it yours (optional)", optionalSteps],
+              ] as const
+            ).map(([label, group]) => (
+              <section key={label} className="tour-phase" aria-label={label}>
+                <h3>{label}</h3>
+                <ol>
+                  {group.map((step, i) => {
+                    const ticked = done.has(step.id);
+                    return (
+                      <li key={step.id} className={(ticked ? "done " : "") + (focus === step.id ? "current" : "")}>
+                        <span className="tour-tick" aria-hidden="true">
+                          {ticked ? "✓" : step.optional ? "+" : i + 1}
+                        </span>
+                        <div>
+                          <strong>
+                            {step.title}
+                            {ticked && <span className="sr-only"> (done)</span>}
+                          </strong>
+                          {!ticked && <small>{step.body}</small>}
+                        </div>
+                        {!ticked && (
+                          <button className="link" aria-label={"Show me: " + step.title} onClick={() => point(step.id)}>
+                            Show me
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
+            ))}
             <ol>
               <li className={"tour-final" + (finished ? " ready" : "")}>
                 <span className="tour-tick" aria-hidden="true">
@@ -326,8 +329,10 @@ export function Tour({
         <Pointer
           key={focus}
           step={steps.find((step) => step.id === focus)!}
-          index={steps.findIndex((step) => step.id === focus)}
+          index={coreSteps.findIndex((step) => step.id === focus)}
+          total={total}
           next={() => point(nextStep(done, focus)?.id ?? null)}
+          tip={(id) => point(id)}
           skip={() => skip(focus)}
           hide={() => setPointing(false)}
         />
@@ -337,7 +342,7 @@ export function Tour({
 }
 
 function Ring({ count }: { count: number }) {
-  const turn = count / steps.length;
+  const turn = count / coreSteps.length;
   return <span className="tour-ring" style={{ "--turn": turn } as CSSProperties} aria-hidden="true" />;
 }
 
@@ -346,19 +351,27 @@ type Box = { top: number; left: number; width: number; height: number };
 function Pointer({
   step,
   index,
+  total,
   next,
+  tip,
   skip,
   hide,
 }: {
   step: (typeof steps)[number];
   index: number;
+  total: number;
   next: () => void;
+  tip: (step: StepId) => void;
   skip: () => void;
   hide: () => void;
 }) {
   const [box, setBox] = useState<Box | null>();
   const caption = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 300, height: 160 });
+  // On a phone the couple can't scan their own screen, so some steps point somewhere else.
+  const [compact] = useState(narrow);
+  const target = (compact && step.narrow?.target) || step.target;
+  const caption_ = (compact && step.narrow?.caption) || step.caption;
 
   // Follow the target as the page scrolls, resizes or re-renders after a refresh.
   useEffect(() => {
@@ -367,13 +380,13 @@ function Pointer({
     let last = "";
     const started = performance.now();
     const measure = () => {
-      const target = document.querySelector<HTMLElement>(`[data-tour="${step.target}"]`);
-      const rect = target?.getBoundingClientRect();
+      const element = document.querySelector<HTMLElement>(`[data-tour="${target}"]`);
+      const rect = element?.getBoundingClientRect();
       // Bring the control into view, and again if a tab switch or refresh moves it off screen.
       const away = rect && rect.width && (rect.bottom < 0 || rect.top > innerHeight);
-      if (target && (!scrolled || (away && performance.now() - scrolled > 900))) {
+      if (element && (!scrolled || (away && performance.now() - scrolled > 900))) {
         scrolled = performance.now();
-        target.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" });
+        element.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" });
       }
       const next = rect && rect.width ? { top: rect.top, left: rect.left, width: rect.width, height: rect.height } : null;
       const key = JSON.stringify(next);
@@ -386,7 +399,7 @@ function Pointer({
     };
     frame = requestAnimationFrame(measure);
     return () => cancelAnimationFrame(frame);
-  }, [step.target]);
+  }, [target]);
 
   useLayoutEffect(() => {
     const element = caption.current;
@@ -422,7 +435,9 @@ function Pointer({
   if (box) {
     // Beside the control when there's room, so the caption doesn't cover the fields under it.
     // The checklist sidebar takes the right edge of wide screens.
-    const right = document.querySelector(".tour-panel")?.getBoundingClientRect().left ?? innerWidth;
+    // Only the sidebar (full height, from the top) takes the right edge. The phone's bottom sheet doesn't.
+    const panel = document.querySelector(".tour-panel")?.getBoundingClientRect();
+    const right = panel && panel.width && panel.top <= 1 ? panel.left : innerWidth;
     const beside = box.left + box.width + pad + gap;
     const before = box.left - pad - gap - size.width;
     const edge = Math.min(right, innerWidth);
@@ -468,13 +483,19 @@ function Pointer({
         tabIndex={-1}
         style={style}
       >
-        <small>
-          Step {index + 1} of {steps.length}
-        </small>
+        <small>{step.optional ? "Optional" : `Step ${index + 1} of ${total}`}</small>
         <strong id="tour-caption-title">{step.title}</strong>
         <p id="tour-caption-body">
-          {box ? step.caption : step.caption + " (It isn't on this screen yet. Try again in a moment.)"}
+          {box ? caption_ : caption_ + " (It isn't on this screen yet. Try again in a moment.)"}
         </p>
+        {step.tip && (
+          <p className="tour-tip">
+            {step.tip.text}{" "}
+            <button className="link" onClick={() => tip(step.tip!.step)}>
+              {steps.find((item) => item.id === step.tip!.step)!.title}
+            </button>
+          </p>
+        )}
         <div className="tour-actions">
           <button className="btn" onClick={next}>
             Next

@@ -17,7 +17,8 @@ import { Tour } from "../tour/tour";
 export default function RehearsalDesk() {
   const [link, setLink] = useState<RehearsalLink | null>();
   const [expired, setExpired] = useState(false);
-  const [view, go] = useStudioView("details", viewFromHash);
+  // A rehearsal opens on the table card and its QR code: something to try, not a form to fill.
+  const [view, go] = useStudioView("card", viewFromHash);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const claiming = useRef(false);

@@ -31,7 +31,7 @@ const context = {
   entry_source: guestSource,
   visit_id: id, room_id: id, wedding_id: id, story_key: id, guest_visit_id: id,
   attempt_id: id, draft_key: id, screen_session_id: id, export_id: id, ui_language: language,
-  onboarding_version: choice("host_rehearsal_v1", "solo_v1", "live_wall_v1", "guest_photo_v1"),
+  onboarding_version: choice("host_rehearsal_v1", "host_rehearsal_v2", "solo_v1", "live_wall_v1", "guest_photo_v1"),
 };
 
 const browserEvents = {

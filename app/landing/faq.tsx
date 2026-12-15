@@ -18,8 +18,8 @@ const questions = [
     a: (
       <>
         After the wedding, open <strong>After the wedding → Newspaper</strong>. We lay out the pages from your approved
-        photos, notes and game results, and you can change anything. Choose <strong>Print or save PDF</strong>, pick A4,
-        turn off headers and footers and set margins to None. A rehearsal newspaper carries a rehearsal watermark;
+        photos, notes and game results, and you can change anything. Choose <strong>Print or save PDF</strong>: the pages
+        are already set to A4 with no margins. A rehearsal newspaper carries a rehearsal watermark;
         going live removes it.
       </>
     ),

@@ -108,22 +108,38 @@ function syncStories(issue: Issue, entries: Entry[], results: boolean) {
   return { ...issue, pages, seen: [...new Set([...seen, ...incoming.map((entry) => entry.id)])] };
 }
 
+// Stands in for the opening story on a rehearsal's sample cover, so the front page reads like a real one.
+const sampleSummary =
+  "Confetti filled the air as the newlyweds came back down the aisle, and the whole room cheered. Inside: the photos and notes their guests sent on the night.";
+
+// The front page, laid out like the newspaper on the homepage: a headline, a short summary, and
+// teasers for the stories and a guest note inside.
 export function CoverSheet({
   cover,
   title,
   date,
   proof,
   alt = "",
+  inside = [],
 }: {
   cover: Entry;
   title: string;
   date: string;
   proof?: boolean;
   alt?: string;
+  // Approved stories, for the "Inside" teasers.
+  inside?: Entry[];
 }) {
+  const summary = cover.caption.trim() || (cover.sample ? sampleSummary : "");
+  const teasers = inside.filter((entry) => !entry.isMessage && entry.headline.trim()).slice(0, 3);
+  const note = inside.find((entry) => entry.isMessage && entry.caption.trim());
   return (
     <div className="sheet-holder">
-      <article className={"sheet original-cover" + (proof ? " watermarked" : "")}>
+      <article
+        className={
+          "sheet original-cover" + (proof ? " watermarked" : "") + (teasers.length || note ? " with-inside" : "")
+        }
+      >
         <header>
           <strong>{title}</strong>
           <div>
@@ -138,7 +154,23 @@ export function CoverSheet({
           </figure>
         )}
         <h2>{cover.headline}</h2>
-        {cover.caption && <p>{cover.caption}</p>}
+        {summary && <p className="cover-summary">{summary}</p>}
+        {(teasers.length > 0 || note) && (
+          <section className="cover-inside" aria-label="Inside this edition">
+            {teasers.map((entry) => (
+              <div key={entry.id}>
+                <b>{entry.headline}</b>
+                {entry.byline && <small>By {entry.byline}</small>}
+              </div>
+            ))}
+            {note && (
+              <blockquote>
+                &ldquo;{note.caption.trim()}&rdquo;
+                {note.byline && <small>{note.byline}</small>}
+              </blockquote>
+            )}
+          </section>
+        )}
         <footer>{proof ? "Rehearsal" : title}</footer>
       </article>
     </div>
@@ -919,17 +951,16 @@ export function Composer({ entries, pub, addition, cover, votes, partners, layou
           )}
           <button
             onClick={print}
-            title="In the print window, choose A4, turn off headers and footers, and set margins to None."
           >
             Print or save PDF
           </button>
         </div>
         <small className="print-tip">
-          When printing, turn off headers and footers and set margins to None.
+          If your browser adds a date or web address to the pages, turn off Headers and footers in the print window.
         </small>
         {status && <p role="status">{status}</p>}
         {lockedCover && cover ? (
-          <CoverSheet cover={cover} title={pub.title} date={pub.date} proof={pub.proof} />
+          <CoverSheet cover={cover} title={pub.title} date={pub.date} proof={pub.proof} inside={entries} />
         ) : (
           <Sheet
             drag={(i) => {
@@ -956,7 +987,7 @@ export function Composer({ entries, pub, addition, cover, votes, partners, layou
       <div className="print-run">
         {issue.pages.map((p, i) =>
           i === 0 && cover ? (
-            <CoverSheet key={i} cover={cover} title={pub.title} date={pub.date} proof={pub.proof} />
+            <CoverSheet key={i} cover={cover} title={pub.title} date={pub.date} proof={pub.proof} inside={entries} />
           ) : (
             <Sheet
               key={i}
