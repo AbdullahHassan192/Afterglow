@@ -117,7 +117,7 @@ function HeroNewspaper({ one, two }: { one: string; two: string }) {
     <figure ref={paper} className="press-copy" aria-label={`A sample wedding newspaper for ${one} and ${two}`}>
       <span className="issue-line">
         <span>Vol. 1 &nbsp; No. 1</span>
-        <b>Wedding edition</b>
+        <b>Wedding day</b>
         <span>Hudson Valley, New York</span>
       </span>
       <span className="issue-name" style={{ "--fit": Math.min(1, 17 / masthead.length) } as React.CSSProperties}>
