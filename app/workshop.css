@@ -592,3 +592,18 @@
 .sheet:has(.note-flow) .press-results{margin-top:0;flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-evenly}
 .sheet:has(.note-flow) .press-results ol{flex:0 1 auto}
 .cover-lock{padding:4px 0;color:#5a5147}
+
+/* The editor's tools: this page first, then settings for the whole newspaper in their own group. */
+.press-tools .page-tools-title {
+  margin-top: 4px;
+}
+.paper-wide {
+  display: grid;
+  gap: 14px;
+  margin-top: 10px;
+  padding-top: 18px;
+  border-top: 3px double #1e1c1855;
+}
+.paper-wide > h3 {
+  margin: 0;
+}

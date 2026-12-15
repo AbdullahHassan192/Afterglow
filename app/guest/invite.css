@@ -37,7 +37,17 @@
 .invite-stories-title { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .invite-stories-title h3, .screen-controls h3 { font: 550 29px/1 var(--serif); }
 .invite-stories ul, .invite-stories > p { margin-top: 8px; }
-.invite-stories li { border-top: 1px solid #1e1c1840; }
+.invite-stories li { border-top: 1px solid #1e1c1840; display: flex; align-items: center; gap: 10px; }
+.invite-stories li > .invite-story-button { flex: 1; min-width: 0; }
+/* Approve and Decline right on the row, the same size as each other. */
+.row-actions { display: flex; gap: 6px; flex: none; }
+.row-actions .btn { min-width: 84px; }
+@media (max-width: 520px) {
+  .invite-stories li { flex-wrap: wrap; padding-bottom: 8px; }
+  .row-actions { width: 100%; padding-left: 86px; }
+  .row-actions .btn { flex: 1; }
+}
+.review-next { display: block; margin-top: 8px; color: #565b59; }
 .invite-story-button { width: 100%; min-height: 48px; padding: 9px 0; display: flex; align-items: start; gap: 12px; text-align: left; overflow-wrap: anywhere; }
 .invite-story-button:hover strong { text-decoration: underline; text-underline-offset: .16em; }
 .invite-story-copy { display: grid; gap: 1px; min-width: 0; }

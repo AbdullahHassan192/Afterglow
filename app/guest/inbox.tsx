@@ -77,7 +77,23 @@ export function StoryInbox({
   const yours = firstRealPhoto(stories)?.id;
   const markYours = stories.some((story) => story.sample);
   const queue = groups.Pending;
-  const next = queue[(queue.findIndex((s) => s.id === selected?.id) + 1) % queue.length];
+  const position = queue.findIndex((s) => s.id === selected?.id);
+  const next = queue[(position + 1) % queue.length];
+  const [acting, setActing] = useState("");
+  // Approve or decline straight from the list, without opening the review.
+  async function quick(story: Story, action: "approve" | "decline") {
+    setActing(story.id);
+    setNotice("");
+    try {
+      await moderate({ id: story.id, revision: story.revision, action, headline: story.headline, caption: story.caption, byline: story.byline });
+      const printed = story.isMessage && action === "approve";
+      setNotice(printed ? "Note approved for your newspaper." : messages[action]);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Couldn't update this photo or note. Try again.");
+    } finally {
+      setActing("");
+    }
+  }
   return (
     <section className="invite-stories" aria-label="Review photos & notes">
       <div className="invite-stories-title">
@@ -141,8 +157,8 @@ export function StoryInbox({
                 )}
                 <span className="invite-story-copy">
                   <strong>
-                    {story.featured ? "Lead photo · " : ""}
                     {story.headline}
+                    {story.featured && <span className="sample-tag">Lead photo</span>}
                     {story.sample && <span className="sample-tag">Sample</span>}
                   </strong>
                   <small>
@@ -161,6 +177,20 @@ export function StoryInbox({
                   {story.byline && <small>By {story.byline}</small>}
                 </span>
               </button>
+              {story.status === "pending" && (
+                <span className="row-actions">
+                  <button type="button" className="btn small" disabled={acting === story.id || (!story.isMessage && !story.headline.trim())}
+                    aria-label={"Approve " + (story.isMessage ? "note from " + (story.byline || "guest") : story.headline)}
+                    onClick={() => void quick(story, "approve")}>
+                    Approve
+                  </button>
+                  <button type="button" className="btn danger small" disabled={acting === story.id}
+                    aria-label={"Decline " + (story.isMessage ? "note from " + (story.byline || "guest") : story.headline)}
+                    onClick={() => void quick(story, "decline")}>
+                    Decline
+                  </button>
+                </span>
+              )}
             </li>
           ))}
         </ul>
@@ -170,6 +200,7 @@ export function StoryInbox({
           key={selected.id}
           story={selected}
           erase={erase}
+          place={selected.status === "pending" && position >= 0 ? { index: position + 1, total: queue.length, next: next && next.id !== selected.id ? next : undefined } : undefined}
           skip={
             selected.status === "pending" && next && next.id !== selected.id ? () => setSelected(next) : undefined
           }
@@ -200,7 +231,10 @@ function StoryReview({
   moderate,
   skip,
   erase,
+  place,
 }: {
+  // Where this story sits in the pending queue, and what comes after it.
+  place?: { index: number; total: number; next?: Story };
   erase?: (id: string) => Promise<void>;
   skip?: () => void;
   story: Story;
@@ -262,7 +296,7 @@ function StoryReview({
         ×
       </button>
       <p className="invite-count">
-        {statuses[story.status]}
+        {place ? `${place.index} of ${place.total} to review` : statuses[story.status]}
         {story.sample && <span className="sample-tag">Sample</span>}
       </p>
       {story.sample && <p className="sync">This is sample content. Try approving or declining it to see how review works.</p>}
@@ -322,7 +356,7 @@ function StoryReview({
                   </button>
                 )}
                 {story.status === "pending" ? (
-                  <button type="button" className="btn danger small" onClick={() => void apply("decline")}>
+                  <button type="button" className="btn danger" onClick={() => void apply("decline")}>
                     Decline
                   </button>
                 ) : (
@@ -353,6 +387,11 @@ function StoryReview({
                   </button>
                 )}
               </div>
+              {place?.next && (
+                <small className="review-next">
+                  Next: {place.next.isMessage ? "a note" + (place.next.byline ? " from " + place.next.byline : "") : place.next.headline}
+                </small>
+              )}
               {!story.isMessage && <label>
                 Headline{" "}
                 <input
@@ -482,7 +521,7 @@ export function ScreenControls({
           }
         />
         <h3 className="layout-heading">{more !== undefined ? "Layout" : "Projector"}</h3>
-        {inbox.screen.projector_style?.custom && <p>Your custom layout is on. Turn it off under More projector options → Custom projector layout to use a preset.</p>}
+        {inbox.screen.projector_style?.custom && <p>Your custom layout is on. To use a preset, turn it off under More projector options, in Custom projector layout.</p>}
         {!inbox.screen.projector_style?.custom&&Object.entries(screenLayouts).map(([value, label]) => (
           <label key={value} className={"layout-picker pick-"+value}>
             <input
