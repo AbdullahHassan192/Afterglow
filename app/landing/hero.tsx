@@ -8,8 +8,8 @@ import { suggestedTitle } from "../studio/wedding";
 import { demoHref } from "../site-chrome";
 import { couple } from "./sample";
 
-// Carries the visitor's names into the rehearsal so they never type them twice. With both names,
-// /studio/new starts the rehearsal straight away.
+// Carries the visitor's names into /studio/new so they never type them twice. That page is where they pick the
+// wedding date and name the paper.
 export function rehearsalHref(one: string, two: string) {
   const params = new URLSearchParams();
   if (one.trim()) params.set("one", one.trim());

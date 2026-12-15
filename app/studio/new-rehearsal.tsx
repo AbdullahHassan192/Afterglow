@@ -29,8 +29,6 @@ export default function NewRehearsal() {
   const [cover, setCover] = useState<{ photo: Blob; url: string }>();
   const [coverError, setCoverError] = useState("");
   const starting = useRef(false);
-  const form = useRef<HTMLFormElement>(null);
-  const [autoStart, setAutoStart] = useState(false);
   const ids = { one: useId(), two: useId(), date: useId(), names: useId() };
 
   useEffect(() => {
@@ -41,7 +39,8 @@ export default function NewRehearsal() {
       .catch(() => {});
   }, []);
 
-  // The homepage sends ?one=&two= so nobody types their names twice. With both, the rehearsal starts straight away.
+  // The homepage sends ?one=&two= so nobody types their names twice. They still land on this page to pick a date
+  // and name the paper before the rehearsal starts.
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const [first, second] = [params.get("one"), params.get("two")].map((name) => name?.trim().slice(0, 36) ?? "");
@@ -49,11 +48,7 @@ export default function NewRehearsal() {
     setOne(first);
     setTwo(second);
     history.replaceState(history.state, "", location.pathname);
-    if (first && second) setAutoStart(true);
   }, []);
-  useEffect(() => {
-    if (autoStart) form.current?.requestSubmit();
-  }, [autoStart]);
 
   function check() {
     const next: typeof errors = {};
@@ -122,7 +117,7 @@ export default function NewRehearsal() {
           a new one below to replace it on this device.
         </p>
       )}
-      <form ref={form} className="settings" onSubmit={start} noValidate>
+      <form className="settings" onSubmit={start} noValidate>
         <fieldset disabled={busy}>
           <div className="pair" role="group" aria-labelledby={ids.names}>
             <span id={ids.names} className="sr-only">Your names</span>

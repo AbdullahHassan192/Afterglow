@@ -34,7 +34,7 @@ test("the demo starts from a short form that explains what is missing", async ({
   expect(Object.fromEntries(sent!)).toMatchObject({ partner_one: "Alex", partner_two: "Sam", wedding_date: "", publication: "" });
 });
 
-test("names typed on the homepage start the rehearsal without retyping", async ({ page }) => {
+test("names typed on the homepage are carried to the setup page, where the date and title can be chosen", async ({ page }) => {
   let sent: FormData | undefined;
   await page.route("**/api/rehearsal", async (route) => {
     sent = await new Request("http://x", { method: "POST", headers: route.request().headers(),
@@ -46,8 +46,14 @@ test("names typed on the homepage start the rehearsal without retyping", async (
   await page.getByLabel("First partner").fill("Claire");
   await page.getByLabel("Second partner").fill("Daniel");
   await page.getByRole("form").getByRole("link", { name: "Start a rehearsal" }).click();
+  await expect(page.getByRole("heading", { name: "Whose wedding?" })).toBeVisible();
+  await expect(page.getByLabel("First partner")).toHaveValue("Claire");
+  await expect(page.getByLabel("Second partner")).toHaveValue("Daniel");
+  expect(sent).toBeUndefined();
+  await page.getByLabel("Newspaper title").fill("The Claire & Daniel Gazette");
+  await page.getByRole("button", { name: "Start a rehearsal" }).click();
   await expect(page.getByRole("heading", { name: "Rehearsal opened" })).toBeVisible();
-  expect(Object.fromEntries(sent!)).toMatchObject({ partner_one: "Claire", partner_two: "Daniel" });
+  expect(Object.fromEntries(sent!)).toMatchObject({ partner_one: "Claire", partner_two: "Daniel", publication: "The Claire & Daniel Gazette" });
 });
 
 test("one name from the homepage is filled in and waits for the other", async ({ page }) => {
