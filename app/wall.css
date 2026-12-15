@@ -22,6 +22,26 @@
   width: 100%;
   object-fit: cover;
 }
+/* The gallery and cinema frames fit the whole photo and fill the rest with a blurred copy. */
+.frame-gallery figure img:not(.projection-backdrop),
+.frame-cinema figure img:not(.projection-backdrop) {
+  position: relative;
+  object-fit: contain;
+}
+.projection .projection-backdrop {
+  position: absolute;
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+  object-fit: cover;
+  filter: blur(28px) brightness(0.55);
+}
+/* Captions sit on a short band at the very bottom, below most faces. */
+.frame-gallery figcaption,
+.frame-cinema figcaption {
+  padding-top: 5cqh;
+  background: linear-gradient(transparent, #000c 55%);
+}
 .projection figcaption {
   position: absolute;
   inset: auto 0 0;

@@ -224,7 +224,7 @@
 }
 .screen-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) min(14vw, 26vh);
+  grid-template-columns: minmax(0, 1fr) min(17vw, 32vh);
   gap: 2vw;
   margin-top: 2vh;
 }
@@ -232,6 +232,10 @@
   border-left: 1px solid #1e1c1850;
   padding-left: 1.5vw;
   text-align: center;
+  /* Centre the code in the column instead of leaving three quarters of it empty. */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 .screen-join a {
   display: grid;
@@ -383,6 +387,7 @@
     border: 0;
     padding: 0;
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: space-between;
   }

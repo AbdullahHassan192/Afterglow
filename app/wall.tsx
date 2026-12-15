@@ -61,6 +61,10 @@ export function Gallery({
             gridColumn: i === count - 1 && count % cols ? "span " + (cols - (count % cols) + 1) : undefined,
           }}
         >
+          {/* Full-bleed frames show the whole photo over a blurred copy, so portrait faces aren't cut. */}
+          {s.photo && !appearance && (layout === "gallery" || layout === "cinema") && (
+            <img className="projection-backdrop" src={s.photo} alt="" aria-hidden="true" />
+          )}
           {s.photo && (
             <img
               data-guest-story={isUUID(s.id) ? s.id : undefined}
