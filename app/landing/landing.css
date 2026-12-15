@@ -28,7 +28,7 @@
   margin-bottom: 14px;
 }
 .hero-names-row > span {
-  font: 700 30px/1 var(--mast);
+  font: 600 30px/1 var(--mast);
 }
 .hero-names input {
   width: 100%;
@@ -373,7 +373,7 @@
 .device-mast {
   padding-bottom: 1.4cqw;
   border-bottom: 1px solid #fff4;
-  font: 700 3.2cqw/1 var(--mast);
+  font: 600 3.2cqw/1 var(--mast);
   text-align: center;
 }
 .scene-device .s-photo {
@@ -493,7 +493,7 @@
 .screen-mast {
   padding: 1.5cqw;
   border-bottom: 3px double #fcf9f277;
-  font: 700 3.4cqw/1 var(--mast);
+  font: 600 3.4cqw/1 var(--mast);
   text-align: center;
 }
 .screen-body {
@@ -801,7 +801,7 @@
 .mini-mast {
   padding: 1.4cqw 0 1cqw;
   border-bottom: 3px double currentColor;
-  font: 700 4.2cqw/1 var(--mast);
+  font: 600 4.2cqw/1 var(--mast);
   text-align: center;
 }
 .mini-body {
@@ -1065,7 +1065,7 @@
 .ex-title {
   display: block;
   padding: 2cqw 0 1cqw;
-  font: 700 8.4cqw/1.1 var(--mast);
+  font: 600 8.4cqw/1.1 var(--mast);
 }
 .ex-mast .ex-topline:last-child {
   padding: 1cqw 0;

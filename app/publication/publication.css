@@ -44,7 +44,7 @@
 }
 .edition-masthead h1 {
   margin: 0.14em 0 0.11em;
-  font: 700 clamp(38px, 6.3vw, 114px) / 1.02 var(--mast);
+  font: 600 clamp(38px, 6.3vw, 114px) / 1.02 var(--mast);
   letter-spacing: -0.04em;
   text-align: center;
   text-wrap: balance;

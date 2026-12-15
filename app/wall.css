@@ -129,7 +129,7 @@
 }
 .venue-screen.venue-gallery .photo-wall-header h1 {
   font-family: var(--mast);
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: 0;
 }
 @media (orientation: portrait) {
