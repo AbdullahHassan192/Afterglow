@@ -149,6 +149,7 @@ export function ProjectorPanel({
         <ScreenControls
           inbox={inbox}
           links={false}
+          slideshow={false}
           update={async (change) => {
             nudge(screenFields(change));
             try {

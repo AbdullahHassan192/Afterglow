@@ -750,12 +750,6 @@
 .projector-controls .screen-controls {
   margin-top: 0;
 }
-/* The studio shows automatic approval in Reception and the pause button with the slideshow
-   controls, so ScreenControls' own copies of them step aside here. The helper's review page keeps them. */
-.projector-controls .screen-controls .approval-mode,
-.projector-controls .screen-controls fieldset > button.btn {
-  display: none;
-}
 .projector-slideshow {
   padding-bottom: 14px;
   margin-bottom: 14px;

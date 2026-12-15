@@ -17,7 +17,6 @@
 .guest-invite > div { min-width: 0; }
 .guest-invite h2, .panel .guest-invite h2 { font: 550 clamp(29px, 4vw, 37px)/1 var(--serif); letter-spacing: -.04em; }
 .host-invite h2 + p { margin: 9px 0 15px; }
-.guest-invite .btn { font-size: 16px; }
 .invite-card {
   display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px;
   align-items: center; background: var(--paper); border-block: 1px solid #1e1c1840;
