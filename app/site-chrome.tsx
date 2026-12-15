@@ -11,7 +11,7 @@ const pages = [
 ] as const;
 
 type SitePath = Exclude<(typeof pages)[number]["href"], "/#how"> | "/privacy" | "/help" | "/terms" | "/refunds" | "/contact";
-export type SiteAction = "try_demo" | "sign_in" | "price" | "examples";
+type SiteAction = "try_demo" | "sign_in" | "price" | "examples";
 
 export function SiteHeader({
   active,

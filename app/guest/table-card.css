@@ -1,4 +1,4 @@
-﻿dialog.table-card-dialog {
+dialog.table-card-dialog {
   width: min(1090px, 96vw);
   max-height: 93dvh;
   overflow: auto;
@@ -249,14 +249,8 @@
     max-width: 320px;
   }
 }
-.card-actions .btn,
-.table-card-trigger {
+.card-actions .btn {
   font-size: 14px;
-}
-.invite-actions .copy-status {
-  font-size: 13px;
-  color: var(--red);
-  font-weight: 550;
 }
 @media (max-width: 720px) {
   .card-editor {

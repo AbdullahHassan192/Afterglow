@@ -17,7 +17,6 @@ const months = Array.from({ length: 12 }, (_, m) =>
 );
 const weekdays = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 const long = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-const short = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 // Closes a popover on a press outside it or on Escape, handing focus back to the button that opened it.
 function usePopover(root: RefObject<HTMLElement | null>, trigger: RefObject<HTMLButtonElement | null>) {
@@ -312,72 +311,5 @@ export function DateField({
         />
       )}
     </div>
-  );
-}
-
-// "Date and place" text: the date is the part before " · ", written like "12 June 2027".
-const datePart = /^\s*(\d{1,2}) ([A-Za-z]+) (\d{4})\s*$/;
-function readDate(text: string) {
-  const match = datePart.exec(text.split("·")[0]);
-  const month = match ? months.findIndex((name) => name.toLowerCase() === match[2].toLowerCase()) : -1;
-  return match && month >= 0 ? new Date(+match[3], month, +match[1]) : undefined;
-}
-function writeDate(text: string, day: Date) {
-  const parts = text.split("·").map((part) => part.trim());
-  const place = readDate(text) || !text.trim() ? parts.slice(1) : parts.filter(Boolean);
-  return [short.format(day), ...place].join(" · ");
-}
-
-// A free-text field that can hold a date and a place, with the same calendar a button away.
-// Picking a day writes the date and keeps the place.
-export function DateTextInput({
-  label,
-  value,
-  onChange,
-  maxLength,
-  placeholder,
-}: {
-  // The field's name for screen readers; the calendar button inside the label would otherwise join it.
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  maxLength?: number;
-  placeholder?: string;
-}) {
-  const root = useRef<HTMLSpanElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const { open, setOpen, close, escape } = usePopover(root, trigger);
-  return (
-    <span ref={root} className="date-text" onKeyDown={escape}>
-      <input
-        aria-label={label}
-        value={value}
-        maxLength={maxLength}
-        placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
-      />
-      <button
-        ref={trigger}
-        type="button"
-        className="date-text-button"
-        aria-label={"Choose a date for " + label.toLowerCase()}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        <CalendarIcon />
-      </button>
-      {open && (
-        <Calendar
-          anchor={root}
-          align="right"
-          selected={readDate(value)}
-          pick={(day) => {
-            onChange(writeDate(value, day).slice(0, maxLength));
-            close();
-          }}
-        />
-      )}
-    </span>
   );
 }

@@ -15,7 +15,6 @@
     "@fontsource-variable/grenze-gotisch": "^5.3.1",
     "@fontsource-variable/instrument-sans": "^5.3.1",
     "@fontsource-variable/newsreader": "^5.3.1",
-    "@fontsource/newsreader": "^5.3.1",
     "@fontsource/noto-sans-arabic": "^5.3.1",
     "@supabase/supabase-js": "^2.120.0",
     "fflate": "^0.8.4",

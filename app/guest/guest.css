@@ -151,14 +151,12 @@
   font-size: 15px;
   font-weight: 600;
 }
-.guest-fields small,
-.guest-status {
+.guest-fields small {
   font-size: 14px;
   font-weight: 400;
   color: #565b59;
 }
-.guest-theme-evening .guest-fields small,
-.guest-theme-evening .guest-status {
+.guest-theme-evening .guest-fields small {
   color: #d8d2c6;
 }
 .guest-fields :is(input:not([type="range"]), textarea) {

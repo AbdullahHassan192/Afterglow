@@ -64,7 +64,7 @@ test("one name from the homepage is filled in and waits for the other", async ({
   await expect(page.getByRole("button", { name: "Start a rehearsal" })).toBeEnabled();
 });
 
-test("sign in, preview the guest invitation, edit, reopen and sign out", async ({ page, context, browser }) => {
+test("sign in, preview the guest invitation, edit, reopen and sign out", async ({ page, context }) => {
   const user = { id: crypto.randomUUID(), email: "host@example.com" };
   const rehearsalToken = crypto.randomUUID();
   const readerToken = crypto.randomUUID();

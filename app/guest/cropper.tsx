@@ -4,11 +4,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 // The frame guests crop to is the frame the newspaper prints and the projector shows.
-export const frameRatio = 984 / 600;
-export const maxZoom = 4;
+const frameRatio = 984 / 600;
+const maxZoom = 4;
 
 export type PhotoView = { x: number; y: number; zoom: number; turns: number };
-export const centered: PhotoView = { x: 0, y: 0, zoom: 1, turns: 0 };
+const centered: PhotoView = { x: 0, y: 0, zoom: 1, turns: 0 };
 
 type Size = { width: number; height: number };
 
@@ -23,7 +23,7 @@ function coverScale(image: Size, frame: Size, turns: number) {
 }
 
 // x and y are fractions of the frame, so a view survives a resize or a different output size.
-export function clampView(view: PhotoView, image: Size, frame: Size): PhotoView {
+function clampView(view: PhotoView, image: Size, frame: Size): PhotoView {
   const zoom = Math.min(maxZoom, Math.max(1, view.zoom));
   const r = rotated(image, view.turns);
   const scale = coverScale(image, frame, view.turns) * zoom;
@@ -62,7 +62,7 @@ export async function renderView(source: Blob, view: PhotoView, width = 1968): P
   }
 }
 
-export type CropLabels = {
+type CropLabels = {
   title: string;
   hint: string;
   cancel: string;

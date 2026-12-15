@@ -12,7 +12,7 @@ const visitTimeout = 30 * 60 * 1000;
 // Usage analytics are on wherever they're configured. There is no per-browser opt-in.
 const subscribe = () => () => {};
 
-export function analyticsAllowed() {
+function analyticsAllowed() {
   return analyticsConfigured && typeof document !== "undefined";
 }
 

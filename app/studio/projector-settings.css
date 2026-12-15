@@ -475,50 +475,6 @@
     0 0 0 2px #fffdf8,
     0 0 0 4px var(--red);
 }
-.pj-color {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 10px 6px 6px;
-  border: 1px solid #1e1c1826;
-  border-radius: 3px;
-  background: #fff;
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 13px;
-}
-.pj-color input {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  cursor: pointer;
-}
-.pj-color input::-webkit-color-swatch-wrapper {
-  padding: 0;
-}
-.pj-color input::-webkit-color-swatch {
-  border: 1px solid #1e1c1833;
-  border-radius: 50%;
-}
-.pj-color input::-moz-color-swatch {
-  border: 1px solid #1e1c1833;
-  border-radius: 50%;
-}
-.pj-color span {
-  display: grid;
-  min-width: 0;
-}
-.pj-color small {
-  font-weight: 400;
-  color: #7a756b;
-  font-family: ui-monospace, monospace;
-  font-size: 11.5px;
-  text-transform: uppercase;
-}
 
 /* Toggle chips */
 .pj-toggles {

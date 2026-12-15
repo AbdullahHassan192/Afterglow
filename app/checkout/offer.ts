@@ -10,7 +10,7 @@ export const weddingEdition = {
 
 export const editionPrice = "$" + weddingEdition.amount / 100;
 // What each plan includes. The homepage, /pricing and checkout all read these lists, so they can't disagree.
-export const rehearsalHours = 24;
+const rehearsalHours = 24;
 export const rehearsalBenefits = [
   `No account needed. A rehearsal lasts ${rehearsalHours} hours`,
   `${rehearsalLimit} photos and 3 notes from guests, plus sample content to try`,

@@ -18,7 +18,7 @@ type OptionProps = { value?: string | number; children?: ReactNode; disabled?: b
 type Choice = { value: string; label: ReactNode; text: string; disabled: boolean };
 
 /** The change event shape callers already use with native selects: `e.target.value`. */
-export type SelectChange = { target: { value: string }; currentTarget: { value: string } };
+type SelectChange = { target: { value: string }; currentTarget: { value: string } };
 
 function textOf(node: ReactNode): string {
   if (node == null || typeof node === "boolean") return "";

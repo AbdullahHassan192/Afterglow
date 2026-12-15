@@ -10,7 +10,7 @@ import { couple } from "./sample";
 
 // Carries the visitor's names into /studio/new so they never type them twice. That page is where they pick the
 // wedding date and name the paper.
-export function rehearsalHref(one: string, two: string) {
+function rehearsalHref(one: string, two: string) {
   const params = new URLSearchParams();
   if (one.trim()) params.set("one", one.trim());
   if (two.trim()) params.set("two", two.trim());

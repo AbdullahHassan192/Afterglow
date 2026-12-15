@@ -1,8 +1,6 @@
 /* The homepage. Colors and type come from globals.css and press.css. Every motion here is off under reduced motion. */
 
-.front small.kicker,
-.journey-head small,
-.play-copy > small {
+.journey-head small, .play-copy > small {
   display: block;
   margin-bottom: 10px;
   color: var(--red);

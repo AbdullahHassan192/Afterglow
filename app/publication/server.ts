@@ -21,7 +21,7 @@ type EditionRecord = Pick<GuestRoom, "join_token" | "sample" | "guest_language">
 
 export const editionHeaders = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" };
 
-export async function editionRecord(db: ReturnType<typeof guestDatabase>, token: string, samples = false) {
+async function editionRecord(db: ReturnType<typeof guestDatabase>, token: string, samples = false) {
   const { data, error } = await db.rpc("read_guest_edition", { p_token: token, p_samples: samples });
   if (error) throw error;
   return data as EditionRecord | null;
@@ -45,7 +45,7 @@ export async function loadEdition(token: string, initial = false, samples = fals
     (id === "opening" ? "?v=" + path.split("/").at(-1) : "")), samplePreview: !!record.sample_preview, screen_layout, projector_style, screen_count, rotation_paused, screen_interval, screen_scene, screen_step, language:guest_language, joinToken, availability: record.availability, analytics };
 }
 
-export function describeEdition(record: Pick<EditionRecord, "sample" | "wedding" | "stories" | "capacity">, photo: (id: string, path: string) => string) {
+function describeEdition(record: Pick<EditionRecord, "sample" | "wedding" | "stories" | "capacity">, photo: (id: string, path: string) => string) {
   const stories = record.stories.map(({ photo_path, ...story }) => ({ ...story, photo: photo(story.id, photo_path) }));
   if (record.sample) {
     const sample = sampleEdition(record.sample);
@@ -85,4 +85,4 @@ export async function loadEditionPhoto(token: string, storyId: string) {
   return data;
 }
 
-export const publicFile = (url: string) => path.join(process.cwd(), "public", ...url.split("/").filter(Boolean));
+const publicFile = (url: string) => path.join(process.cwd(), "public", ...url.split("/").filter(Boolean));

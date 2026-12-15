@@ -1,5 +1,5 @@
 // The one place the support address lives. Set NEXT_PUBLIC_SUPPORT_EMAIL for the deployed site.
-export const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "";
+const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "";
 
 export function SupportLink({ subject }: { subject?: string }) {
   if (!supportEmail) return <>our support email</>;

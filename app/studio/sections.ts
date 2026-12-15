@@ -29,13 +29,6 @@ export function viewFromHash(hash: string): StudioView | undefined {
   return views.includes(name as StudioView) ? (name as StudioView) : legacy[name];
 }
 
-export function viewLabel(view: StudioView) {
-  return studioViews.find(([id]) => id === view)![1];
-}
-
-// The views that set the wedding up before the day.
-export const beforeTheWedding: readonly StudioView[] = ["details", "card", "guest", "game"];
-
 // "expires today at 1:35 AM", "expires tomorrow at 1:35 AM" or "expires on 18 Dec at 1:35 AM".
 export function expiryLine(expiresAt: string, now = new Date(), locale?: string) {
   const end = new Date(expiresAt);

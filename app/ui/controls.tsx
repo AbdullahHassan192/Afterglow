@@ -60,7 +60,7 @@ export function Range({
 }
 
 // Colors that suit the app's newsprint look, for ink and accents and for paper.
-export const inkColors = ["#1c1c18", "#850e19", "#ac2c27", "#742d4a", "#29483a", "#182941", "#8a5a1c"];
+const inkColors = ["#1c1c18", "#850e19", "#ac2c27", "#742d4a", "#29483a", "#182941", "#8a5a1c"];
 export const paperColors = ["#fffdf6", "#fcf9f2", "#f3ecdf", "#fff2ef", "#f1f5e9", "#f4f7fa", "#ffffff"];
 
 // What a screen reader says for each preset swatch: a color's name, not its hex code.
@@ -89,7 +89,7 @@ const colorNames: Record<string, string> = {
   "#eef3e8": "Pale green",
 };
 
-export function colorName(color: string) {
+function colorName(color: string) {
   return colorNames[color.toLowerCase()] ?? "Color " + color.toUpperCase();
 }
 

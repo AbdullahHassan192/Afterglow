@@ -45,7 +45,7 @@ export const questionSignature = (questions: Question[]) =>
 export const firstRealPhoto = (stories: TourState["stories"]) =>
   stories.filter((story) => !story.sample && !story.isMessage).at(-1);
 
-export type TourStep = {
+type TourStep = {
   id: StepId;
   title: string;
   body: string;

@@ -48,13 +48,7 @@ export async function readWedding(id: string): Promise<Wedding> {
   return { ...data, wedding_date: data.wedding_date ?? "" };
 }
 
-export async function readPhoto(path: string) {
-  const { data, error } = await bucket!.download(path);
-  if (error) throw new Error("We couldn't load the cover photo. Reload the paper to try again.");
-  return data;
-}
-
-export class Conflict extends Error {}
+class Conflict extends Error {}
 
 export async function saveWedding(w: Draft, owner: string): Promise<Wedding> {
   let path = w.cover_path;
