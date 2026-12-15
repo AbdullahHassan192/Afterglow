@@ -3,7 +3,7 @@ import { SitePage } from "../site-chrome";
 import { stripeSettings } from "../checkout/server";
 import PricingOffer from "./pricing-offer";
 
-export const metadata = { title: "Pricing | Guestpaper", description: "Rehearse for free. Going live with Guestpaper costs $39 USD once per wedding." };
+export const metadata = { title: "Pricing | Afterglow", description: "Rehearse for free. Going live with Afterglow costs $39 USD once per wedding." };
 
 export default function PricingPage() {
   return (

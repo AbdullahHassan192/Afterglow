@@ -21,7 +21,7 @@ export function DownloadPhotos({ weddingId, editorToken }: { weddingId: string; 
       const url = URL.createObjectURL(await result.blob());
       const link = document.createElement("a");
       link.href = url;
-      link.download = "Guestpaper-photos.zip";
+      link.download = "Afterglow-photos.zip";
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
       setStatus("Photo archive prepared.");

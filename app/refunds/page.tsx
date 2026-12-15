@@ -3,7 +3,7 @@ import { editionPrice } from "../checkout/offer";
 import { SitePage } from "../site-chrome";
 import { SupportLink } from "../support";
 
-export const metadata = { title: "Refunds | Guestpaper", description: "When you can get your money back for going live, and how to ask." };
+export const metadata = { title: "Refunds | Afterglow", description: "When you can get your money back for going live, and how to ask." };
 
 export default function RefundsPage() {
   return (
@@ -21,7 +21,7 @@ export default function RefundsPage() {
           <h2>When we refund</h2>
           <ul>
             <li>Within 14 days of payment, if you change your mind and the wedding hasn’t happened yet.</li>
-            <li>At any time, if you were charged twice, or if Guestpaper’s fault stopped you from collecting photos, showing the projector or printing your newspaper and we couldn’t fix it.</li>
+            <li>At any time, if you were charged twice, or if Afterglow’s fault stopped you from collecting photos, showing the projector or printing your newspaper and we couldn’t fix it.</li>
           </ul>
           <p>We refund the full {editionPrice} to the card you paid with. Your bank usually shows it within 5 to 10 business days.</p>
         </section>
@@ -31,7 +31,7 @@ export default function RefundsPage() {
         </section>
         <section>
           <h2>How to ask</h2>
-          <p>Write to <SupportLink subject="Guestpaper refund" /> from the email you signed in with, and tell us the wedding’s name. A refund closes the wedding: its links stop working and its photos are deleted after we confirm with you, so download them first. <Link className="link" href="/help#after">Download your photos</Link></p>
+          <p>Write to <SupportLink subject="Afterglow refund" /> from the email you signed in with, and tell us the wedding’s name. A refund closes the wedding: its links stop working and its photos are deleted after we confirm with you, so download them first. <Link className="link" href="/help#after">Download your photos</Link></p>
           <p>Stripe processes payment and refunds. <Link className="link" href="/terms">Read the terms</Link></p>
         </section>
       </div>

@@ -150,14 +150,14 @@ export function TableCard({
   const [busy, setBusy] = useState(false);
   const [mounted, setMounted] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
-  const key = "guestpaper:card:" + weddingId;
+  const key = "afterglow:card:" + weddingId;
   useEffect(() => setMounted(true), []);
   useEffect(() => {
     let active = true;
     void (async () => {
       try {
         const saved = await get<Card>(key);
-        const older = !saved && localStorage.getItem("guestpaper:stationery:" + weddingId);
+        const older = !saved && localStorage.getItem("afterglow:stationery:" + weddingId);
         if (active) edit(restoreCard(saved || (older ? JSON.parse(older) : {})));
       } catch {
         if (active) setError("Could not open your saved card.");
@@ -404,7 +404,7 @@ export function TableCard({
                         ["names", "Couple's names"],
                         ["dateline", "Date and venue"],
                         ["border", "Border"],
-                        ["brand", "Guestpaper logo"],
+                        ["brand", "Afterglow logo"],
                         ["url", "Guest URL"],
                       ] as const
                     ).map(([field, label]) => (

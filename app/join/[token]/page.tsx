@@ -7,7 +7,7 @@ import "../../guest/guest.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "Share a photo or message | Guestpaper",
+  title: "Share a photo or message | Afterglow",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };
@@ -21,7 +21,7 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
     return <GuestNotice heading="This guest link is no longer active"
       copy="Ask the couple for their current link." />;
   } catch {
-    return <GuestNotice heading="Guestpaper is temporarily unavailable"
+    return <GuestNotice heading="Afterglow is temporarily unavailable"
       copy="Reload this page to try again." unavailable />;
   }
 }

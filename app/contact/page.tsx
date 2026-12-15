@@ -2,7 +2,7 @@ import Link from "next/link";
 import { SitePage } from "../site-chrome";
 import { SupportLink } from "../support";
 
-export const metadata = { title: "Contact | Guestpaper", description: "How to reach Guestpaper for help with your wedding, a refund, or a privacy request." };
+export const metadata = { title: "Contact | Afterglow", description: "How to reach Afterglow for help with your wedding, a refund, or a privacy request." };
 
 export default function ContactPage() {
   return (
@@ -14,7 +14,7 @@ export default function ContactPage() {
       <div className="site-prose">
         <section>
           <h2>Hosts and couples</h2>
-          <p>Write to <SupportLink subject="Guestpaper help" />. Send the email you signed in with and the wedding’s name, and say what happened. We reply within two business days, and sooner in the week of a wedding. Many answers are already in <Link className="link" href="/help">Help</Link>.</p>
+          <p>Write to <SupportLink subject="Afterglow help" />. Send the email you signed in with and the wedding’s name, and say what happened. We reply within two business days, and sooner in the week of a wedding. Many answers are already in <Link className="link" href="/help">Help</Link>.</p>
         </section>
         <section>
           <h2>Guests</h2>
@@ -22,7 +22,7 @@ export default function ContactPage() {
         </section>
         <section>
           <h2>Refunds, privacy and legal</h2>
-          <p>For a refund, see the <Link className="link" href="/refunds">refunds page</Link>. To ask about your data, or to ask us to delete your account, write to <SupportLink subject="Guestpaper privacy" />. Our <Link className="link" href="/privacy">privacy</Link> and <Link className="link" href="/terms">terms</Link> pages explain the rest.</p>
+          <p>For a refund, see the <Link className="link" href="/refunds">refunds page</Link>. To ask about your data, or to ask us to delete your account, write to <SupportLink subject="Afterglow privacy" />. Our <Link className="link" href="/privacy">privacy</Link> and <Link className="link" href="/terms">terms</Link> pages explain the rest.</p>
         </section>
       </div>
     </SitePage>

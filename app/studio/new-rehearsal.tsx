@@ -10,7 +10,7 @@ import { rehearsalKey, type RehearsalLink } from "./rehearsal";
 import { dateLine, preparePhoto, suggestedTitle } from "./wedding";
 
 // Kept between attempts so a retried request reuses the same rehearsal instead of starting a second one.
-const pendingKey = "guestpaper:rehearsal-start";
+const pendingKey = "afterglow:rehearsal-start";
 
 type Field = "partner_one" | "partner_two" | "wedding_date";
 

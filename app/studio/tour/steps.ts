@@ -15,7 +15,7 @@ export type TourSignal =
   | "newspaper-opened"
   | "newspaper-edited";
 
-const signalEvent = "guestpaper:tour";
+const signalEvent = "afterglow:tour";
 
 export function tourSignal(signal: TourSignal) {
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent<TourSignal>(signalEvent, { detail: signal }));

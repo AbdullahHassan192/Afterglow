@@ -9,7 +9,7 @@ const order = {
   id: "order",
   wedding_id: "wedding",
   owner_id: "owner",
-  session_id: "cs_test_guestpaper",
+  session_id: "cs_test_afterglow",
   return_origin: "http://127.0.0.1:3000",
   expires_at: 0,
 };
@@ -32,7 +32,7 @@ const line = {
     type: "one_time",
     currency: "usd",
     unit_amount: 3900,
-    product: { name: "Guestpaper Wedding Edition", metadata: { offer: "wedding-edition" } },
+    product: { name: "Afterglow Wedding Edition", metadata: { offer: "wedding-edition" } },
   },
 };
 
@@ -86,13 +86,13 @@ afterEach(() => vi.unstubAllEnvs());
 
 test("the webhook checks signatures and only accepts the configured payment mode", async () => {
   vi.stubEnv("STRIPE_PAYMENT_MODE", "test");
-  const secret = "whsec_guestpaper_test";
-  vi.stubEnv("STRIPE_SECRET_KEY", "sk_live_guestpaper");
+  const secret = "whsec_afterglow_test";
+  vi.stubEnv("STRIPE_SECRET_KEY", "sk_live_afterglow");
   vi.stubEnv("STRIPE_WEBHOOK_SECRET", secret);
   vi.stubEnv("STRIPE_CHECKOUT_ORIGIN", order.return_origin);
   expect(stripeSettings()).toBeNull();
-  vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_guestpaper");
-  const stripe = new Stripe("sk_test_guestpaper");
+  vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_afterglow");
+  const stripe = new Stripe("sk_test_afterglow");
   const payload = JSON.stringify({ type: "checkout.session.completed", livemode: true });
   const signature = stripe.webhooks.generateTestHeaderString({ payload, secret });
   const request = (body: string) => new Request(order.return_origin + "/api/stripe/webhook", {
@@ -104,13 +104,13 @@ test("the webhook checks signatures and only accepts the configured payment mode
 
 test("live checkout requires opt-in and HTTPS, and verifies the paid live session", async () => {
   vi.stubEnv("STRIPE_PAYMENT_MODE", "live");
-  vi.stubEnv("STRIPE_SECRET_KEY", "sk_live_guestpaper");
-  vi.stubEnv("STRIPE_WEBHOOK_SECRET", "whsec_live_guestpaper");
+  vi.stubEnv("STRIPE_SECRET_KEY", "sk_live_afterglow");
+  vi.stubEnv("STRIPE_WEBHOOK_SECRET", "whsec_live_afterglow");
   vi.stubEnv("STRIPE_CHECKOUT_ORIGIN", order.return_origin);
   expect(stripeSettings()).toBeNull();
-  vi.stubEnv("STRIPE_CHECKOUT_ORIGIN", "https://guestpaper.example");
+  vi.stubEnv("STRIPE_CHECKOUT_ORIGIN", "https://afterglow.example");
   expect(stripeSettings()).toMatchObject({live:true});
-  const session = { ...paidSession, livemode:true, id:"cs_live_guestpaper" };
+  const session = { ...paidSession, livemode:true, id:"cs_live_afterglow" };
   const liveOrder = { ...order, session_id:session.id };
   const rpc = vi.fn().mockResolvedValue({ error: null });
   const db = {rpc} as unknown as Parameters<typeof fulfillCheckout>[0];

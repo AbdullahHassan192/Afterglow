@@ -401,7 +401,7 @@ export function Composer({ entries, pub, addition, cover, votes, partners, layou
     draggedEntry.current = null;
   }
   // Layouts used to be kept only in this browser. Move one across the first time the editor opens.
-  const legacyKey = pub.room ? "guestpaper:pages:" + pub.room : "";
+  const legacyKey = pub.room ? "afterglow:pages:" + pub.room : "";
   useEffect(() => {
     if (!legacyKey || layout || !saveLayout) return;
     void get<Issue>(legacyKey)

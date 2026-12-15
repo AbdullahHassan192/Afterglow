@@ -28,7 +28,7 @@ export class GuestError extends Error {
 export function guestFailure(error: unknown) {
   const headers = { "Cache-Control": "private, no-store" };
   if (error instanceof GuestError) return Response.json({ error: error.message }, { status: error.status, headers });
-  return Response.json({ error: "Guestpaper couldn't complete that request. Try again." }, { status: 503, headers });
+  return Response.json({ error: "Afterglow couldn't complete that request. Try again." }, { status: 503, headers });
 }
 
 async function findRoom(db: Database, token: string, role: "join_token" | "editor_token" | "helper_token") {

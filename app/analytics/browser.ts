@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 import { isUUID, newId } from "../guest/shared";
 import { analyticsConfigured, type AnalyticsContext, type EventName, type EventProperties } from "./events";
 
-const prefix = "guestpaper:analytics:";
+const prefix = "afterglow:analytics:";
 const captured = new Set<string>();
 const fallback = new Map<string, string>();
 const visitTimeout = 30 * 60 * 1000;
@@ -59,9 +59,9 @@ export function analyticsHeaders(properties: AnalyticsContext, attemptId?: strin
   const headers: Record<string, string> = {};
   if (!analyticsAllowed()) return headers;
   const { browserId, visitId } = analyticsIds(properties);
-  headers["X-Guestpaper-Analytics-Id"] = browserId;
-  headers["X-Guestpaper-Analytics-Visit"] = visitId;
-  if (attemptId) headers["X-Guestpaper-Analytics-Attempt"] = attemptId;
+  headers["X-Afterglow-Analytics-Id"] = browserId;
+  headers["X-Afterglow-Analytics-Visit"] = visitId;
+  if (attemptId) headers["X-Afterglow-Analytics-Attempt"] = attemptId;
   return headers;
 }
 

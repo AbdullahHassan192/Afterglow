@@ -37,8 +37,8 @@ export function Hero({ onStart, onExamples }: { onStart: () => void; onExamples:
       <div className="pitch">
         <h1>
           Your wedding, <br />
-          in your guests’ <br />
-          own words.
+          as everyone <br />
+          saw it.
         </h1>
         <p>
           Guests scan a QR code on their table to share photos and notes on the big screen. After the party, we turn

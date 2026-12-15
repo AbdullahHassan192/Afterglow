@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
-test("the homepage explains Guestpaper and every main button starts a rehearsal, at phone widths", async ({ page, request }) => {
+test("the homepage explains Afterglow and every main button starts a rehearsal, at phone widths", async ({ page, request }) => {
   test.setTimeout(75000);
   await page.setViewportSize({ width: 320, height: 680 });
   await page.goto("/");
@@ -78,7 +78,7 @@ test("the homepage explains Guestpaper and every main button starts a rehearsal,
   await expect(page.getByRole("main").getByRole("link", { name: "Start a free rehearsal" })).toBeVisible();
   await expect(page.locator('main a[href^="/checkout"]')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-  const footer = page.getByRole("navigation", { name: "Guestpaper information" });
+  const footer = page.getByRole("navigation", { name: "Afterglow information" });
   await footer.getByRole("link", { name: "Privacy" }).click();
   await expect(page.getByRole("heading", { name: "Retention and removal" })).toBeVisible();
   await footer.getByRole("link", { name: "Help" }).click();

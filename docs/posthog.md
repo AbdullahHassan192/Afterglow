@@ -1,31 +1,31 @@
-# Connect Guestpaper to PostHog
+# Connect Afterglow to PostHog
 
 The app is ready for a PostHog Cloud project. Events are off until you enable the integration and someone selects **Share usage events with PostHog**. Use fictional wedding content for the first run.
 
 ## Turn on staging
 
-1. Create a **Guestpaper staging** project in PostHog. Copy its project token from Project settings. For US Cloud use `https://us.i.posthog.com`. For EU Cloud use `https://eu.i.posthog.com`. [PostHog project settings](https://posthog.com/docs/settings/projects)
+1. Create a **Afterglow staging** project in PostHog. Copy its project token from Project settings. For US Cloud use `https://us.i.posthog.com`. For EU Cloud use `https://eu.i.posthog.com`. [PostHog project settings](https://posthog.com/docs/settings/projects)
 2. Apply the [analytics migration](../supabase/migrations/20261213160000_guestpaper_analytics.sql) to the staging Supabase database. Use the same migration order as the [main setup instructions](../README.md#configure-a-new-supabase-project).
 3. Add these values to `.env.local` or the Vercel **Preview** environment, then restart or redeploy.
 
    ```dotenv
-   NEXT_PUBLIC_GUESTPAPER_ANALYTICS=1
+   NEXT_PUBLIC_AFTERGLOW_ANALYTICS=1
    POSTHOG_PROJECT_TOKEN=phc_your_staging_project_token
    POSTHOG_HOST=https://us.i.posthog.com
-   GUESTPAPER_ANALYTICS_ENVIRONMENT=preview
-   GUESTPAPER_ANALYTICS_TRAFFIC=internal
+   AFTERGLOW_ANALYTICS_ENVIRONMENT=preview
+   AFTERGLOW_ANALYTICS_TRAFFIC=internal
    ```
 
 4. Open the homepage and enable **Usage analytics** near the bottom. Open **Try the live demo**, send a photo for review and show it on screen. Open **Activity → Live** in the staging project. Search for `home_viewed`, `solo_demo_started`, `demo_story_sent` and `demo_story_published`. Repeat on a phone with a two-device sample to check room IDs. [PostHog Activity](https://posthog.com/docs/activity)
-5. Repeat in a separate production project when ready. Set `GUESTPAPER_ANALYTICS_ENVIRONMENT=production` and set `GUESTPAPER_ANALYTICS_TRAFFIC=public` on the public deployment. Keep Stripe's test transactions filtered as `payment_mode=test`, including transactions from the public deployment. [Next.js environment variables](https://nextjs.org/docs/app/guides/environment-variables)
+5. Repeat in a separate production project when ready. Set `AFTERGLOW_ANALYTICS_ENVIRONMENT=production` and set `AFTERGLOW_ANALYTICS_TRAFFIC=public` on the public deployment. Keep Stripe's test transactions filtered as `payment_mode=test`, including transactions from the public deployment. [Next.js environment variables](https://nextjs.org/docs/app/guides/environment-variables)
 
 ## How it works
 
-Guestpaper sends manual browser events to `/api/analytics` on its own domain. The handler checks the user's choice, validates event names and property values, then sends them to the [PostHog Capture API](https://posthog.com/docs/api/capture-v1). The browser loads no PostHog script. Session replay, heatmaps, automatic clicks and raw URL collection stay off. The host has a separate browser identity from the guest and the display. Successful sign-in can link the host's browser identity to the verified Supabase user UUID. Disable stored IP and review data retention in the PostHog project settings. [PostHog data storage controls](https://posthog.com/docs/privacy/data-storage)
+Afterglow sends manual browser events to `/api/analytics` on its own domain. The handler checks the user's choice, validates event names and property values, then sends them to the [PostHog Capture API](https://posthog.com/docs/api/capture-v1). The browser loads no PostHog script. Session replay, heatmaps, automatic clicks and raw URL collection stay off. The host has a separate browser identity from the guest and the display. Successful sign-in can link the host's browser identity to the verified Supabase user UUID. Disable stored IP and review data retention in the PostHog project settings. [PostHog data storage controls](https://posthog.com/docs/privacy/data-storage)
 
 Table cards, projector QR codes, copied invitations and reminder links carry an optional placement label. Reports use the label to show where the link came from. An invitation forwarded from a table card still has the table-card label. Older or unlabelled links report `unknown`.
 
-Guestpaper includes an analytics preference on each page when the integration is enabled. Turning it off stops new browser events and clears that browser's analytics IDs. Guest submission and checkout requests check the user's preference before attaching their IDs. An event already recorded for delivery may finish processing after the preference changes. Wedding editing, submissions, downloads and payments still use their usual providers and continue without analytics.
+Afterglow includes an analytics preference on each page when the integration is enabled. Turning it off stops new browser events and clears that browser's analytics IDs. Guest submission and checkout requests check the user's preference before attaching their IDs. An event already recorded for delivery may finish processing after the preference changes. Wedding editing, submissions, downloads and payments still use their usual providers and continue without analytics.
 
 Story acceptance, Stripe session creation and the paid unlock each write an outbox row with an opaque event ID and the original timestamp. The request schedules delivery after responding. If PostHog is unavailable, the rows remain eligible for retry with increasing delays. If PostHog acknowledges a row, the app removes it. A permanent event rejection keeps a marked row for inspection. Host saves and moderation currently report the browser's confirmed response. Use Supabase as the source for totals across all weddings and to reconcile missing browser events.
 
@@ -33,14 +33,14 @@ You can set `CRON_SECRET` on the server and schedule an authenticated `GET /api/
 
 ```sql
 select environment, event, rejected, count(*) as queued, min(occurred_at) as oldest
-from public.guestpaper_analytics_outbox
+from public.afterglow_analytics_outbox
 group by environment, event, rejected
 order by oldest;
 ```
 
 ## Build the first dashboard
 
-Create **Guestpaper launch** in PostHog. To learn the tools on a small example, create an ordered two-step funnel with `solo_demo_started` and `demo_story_published`. Filter both steps to `mode=solo_demo` and `onboarding_version=live_wall_v1` and use a one-minute conversion window. Break it down by `device_class`. In production filter to `environment=production` and `traffic_type=public`. [PostHog funnels](https://posthog.com/docs/product-analytics/funnels)
+Create **Afterglow launch** in PostHog. To learn the tools on a small example, create an ordered two-step funnel with `solo_demo_started` and `demo_story_published`. Filter both steps to `mode=solo_demo` and `onboarding_version=live_wall_v1` and use a one-minute conversion window. Break it down by `device_class`. In production filter to `environment=production` and `traffic_type=public`. [PostHog funnels](https://posthog.com/docs/product-analytics/funnels)
 
 Add the queries below as separate SQL Insights to count attempts, drafts and weddings directly. The queries start with real production traffic. Change the two filters to `environment='preview'` and `traffic_type='internal'` when testing in staging. [PostHog SQL](https://posthog.com/docs/sql)
 

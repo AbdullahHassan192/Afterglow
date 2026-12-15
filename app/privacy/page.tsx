@@ -1,20 +1,20 @@
 import Link from "next/link";
 import { SitePage } from "../site-chrome";
 
-export const metadata = { title: "Privacy | Guestpaper", description: "How Guestpaper handles guest photos, messages, and wedding data." };
+export const metadata = { title: "Privacy | Afterglow", description: "How Afterglow handles guest photos, messages, and wedding data." };
 
 export default function PrivacyPage() {
   return (
     <SitePage active="/privacy">
       <header className="site-intro">
         <h1>Privacy</h1>
-        <p>How Guestpaper handles photos, messages, and wedding details.</p>
+        <p>How Afterglow handles photos, messages, and wedding details.</p>
       </header>
       <div className="site-prose">
         <section>
-          <h2>What Guestpaper stores</h2>
-          <p>Guests can submit photos, captions, and standalone messages without an account. A name is optional. Guestpaper re-encodes photos to remove embedded metadata, including location tags. An adjusted photo may also have an uncropped copy for the host’s photo archive.</p>
-          <p>When a host saves a wedding, Guestpaper stores the account email used for sign-in and the wedding details they provide, including names, date, venue, text, and any cover photo. Guestpaper uses Supabase for sign-in, database storage, and file storage. <a className="link" href="https://supabase.com/privacy">Supabase privacy information</a></p>
+          <h2>What Afterglow stores</h2>
+          <p>Guests can submit photos, captions, and standalone messages without an account. A name is optional. Afterglow re-encodes photos to remove embedded metadata, including location tags. An adjusted photo may also have an uncropped copy for the host’s photo archive.</p>
+          <p>When a host saves a wedding, Afterglow stores the account email used for sign-in and the wedding details they provide, including names, date, venue, text, and any cover photo. Afterglow uses Supabase for sign-in, database storage, and file storage. <a className="link" href="https://supabase.com/privacy">Supabase privacy information</a></p>
         </section>
         <section>
           <h2>Who can see a photo or note</h2>
@@ -32,13 +32,13 @@ export default function PrivacyPage() {
         </section>
         <section>
           <h2>On this device</h2>
-          <p>Your browser keeps your current guest draft or receipt. Clear your browser’s site data to remove those copies. This leaves the host’s submitted copy in place. Table card settings and the rehearsal checklist also use browser storage. Games use a random identifier in your browser to let you change a vote. Guestpaper stores the votes with the wedding and shows totals to the couple.</p>
+          <p>Your browser keeps your current guest draft or receipt. Clear your browser’s site data to remove those copies. This leaves the host’s submitted copy in place. Table card settings and the rehearsal checklist also use browser storage. Games use a random identifier in your browser to let you change a vote. Afterglow stores the votes with the wedding and shows totals to the couple.</p>
         </section>
         <section>
           <h2>Checkout and optional features</h2>
-          <p>Stripe hosts checkout and receives the card details entered there. Guestpaper keeps a checkout record for the wedding and uses Stripe’s confirmation to take the wedding live. <a className="link" href="https://stripe.com/privacy">Stripe privacy information</a></p>
-          <p>If a host requests AI drafts, Guestpaper sends approved headlines and captions to Groq, or to OpenAI if configured. If headline suggestions are enabled and you request one, Guestpaper sends your caption text to the same provider to generate the suggestion. The photo and standalone guest messages aren’t sent for this feature. <a className="link" href="https://developers.openai.com/api/docs/guides/your-data">OpenAI API data controls</a>. <a className="link" href="https://console.groq.com/docs/your-data">Groq data controls</a></p>
-          <p>Guestpaper sends interaction events and random identifiers to PostHog to learn which steps work and where people get stuck. A signed-in host’s usage can be linked to their account ID. Guestpaper keeps photos, captions, messages, and private links out of these events. <a className="link" href="https://posthog.com/privacy">PostHog privacy information</a></p>
+          <p>Stripe hosts checkout and receives the card details entered there. Afterglow keeps a checkout record for the wedding and uses Stripe’s confirmation to take the wedding live. <a className="link" href="https://stripe.com/privacy">Stripe privacy information</a></p>
+          <p>If a host requests AI drafts, Afterglow sends approved headlines and captions to Groq, or to OpenAI if configured. If headline suggestions are enabled and you request one, Afterglow sends your caption text to the same provider to generate the suggestion. The photo and standalone guest messages aren’t sent for this feature. <a className="link" href="https://developers.openai.com/api/docs/guides/your-data">OpenAI API data controls</a>. <a className="link" href="https://console.groq.com/docs/your-data">Groq data controls</a></p>
+          <p>Afterglow sends interaction events and random identifiers to PostHog to learn which steps work and where people get stuck. A signed-in host’s usage can be linked to their account ID. Afterglow keeps photos, captions, messages, and private links out of these events. <a className="link" href="https://posthog.com/privacy">PostHog privacy information</a></p>
         </section>
         <section>
           <h2>Your data after the wedding</h2>

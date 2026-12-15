@@ -2,7 +2,7 @@ import Link from "next/link";
 import { demoHref, SitePage } from "../site-chrome";
 import { ExamplesFlip } from "./examples-flip";
 
-export const metadata = { title: "Examples | Guestpaper", description: "Read three sample wedding newspapers made from guests' photos and notes." };
+export const metadata = { title: "Examples | Afterglow", description: "Read three sample wedding newspapers made from guests' photos and notes." };
 
 export default function SampleEditions() {
   return (

@@ -87,7 +87,7 @@ export async function POST(request: Request) {
       headers: {
         "Cache-Control": "private, no-store",
         "Content-Type": "application/zip",
-        "Content-Disposition": 'attachment; filename="Guestpaper-photos.zip"',
+        "Content-Disposition": 'attachment; filename="Afterglow-photos.zip"',
         "X-Content-Type-Options": "nosniff",
       },
     });

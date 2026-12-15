@@ -1,7 +1,7 @@
 import { rehearsalLimit } from "../guest/shared";
 
 export const weddingEdition = {
-  name: "Guestpaper Wedding Edition",
+  name: "Afterglow Wedding Edition",
   code: "wedding-edition",
   amount: 3900,
   currency: "usd",

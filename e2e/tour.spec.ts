@@ -64,7 +64,7 @@ async function openRehearsal(page: Page, hash = "") {
           const write = open.result.transaction("keyval", "readwrite");
           write.objectStore("keyval").put(
             { weddingId, editor: "editor-key", expiresAt: new Date(Date.now() + 864e5).toISOString() },
-            "guestpaper:open-rehearsal",
+            "afterglow:open-rehearsal",
           );
           write.oncomplete = () => resolve();
           write.onerror = () => reject(write.error);

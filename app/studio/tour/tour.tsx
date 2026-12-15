@@ -27,9 +27,9 @@ type Progress = {
   reported: StepId[];
 };
 
-const progressKey = (weddingId: string) => "guestpaper:tour:" + weddingId;
+const progressKey = (weddingId: string) => "afterglow:tour:" + weddingId;
 // The table card editor keeps its design under this key once it has been saved.
-const cardKey = (weddingId: string) => "guestpaper:card:" + weddingId;
+const cardKey = (weddingId: string) => "afterglow:card:" + weddingId;
 const narrow = () => typeof window !== "undefined" && matchMedia("(max-width: 1099px)").matches;
 const calm = () => typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -122,7 +122,7 @@ export function Tour({
       };
       if (card && !loaded.signals.includes("card-saved")) loaded.signals = [...loaded.signals, "card-saved"];
       // On a return visit the checklist starts as the small pill, so the studio has the room.
-      const seen = "guestpaper:tour-seen:" + weddingId;
+      const seen = "afterglow:tour-seen:" + weddingId;
       if (saved?.welcomed && !sessionStorage.getItem(seen)) loaded.collapsed = true;
       sessionStorage.setItem(seen, "1");
       setProgress(loaded);

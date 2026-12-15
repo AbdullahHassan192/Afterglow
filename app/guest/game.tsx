@@ -10,7 +10,7 @@ export function GuestGame({ game, token }: { game: NonNullable<GuestPage["game"]
     wait(true);
     report("");
     try {
-      const key = "guestpaper:voter:" + token;
+      const key = "afterglow:voter:" + token;
       const voter = localStorage.getItem(key) || newId();
       localStorage.setItem(key, voter);
       const result = await fetch("/api/join/" + token, {

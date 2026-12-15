@@ -99,7 +99,7 @@ const browserEvents = {
   pdf_export_failed: { edition_type: choice("full", "proof"), stage: choice("request", "preview"), error_code: error },
 } satisfies Record<string, Record<string, Rule>>;
 
-export const analyticsConfigured = process.env.NEXT_PUBLIC_GUESTPAPER_ANALYTICS === "1";
+export const analyticsConfigured = process.env.NEXT_PUBLIC_AFTERGLOW_ANALYTICS === "1";
 
 export type GuestEntrySource = Properties<{ source: typeof guestSource }>["source"];
 
