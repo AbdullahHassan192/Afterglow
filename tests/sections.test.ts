@@ -8,14 +8,14 @@ test("studio links open the right view, including links saved before the reorgan
   expect(viewFromHash("#album")).toBe("reception");
   expect(viewFromHash("#invite")).toBe("card");
   expect(viewFromHash("#inbox")).toBe("reception");
-  expect(viewFromHash("#screen")).toBe("reception");
+  expect(viewFromHash("#screen")).toBe("projector");
   expect(viewFromHash("#print")).toBe("newspaper");
   expect(viewFromHash("#nothing")).toBeUndefined();
   expect(viewFromHash("")).toBeUndefined();
 });
 
-test("the studio is one row of six views in the order of the wedding", () => {
-  expect(studioViews.map(([view]) => view)).toEqual(["details", "card", "guest", "game", "reception", "newspaper"]);
+test("the studio is one row of seven views in the order of the wedding", () => {
+  expect(studioViews.map(([view]) => view)).toEqual(["details", "card", "guest", "game", "reception", "projector", "newspaper"]);
 });
 
 test("the rehearsal expiry reads as today, tomorrow or a date", () => {
