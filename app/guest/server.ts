@@ -98,7 +98,7 @@ export async function createDemo(sample: SampleName) {
   const { data, error } = await guestDatabase().rpc("start_guest_demo", { p_sample: sample });
   if (error) throw error;
   const room = data as GuestRoom | null;
-  if (!room) throw new GuestError("All demo links are in use. Try again later.", 429);
+  if (!room) throw new GuestError("All sample links are in use. Try again in a few minutes.", 429);
   return { joinToken: room.join_token, editorToken: room.editor_token!, expiresAt: room.expires_at!, readerToken: room.reader_token,
     roomId: analyticsConfigured ? room.id : undefined };
 }
@@ -131,7 +131,7 @@ export async function removeRetiredPhotos(db = guestDatabase()) {
 
 export async function editorRoom(db: Database, editorToken: string) {
   const room = await findRoom(db, editorToken, "editor_token");
-  if (!room) throw new GuestError("This demo has expired. Create a new link to start again.", 404);
+  if (!room) throw new GuestError("This link has expired or is no longer active.", 404);
   return room;
 }
 

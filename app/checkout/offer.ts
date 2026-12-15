@@ -14,7 +14,7 @@ const rehearsalHours = 24;
 export const rehearsalBenefits = [
   `No account needed. A rehearsal lasts ${rehearsalHours} hours`,
   `${rehearsalLimit} photos and 3 notes from guests, plus sample content to try`,
-  "A table card, projector and guest game to test with",
+  "A working table card, projector and guest game",
   "A customizable newspaper with a rehearsal watermark",
   "A download of the photos sent to the rehearsal",
 ] as const;

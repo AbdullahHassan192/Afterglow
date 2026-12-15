@@ -28,7 +28,6 @@ export default async function Checkout({ searchParams }: { searchParams: Promise
           <strong>One-time total</strong>
           <strong>US {editionPrice}</strong>
         </div>
-        {settings && !settings.live && <p className="order-test">Test checkout. You won&apos;t be charged.</p>}
         {isUUID(wedding) ? <Purchase key={wedding} weddingId={wedding} result={result} paymentMode={settings?.live ? "live" : "test"} /> : <>
           <p>Start with a free rehearsal. When you’re ready, choose <strong>Go live: {editionPrice}</strong> at the top of your wedding studio.</p>
           <Link href="/studio/new" className="btn">Start a rehearsal</Link>
