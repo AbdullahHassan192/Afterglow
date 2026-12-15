@@ -43,6 +43,7 @@ export function Tour({
   show,
   goLive,
   goLiveLabel,
+  samples,
 }: Omit<TourState, "signals" | "baselineQuestions"> & {
   weddingId: string;
   roomId: string;
@@ -50,7 +51,15 @@ export function Tour({
   show: (section: TourSection) => void;
   goLive: () => void;
   goLiveLabel: string;
+  // The tour fills the rehearsal with sample content. Exploring alone starts empty.
+  samples: { on: boolean; set: (show: boolean) => Promise<void> };
 }) {
+  const [sampleError, setSampleError] = useState("");
+  const showSamples = (show: boolean) => {
+    if (samples.on === show) return;
+    setSampleError("");
+    samples.set(show).catch(() => setSampleError("Couldn't change the sample content. Use the Sample content switch next to Go live."));
+  };
   const [progress, setProgress] = useState<Progress>();
   // The step the tour is guiding, and whether its pointer is on screen. Clicking the outlined
   // control hides the pointer but keeps following the step, so it can move on when it's done.
@@ -192,7 +201,10 @@ export function Tour({
   function skip(step: StepId | "intro") {
     track("onboarding_skipped", { ...analytics, step });
     // Exploring on their own, the checklist folds down to the pill so the studio has the room.
-    if (step === "intro") save((current) => ({ ...current, welcomed: true, collapsed: true }));
+    if (step === "intro") {
+      save((current) => ({ ...current, welcomed: true, collapsed: true }));
+      showSamples(false);
+    }
     else point(null);
   }
 
@@ -206,15 +218,17 @@ export function Tour({
       >
         <h2 id="tour-welcome-title">This is {names}&rsquo;s rehearsal</h2>
         <p>
-          We&rsquo;ve added sample photos, notes and votes so you can see how a real night looks. Then follow one photo
+          The tour adds sample photos, notes and votes so you can see how a real night looks. Then you follow one photo
           of your own: pick a card, send a photo from your phone, approve it, watch it on the projector and find it in
-          your newspaper.
+          your newspaper. At the end we&rsquo;ll show you how to remove the samples.
         </p>
+        <p className="tour-note">Exploring on your own starts with an empty rehearsal. You can add sample content any time with the switch next to Go live.</p>
         <div className="tour-actions">
           <button
             className="btn"
             onClick={() => {
               welcome.current?.close();
+              showSamples(true);
               save((current) => ({ ...current, welcomed: true, collapsed: false }));
               point(nextStep(done)?.id ?? null);
             }}
@@ -302,6 +316,24 @@ export function Tour({
               </section>
             ))}
             <ol>
+              {finished && samples.on && (
+                <li className="tour-final ready">
+                  <span className="tour-tick" aria-hidden="true">
+                    ✕
+                  </span>
+                  <div>
+                    <strong>Remove the sample content</strong>
+                    <small>
+                      Photos, notes and votes marked Sample are examples. Remove them to see only what your guests send.
+                      The Sample content switch next to Go live brings them back.
+                    </small>
+                    {sampleError && <small role="alert">{sampleError}</small>}
+                  </div>
+                  <button className="btn secondary small" onClick={() => showSamples(false)}>
+                    Remove samples
+                  </button>
+                </li>
+              )}
               <li className={"tour-final" + (finished ? " ready" : "")}>
                 <span className="tour-tick" aria-hidden="true">
                   ★

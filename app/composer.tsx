@@ -551,7 +551,7 @@ export function Composer({ entries, pub, addition, cover, votes, partners, layou
     }
     // A rehearsal proof can print sample content (it is watermarked). A live newspaper cannot.
     if (!pub.proof && issue.pages.some((p) => p.items.some((s) => entries.find((e) => e.id === s.id)?.sample))) {
-      say("Remove the sample content from your pages, or turn off Show sample content, before printing.");
+      say("Remove the sample content from your pages, or turn off Sample content at the top of the studio, before printing.");
       return;
     }
 

@@ -93,17 +93,19 @@ test("rehearse a wedding without an account", async ({ page, browser, request })
     await guest.getByRole("button", { name: "Send note" }).click();
     await expect(guest.getByText("Thanks for leaving us a note.")).toBeVisible();
 
-    await open("Reception");
+    await open("Projector");
     const screenUrl = await page.getByRole("link", { name: "Open projector" }).getAttribute("href");
     await page.getByText("More projector options").click();
+    await page.getByRole("button", { name: "Design a layout" }).click();
     await page.getByLabel("Use custom layout").check();
     await page.getByLabel("Columns", { exact: true }).fill("3");
     await choose(page.getByRole("combobox", { name: "QR position", exact: true }), "left");
     await page.getByRole("button", { name: "Save projector layout" }).click();
-    await expect(page.getByText("Changes saved.")).toBeVisible();
+    await expect(page.getByText("Projector layout saved.")).toBeVisible();
     await projector.goto(new URL(screenUrl!, page.url()).href);
     await expect(projector.locator(".venue-custom .qr-left")).toBeVisible();
     await expect(projector.getByRole("heading", { name: "The first dance by the lake" })).toHaveCount(0);
+    await open("Reception");
     await page.getByRole("button", { name: "View story The first dance by the lake" }).click();
     await page.getByRole("button", { name: "Approve", exact: true }).click();
     await expect(projector.getByRole("heading", { name: "The first dance by the lake" })).toBeVisible({

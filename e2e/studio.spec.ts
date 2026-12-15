@@ -176,7 +176,7 @@ test("sign in, preview the guest invitation, edit, reopen and sign out", async (
   await page.getByRole("button", { name: "Make a rehearsal table card" }).click();
   await expect(page.locator(".card-stage").getByAltText("Guest QR code")).toBeVisible();
   const guestLink = new URL("/join/" + rehearsalToken, page.url());
-  if (await page.getByText("Usage analytics", { exact: true }).count()) guestLink.searchParams.set("via", "copied_link");
+  if (process.env.NEXT_PUBLIC_GUESTPAPER_ANALYTICS === "1") guestLink.searchParams.set("via", "copied_link");
   await expect(page.getByRole("link", { name: "Open guest page" })).toHaveAttribute("href", guestLink.href);
   await page.getByRole("button", { name: "Customize card" }).click();
   await expect(page.getByRole("dialog",{name:"Table card"}).getByAltText("Guest QR code")).toBeVisible();
@@ -200,7 +200,8 @@ test("sign in, preview the guest invitation, edit, reopen and sign out", async (
   await page.getByRole("button", { name: "Take off screen" }).click();
   await page.getByRole("dialog", { name: "Take this photo off screen?" }).getByRole("button", { name: "Take off screen" }).click();
   await expect(page.getByText("Declined. It's off the projector now.")).toBeVisible();
-  // The projector sits beside the review queue.
+  // The projector has its own view.
+  await nav.getByRole("button",{name:"Projector"}).click();
   await expect(page.getByRole("link", { name: "Open projector" })).toHaveAttribute("href", "/screen/" + readerToken);
   await expect(page.locator('iframe[title="Projector preview"]')).toHaveAttribute("src", "/screen/" + readerToken);
   await context.route("**/api/checkout", (route) => route.fulfill({ json: { state: "ready" } }));
@@ -209,9 +210,11 @@ test("sign in, preview the guest invitation, edit, reopen and sign out", async (
   await expect(page.getByRole("button", { name: /Continue to Stripe/ })).toBeVisible();
   await page.getByRole("link", { name: "Return to rehearsal" }).click();
   await expect(page).toHaveURL(/#reception$/);
+  await nav.getByRole("button",{name:"Projector"}).click();
   await page.locator(".layout-picker", { hasText: "Single story" }).click();
   await page.getByRole("button", { name: "Pause slideshow" }).click();
   await expect(page.getByRole("button", { name: "Resume slideshow" })).toBeVisible();
+  await nav.getByRole("button",{name:"Reception"}).click();
   await page.getByRole("switch", { name: /Guests can send photos and notes/ }).click();
   await expect(page.getByText("Submissions paused.")).toBeVisible();
   await page.getByRole("navigation", { name: "Studio" }).getByRole("button",{name:"Details"}).click();

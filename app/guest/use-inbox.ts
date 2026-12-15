@@ -23,6 +23,8 @@ export function useInbox<T>(load: (() => Promise<T>) | null) {
   const [error, setError] = useState("");
   const request = useRef(0);
   const pending = useRef(false);
+  // Saves in flight. Polls wait for them, so an old copy can't undo a change the screen already shows.
+  const mutating = useRef(0);
   const refresh = useCallback(async () => {
     if (!load) return;
     const current = ++request.current;
@@ -39,10 +41,23 @@ export function useInbox<T>(load: (() => Promise<T>) | null) {
     }
   }, [load]);
 
+  // Shows a change at once, saves it, then reloads to confirm. A failed save reloads too, which undoes it.
+  const mutate = useCallback(async (update: (data: T) => T, save: () => Promise<unknown>) => {
+    request.current++;
+    pending.current = false;
+    mutating.current++;
+    setData((data) => (data === undefined ? data : update(data)));
+    try {
+      await save();
+    } finally {
+      if (--mutating.current === 0) void refresh();
+    }
+  }, [refresh]);
+
   useEffect(() => {
     if (!load) return;
     void refresh();
-    const check = () => { if (!document.hidden && !pending.current) void refresh(); };
+    const check = () => { if (!document.hidden && !pending.current && !mutating.current) void refresh(); };
     const timer = setInterval(check, 5000);
     document.addEventListener("visibilitychange", check);
     window.addEventListener("online", check);
@@ -54,5 +69,5 @@ export function useInbox<T>(load: (() => Promise<T>) | null) {
     };
   }, [load, refresh]);
 
-  return { data, error, refresh };
+  return { data, error, refresh, mutate };
 }

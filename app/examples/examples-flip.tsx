@@ -4,7 +4,7 @@ import { track } from "../analytics/browser";
 import { FlipExamples } from "../landing/flip-examples";
 import "../landing/landing.css";
 
-// The same example cards as the homepage: flip through one in place, or read it online.
+// The example newspapers: flip through one in place, or read it online.
 export function ExamplesFlip() {
   return (
     <div className="front examples-page">

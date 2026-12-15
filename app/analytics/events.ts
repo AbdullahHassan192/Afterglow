@@ -61,7 +61,7 @@ const browserEvents = {
   host_onboarding_step_viewed: { step: choice("rehearsal") },
   onboarding_step_completed: { step: choice(...stepIds) },
   onboarding_skipped: { step: choice("intro", ...stepIds) },
-  studio_section_viewed: { section: choice("details", "card", "guest", "game", "reception", "newspaper", "album", "share") },
+  studio_section_viewed: { section: choice("details", "card", "guest", "game", "reception", "projector", "newspaper", "album", "share") },
   rehearsal_created: { capacity_limit: integer },
   invite_action_completed: { action: choice("copy_invite", "copy_reminder", "copy_reader", "copy_screen", "copy_moderator", "copy_guest_link", "download_qr", "open_table_card") },
   moderator_review_opened: {},
@@ -99,9 +99,7 @@ const browserEvents = {
   pdf_export_failed: { edition_type: choice("full", "proof"), stage: choice("request", "preview"), error_code: error },
 } satisfies Record<string, Record<string, Rule>>;
 
-export const analyticsChoiceCookie = "guestpaper_usage";
 export const analyticsConfigured = process.env.NEXT_PUBLIC_GUESTPAPER_ANALYTICS === "1";
-export const hasAnalyticsChoice = (cookies: string) => cookies.split(";").some(cookie => cookie.trim() === `${analyticsChoiceCookie}=on`);
 
 export type GuestEntrySource = Properties<{ source: typeof guestSource }>["source"];
 

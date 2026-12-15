@@ -29,7 +29,10 @@ test("the homepage explains Guestpaper and every main button starts a rehearsal,
   await expect(layouts.getByRole("button")).toHaveCount(5);
   await layouts.getByRole("button", { name: "Wedding album" }).click();
   await expect(layouts.getByRole("button", { name: "Wedding album" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: "Play the slideshow" })).toBeVisible();
+  // The sample newspapers live on /examples only.
+  await expect(page.locator(".dispatches")).toHaveCount(0);
+  const home = page.url();
+  await page.goto("/examples");
   await expect(page.locator(".dispatches a").first()).toHaveAttribute("href", "/examples/brooklyn");
   await page.getByRole("button", { name: /Flip through Rae & James/ }).click();
   const book = page.getByRole("region", { name: /Rae & James/ });
@@ -40,6 +43,7 @@ test("the homepage explains Guestpaper and every main button starts a rehearsal,
   await expect(book.getByRole("link", { name: "Read online" })).toHaveAttribute("href", "/examples/brooklyn");
   await book.getByRole("button", { name: "Back to all three" }).click();
   await expect(page.getByRole("button", { name: /Flip through Rae & James/ })).toBeFocused();
+  await page.goto(home);
   await page.getByText("Do our guests need an app?").click();
   await expect(page.getByText(/without signing in/)).toBeVisible();
   await expect(page.getByText(/Rehearse free\. Go live for \$39 per wedding/)).toBeVisible();

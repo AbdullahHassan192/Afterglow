@@ -45,16 +45,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,t
 
 dialog {overscroll-behavior:contain}
 @media(prefers-reduced-motion:reduce){*{transition:none!important; animation:none!important}}
-.usage-preferences {
-  max-width: 42rem;
-  margin: 1.5rem auto;
-  padding: 0 .75rem;
-  font-size: .9rem;
-}
-
-.usage-preferences summary { cursor: pointer; }
-.usage-preferences input { margin-inline-end: .4rem; }
-@media print { .usage-preferences { display: none; } }
 
 /* No browser resize grips on any text box. */
 textarea { resize: none; }

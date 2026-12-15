@@ -4,17 +4,16 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { track } from "../analytics/browser";
 import { weddingEdition } from "../checkout/offer";
-import { samplesVisible } from "../guest/shared";
 import { EmailLinkProblem, SignIn, useHost } from "./auth";
 import NewRehearsal from "./new-rehearsal";
 import { viewFromHash } from "./sections";
 import { Studio } from "./studio";
-import { CopyLink, useStudioView } from "./studio-chrome";
-import { isLive, studioAnalytics, useAccountSource, type StudioData, type StudioRoom } from "./studio-data";
+import { useStudioView } from "./studio-chrome";
+import { isLive, studioAnalytics, useAccountSource } from "./studio-data";
 import { db, retireData } from "./supabase";
 import { WeddingTools } from "./wedding-tools";
+import { ReviewLink } from "./review-link";
 import { confirmAction } from "../ui/confirm";
-import { Toggle } from "../ui/controls";
 import type { GuestRoom } from "../guest/shared";
 
 export default function Editor({ id }: { id: string }) {
@@ -173,12 +172,7 @@ function AccountStudio({ weddingId, owner }: { weddingId: string; owner: string 
           approval on or off.
         </p>
         {room.helper_token ? (
-          <>
-            <CopyLink path={"/review#" + room.helper_token} label="Copy private review link" analytics={analytics} action="copy_moderator" />
-            <button className="btn danger small" disabled={busy} onClick={() => void manage("revoke")}>
-              Revoke access
-            </button>
-          </>
+          <ReviewLink token={room.helper_token} analytics={analytics} busy={busy} revoke={() => void manage("revoke")} />
         ) : (
           <button className="btn secondary small" disabled={busy} onClick={() => void manage("helper")}>
             Create private review link
@@ -198,7 +192,6 @@ function AccountStudio({ weddingId, owner }: { weddingId: string; owner: string 
       busy={busy}
       linkTools={linkTools || undefined}
       erase={(id) => retire("story", id)}
-      sampleSwitch={live && room && <SampleContentSwitch data={data} room={room} refresh={refresh} />}
       noRoom={
         <div className="start-rehearsal">
           <h2>Try it with a friend</h2>
@@ -218,48 +211,5 @@ function AccountStudio({ weddingId, owner }: { weddingId: string; owner: string 
         </p>
       )}
     </Studio>
-  );
-}
-
-// Sample content helps a couple check their settings before guests arrive. It turns itself off for good
-// when the first guest sends something, and it never shows after the wedding day starts.
-function SampleContentSwitch({ data, room, refresh }: { data: StudioData; room: StudioRoom; refresh: () => Promise<void> }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const weddingDate = data.wedding.wedding_date;
-  const hasGuests = (data.inbox?.stories ?? []).some((story) => !story.sample);
-  const dayOf = !!weddingDate && weddingDate <= new Date().toISOString().slice(0, 10);
-  const locked = hasGuests || dayOf;
-  const on = samplesVisible(room, weddingDate);
-  async function change(show: boolean) {
-    setBusy(true);
-    setError("");
-    try {
-      const { data: changed, error } = await db!.rpc("set_sample_content", { p_room: room.id, p_show: show });
-      if (error) throw error;
-      if (!changed) setError("Sample content is off now that your wedding has started.");
-      await refresh();
-    } catch {
-      setError("Couldn't change this setting. Try again.");
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <div className="sample-switch">
-      <Toggle
-        checked={on}
-        disabled={busy || (locked && !on)}
-        onChange={(show) => void change(show)}
-        label="Show sample content"
-        description="Preview your settings with example photos, notes and votes before guests arrive. Guests never see them."
-      />
-      {locked && !on && (
-        <p className="sync">
-          {hasGuests ? "Sample content is off now that guests are sending photos and notes." : "Sample content is off from your wedding day."}
-        </p>
-      )}
-      {error && <p role="alert">{error}</p>}
-    </div>
   );
 }

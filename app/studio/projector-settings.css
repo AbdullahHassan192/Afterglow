@@ -1,9 +1,80 @@
-.projector-settings {
-  margin-top: 20px;
+/* The row under More projector options that opens the editor. */
+.pj-launch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 16px;
+  padding: 14px 16px;
   border: 1px solid #1e1c1826;
   border-radius: 4px;
   background: #fffdf8;
+}
+.pj-launch h3 {
+  margin: 0;
+  font: 550 19px/1.15 var(--serif);
+}
+.pj-launch p {
+  margin: 4px 0 0;
+  color: #5d5a53;
+  font-size: 13.5px;
+}
+
+/* The editor: a dialog with the preview on the left and the settings scrolling on the right. */
+.pj-dialog {
+  width: min(1120px, 94vw);
+  max-width: none;
+  max-height: 92vh;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: #fffdf8;
+  box-shadow: 0 24px 60px #1e1c1840;
+  overflow: hidden;
+}
+.pj-dialog::backdrop {
+  background: #1e1c1880;
+}
+.projector-settings {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: 92vh;
+  background: #fffdf8;
   font-size: 14px;
+}
+.pj-dialog .pj-head {
+  padding: 18px 64px 14px 22px;
+  border-bottom: 1px solid #1e1c1814;
+  justify-content: flex-start;
+}
+.pj-dialog .pj-head > div {
+  flex: 1;
+}
+.pj-dialog .pj-head .close {
+  top: 10px;
+  right: 10px;
+}
+.pj-dialog .pj-body {
+  overflow: auto;
+}
+@media (min-width: 900px) {
+  .pj-dialog .pj-body-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+    overflow: visible;
+  }
+  .pj-dialog .pj-dock {
+    grid-row: 1 / span 4;
+    padding: 18px 22px;
+    box-shadow: none;
+  }
+  .pj-dialog .pj-group {
+    grid-column: 2;
+    border-left: 1px solid #1e1c1814;
+  }
 }
 .pj-head {
   display: flex;
@@ -509,20 +580,18 @@
 
 /* Save */
 .pj-save {
-  position: sticky;
-  bottom: 0;
-  display: grid;
-  gap: 6px;
-  padding: 12px 16px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 22px 14px;
   border-top: 1px solid #1e1c1814;
   background: #fffdf8f2;
   backdrop-filter: blur(6px);
   border-radius: 0 0 4px 4px;
 }
-.pj-save .btn {
-  width: 100%;
-}
 .pj-save p {
+  flex: 1;
   margin: 0;
   font-size: 13px;
   color: #5d5a53;
@@ -537,4 +606,20 @@
   .pj-switch-track::after {
     transition: none;
   }
+}
+/* Inside the dialog the segmented controls fill their column, like the other fields. */
+.pj-dialog fieldset.pj-field {
+  width: 100%;
+  min-width: 0;
+}
+.pj-dialog .pj-segments {
+  width: 100%;
+}
+.pj-dialog .pj-segments label {
+  display: grid;
+  place-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 13px;
+  padding: 0 6px;
 }

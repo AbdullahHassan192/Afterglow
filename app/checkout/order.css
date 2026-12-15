@@ -1,37 +1,74 @@
+/* Checkout fits one screen on a laptop: what you get on the left, the total and the button on the right. */
 .order {
-  width: min(560px, 92%);
-  margin: 5vh auto;
-  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-areas: "head sheet" "includes sheet";
+  grid-template-rows: auto 1fr;
+  column-gap: 6%;
+  width: min(1040px, 100%);
+  margin: clamp(20px, 4vh, 48px) auto;
+}
+.order-head { grid-area: head; }
+.order-includes { grid-area: includes; }
+.order-sheet { grid-area: sheet; align-self: start; }
+.order h1 {
+  font-size: clamp(40px, 5vw, 64px);
+  margin: 0 0 6px;
+}
+.order-head p {
+  margin: 0;
+  font-size: 18px;
+}
+.order-includes ul {
+  margin: 18px 0;
+  padding-left: 20px;
+  list-style: disc;
+  line-height: 1.55;
+}
+.order-includes li + li {
+  margin-top: 4px;
+}
+.order-includes p {
+  margin: 0;
+  color: #5d574c;
+  font-size: 15px;
 }
 .order-sheet {
   background: var(--paper);
-  padding: 7cqw;
+  padding: 26px 28px;
   box-shadow: 0 8px 33px #34281119;
   border-top: 5px double;
 }
-.order h1 {
-  font-size: 10.4cqw;
-  margin: 15px 0;
-}
-.order-sheet ul {
-  margin: 22px 0;
-  padding-left: 20px;
-  list-style: disc;
-  line-height: 1.8;
-}
-.order-sheet > div {
+.order-total {
   display: flex;
   justify-content: space-between;
-  border-block: 1px solid;
-  margin: 25px 0;
-  padding: 18px 0;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid;
   font: 24px/1.2 var(--serif);
 }
 .order .btn {
   width: 100%;
-  margin-top: 22px;
-}
-
-.order-sheet p[role] {
   margin-top: 14px;
+}
+.order-sheet p {
+  margin: 14px 0 0;
+}
+.order-test {
+  color: #5d574c;
+  font-size: 14px;
+}
+.order-fine {
+  color: #5d574c;
+  font-size: 14px;
+}
+.order-fine a {
+  text-decoration: underline;
+}
+@media (max-width: 760px) {
+  .order {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "sheet" "includes";
+    row-gap: 22px;
+  }
 }

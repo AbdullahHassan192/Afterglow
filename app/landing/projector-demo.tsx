@@ -55,9 +55,6 @@ export function ProjectorDemo() {
           ))}
         </div>
         <p className="layout-blurb" aria-live="polite">{blurbs[layout]}</p>
-        <button type="button" className="link autoplay-toggle" onClick={() => setPlaying(!playing)}>
-          {playing ? "Pause the slideshow" : "Play the slideshow"}
-        </button>
       </div>
       <div className="mini-venue reveal" ref={frame}>
         <div className={"mini-screen venue-" + layout}>

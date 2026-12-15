@@ -3,7 +3,6 @@
 import { useEffect } from "react";
 import { track, useAnalyticsView } from "./analytics/browser";
 import { Faq } from "./landing/faq";
-import { FlipExamples } from "./landing/flip-examples";
 import { Hero } from "./landing/hero";
 import { PhotoJourney } from "./landing/journey";
 import { PricingCompare } from "./landing/pricing-compare";
@@ -28,7 +27,6 @@ export default function Home() {
         <NoteTicker />
         <PhotoJourney />
         <ProjectorDemo />
-        <FlipExamples onOpen={(sample_id, placement) => track("sample_issue_opened", { ...visitor, sample_id, placement })} />
         <Faq />
         <PricingCompare onDemo={cta("try_demo", "pricing")} onGoLive={cta("price", "pricing")} />
       </main>

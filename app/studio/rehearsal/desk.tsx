@@ -9,6 +9,7 @@ import { viewFromHash, type StudioView } from "../sections";
 import { Studio } from "../studio";
 import { goLiveLabel, useStudioView } from "../studio-chrome";
 import { useRehearsalSource } from "../studio-data";
+import { samplesVisible } from "../../guest/shared";
 import { db } from "../supabase";
 import { couple } from "../wedding";
 import { Tour } from "../tour/tour";
@@ -118,6 +119,7 @@ export default function RehearsalDesk() {
         show={open}
         goLive={goLive}
         goLiveLabel={busy ? "Opening checkout…" : goLiveLabel}
+        samples={{ on: !!data.room && samplesVisible(data.room, data.wedding.wedding_date), set: source.actions.samples }}
       />
       <dialog ref={upgrade} className="auth-dialog" aria-labelledby="sign-title">
         <button className="close" aria-label="Close" onClick={() => upgrade.current?.close()}>

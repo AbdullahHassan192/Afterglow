@@ -89,10 +89,9 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   return json(response, null, 404);
 }
 
+// Analytics no longer need an opt-in. Kept so the fixme tests below still read in order until they're ported.
 async function optIn(page: Page) {
-  await page.getByText("Usage analytics", { exact: true }).click();
-  await page.getByRole("checkbox", { name: "Share usage events with PostHog" }).check();
-  await expect.poll(() => page.evaluate(() => document.cookie)).toContain("guestpaper_usage=on");
+  void page;
 }
 
 test.describe("manual PostHog delivery", () => {

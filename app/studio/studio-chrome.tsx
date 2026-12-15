@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { track } from "../analytics/browser";
 import type { AnalyticsContext, EventProperties } from "../analytics/events";
 import { editionPrice } from "../checkout/offer";
@@ -17,7 +17,10 @@ export function StudioHeader({
   goLive,
   busy,
   usage,
+  extra,
 }: {
+  // Shown beside the Go live button, such as the sample content switch.
+  extra?: ReactNode;
   names: string;
   live: boolean;
   expiresAt?: string | null;
@@ -45,10 +48,15 @@ export function StudioHeader({
           {usage && <span>{usage}</span>}
         </p>
       </div>
-      {!live && goLive && (
-        <button className="btn" disabled={busy} onClick={goLive} data-tour="go-live">
-          {busy ? "Opening checkout…" : goLiveLabel}
-        </button>
+      {(extra || (!live && goLive)) && (
+        <div className="studio-head-actions">
+          {extra}
+          {!live && goLive && (
+            <button className="btn" disabled={busy} onClick={goLive} data-tour="go-live">
+              {busy ? "Opening checkout…" : goLiveLabel}
+            </button>
+          )}
+        </div>
       )}
     </header>
   );
@@ -104,26 +112,29 @@ export function CopyLink({
   analytics?: AnalyticsContext;
   action?: EventProperties<"invite_action_completed">["action"];
 }) {
-  const [status, setStatus] = useState("");
+  const [copied, setCopied] = useState(false);
   return (
     <div className="copy-link" key={path}>
       <button
         className="btn secondary small"
+        data-copied={copied || undefined}
         onClick={async () => {
           const value = prefix + new URL(path, location.origin).href;
           try {
             await navigator.clipboard.writeText(value);
             if (analytics && action) track("invite_action_completed", { ...analytics, action });
-            setStatus("Copied");
-            setTimeout(() => setStatus(""), 3000);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2500);
           } catch {
             window.prompt("Select and copy", value);
           }
         }}
       >
-        {label}
-      </button>{" "}
-      <small role="status">{status}</small>
+        {/* The button keeps its width: the label and "Copied" share one grid cell. */}
+        <span className="copy-label" aria-hidden={copied}>{label}</span>
+        <span className="copy-done" aria-hidden={!copied}>Copied ✓</span>
+      </button>
+      <span className="sr-only" role="status">{copied ? "Copied" : ""}</span>
     </div>
   );
 }

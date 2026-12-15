@@ -12,6 +12,8 @@ const steps = [
 ] as const;
 
 const star = photos.grandpa;
+// Where each step sits still in the journey-pan keyframes, as a fraction of the story's scroll.
+const stepCentres = [0.08, 0.36, 0.64, 0.92];
 
 // One photo travels from a guest's phone to the printed page as the visitor scrolls. Browsers with scroll-driven
 // animations follow the scroll exactly; others step through with an IntersectionObserver. Reduced motion, and
@@ -36,6 +38,16 @@ export function PhotoJourney() {
     markers.forEach((marker) => observer.observe(marker));
     return () => observer.disconnect();
   }, []);
+
+  // Scroll to the middle of a step's hold, where both the scroll-driven animation and the observer show it.
+  function goTo(i: number) {
+    const el = story.current;
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    const travel = el.offsetHeight - window.innerHeight;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: top + travel * stepCentres[i], behavior: reduce ? "auto" : "smooth" });
+  }
 
   return (
     <section className="journey" id="how" aria-labelledby="how-title" data-mode={mode}>
@@ -65,8 +77,14 @@ export function PhotoJourney() {
               <PaperScene />
             </div>
           </div>
-          <ol className="journey-progress" aria-hidden="true">
-            {steps.map((s, i) => <li key={s.label} data-active={mode && step === i ? "" : undefined}>{s.label}</li>)}
+          <ol className="journey-progress" aria-label="Steps">
+            {steps.map((s, i) => (
+              <li key={s.label} data-active={mode && step === i ? "" : undefined}>
+                <button type="button" onClick={() => goTo(i)} aria-current={mode && step === i ? "step" : undefined}>
+                  {s.label}
+                </button>
+              </li>
+            ))}
           </ol>
         </div>
       </div>

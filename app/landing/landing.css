@@ -298,9 +298,23 @@
   color: #8d877c;
 }
 .journey-progress li {
-  padding-top: 8px;
   border-top: 3px solid var(--line);
   min-width: 0;
+}
+.journey-progress button {
+  padding: 8px 4px 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.journey-progress button:hover {
+  color: var(--ink);
+}
+.journey-progress button:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
 }
 .qr-mark {
   fill: var(--ink);
@@ -721,13 +735,6 @@
   margin: 16px 0 4px;
   font-size: 16px;
 }
-.autoplay-toggle {
-  min-height: 44px;
-  padding: 0;
-  background: none;
-  border: 0;
-  font-size: 15px;
-}
 .mini-venue {
   display: grid;
   justify-items: center;
@@ -1077,13 +1084,27 @@
 }
 
 /* ---------- FAQ ---------- */
-.faq-list {
-  max-width: 860px;
-  margin-top: 24px;
-  border-top: 1px solid var(--ink);
+/* Heading beside the questions, and only hairlines between questions, so the section has one full-width rule
+   (the section's own) instead of a stack of short ones. */
+.front .faq {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
+  column-gap: 6%;
+  align-items: start;
 }
-.faq details {
-  border-bottom: 1px solid var(--line);
+.faq-list {
+  margin-top: -14px;
+}
+.faq details + details {
+  border-top: 1px solid var(--line);
+}
+@container (max-width: 850px) {
+  .front .faq {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .faq-list {
+    margin-top: 12px;
+  }
 }
 .faq summary {
   display: flex;
